@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "our-kitchen",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "KITCHEN", "class_name": "Kitchen" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Kitchen"] }],
+  "observability": { "enabled": true }
+}

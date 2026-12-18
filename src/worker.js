@@ -1,0 +1,162 @@
+// Our kitchen: a Cloudflare Worker that serves the app and keeps its data.
+//
+// All data lives in one Durable Object ("home") backed by SQLite. Each record
+// is a JSON document at a path such as "items/eggs" or "grocery/butter",
+// the same shape the page uses everywhere. Phones keep a copy, send changes
+// here, and pull what changed since they last looked. A WebSocket tells every
+// open phone when something changed so the other one updates within a second.
+
+import { DurableObject } from "cloudflare:workers";
+import seed from "./seed.json";
+
+const SEG = /^[A-Za-z0-9_.~:@+-]{1,200}$/;
+const MAX_BODY = 256 * 1024;
+
+function validPath(p) {
+  const parts = p.split("/");
+  return parts.length >= 2 && parts.length <= 16 && parts.length % 2 === 0 &&
+    parts.every((s) => SEG.test(s) && s !== "." && s !== "..");
+}
+const json = (body, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
+  });
+const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
+function merge(a, b) {
+  for (const k of Object.keys(b)) {
+    if (isObj(b[k]) && isObj(a[k])) a[k] = merge({ ...a[k] }, b[k]);
+    else a[k] = b[k];
+  }
+  return a;
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/")) {
+      const home = env.KITCHEN.get(env.KITCHEN.idFromName("home"));
+      return home.fetch(request);
+    }
+    return env.ASSETS.fetch(request);
+  },
+};
+
+export class Kitchen extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    ctx.blockConcurrencyWhile(async () => {
+      this.sql.exec(`CREATE TABLE IF NOT EXISTS docs(
+        path TEXT PRIMARY KEY, coll TEXT NOT NULL, data TEXT,
+        updated INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)`);
+      this.sql.exec(`CREATE INDEX IF NOT EXISTS docs_updated ON docs(updated)`);
+      this.sql.exec(`CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)`);
+      const done = this.sql.exec(`SELECT v FROM meta WHERE k = 'seeded'`).toArray();
+      if (!done.length) {
+        let t = Date.now();
+        for (const [path, data] of Object.entries(seed)) {
+          if (!validPath(path)) continue;
+          this.sql.exec(
+            `INSERT OR IGNORE INTO docs(path, coll, data, updated, deleted) VALUES (?, ?, ?, ?, 0)`,
+            path, path.slice(0, path.lastIndexOf("/")), JSON.stringify(data), t++);
+        }
+        this.sql.exec(`INSERT INTO meta(k, v) VALUES ('seeded', ?)`, new Date().toISOString());
+      }
+    });
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+  }
+
+  // A clock that never repeats or goes backwards, so "changed since" is exact.
+  tick() {
+    const row = this.sql.exec(`SELECT MAX(updated) AS m FROM docs`).one();
+    return Math.max(Date.now(), (row.m || 0) + 1);
+  }
+
+  write(path, data) {
+    const u = this.tick();
+    if (data === null) {
+      this.sql.exec(`UPDATE docs SET data = NULL, deleted = 1, updated = ? WHERE path = ?`, u, path);
+    } else {
+      this.sql.exec(
+        `INSERT INTO docs(path, coll, data, updated, deleted) VALUES (?, ?, ?, ?, 0)
+         ON CONFLICT(path) DO UPDATE SET data = excluded.data, updated = excluded.updated, deleted = 0`,
+        path, path.slice(0, path.lastIndexOf("/")), JSON.stringify(data), u);
+    }
+    for (const ws of this.ctx.getWebSockets()) {
+      try { ws.send("changed"); } catch {}
+    }
+    return u;
+  }
+
+  read(path) {
+    const rows = this.sql.exec(`SELECT data FROM docs WHERE path = ? AND deleted = 0`, path).toArray();
+    return rows.length ? JSON.parse(rows[0].data) : undefined;
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    const p = url.pathname;
+
+    if (p === "/api/live") {
+      if (request.headers.get("Upgrade") !== "websocket") return json({ error: "expected a websocket" }, 426);
+      const pair = new WebSocketPair();
+      this.ctx.acceptWebSocket(pair[1]);
+      return new Response(null, { status: 101, webSocket: pair[0] });
+    }
+
+    if (p === "/api/sync" && request.method === "GET") {
+      const since = Number(url.searchParams.get("since")) || 0;
+      const LIMIT = 2000;
+      const rows = this.sql.exec(
+        `SELECT path, data, updated, deleted FROM docs WHERE updated > ? ORDER BY updated LIMIT ?`,
+        since, LIMIT + 1).toArray();
+      const more = rows.length > LIMIT;
+      return json({
+        more,
+        docs: rows.slice(0, LIMIT).map((r) => ({ p: r.path, u: r.updated, d: r.deleted ? null : JSON.parse(r.data) })),
+      });
+    }
+
+    if (p === "/api/export" && request.method === "GET") {
+      const out = {};
+      for (const r of this.sql.exec(`SELECT path, data FROM docs WHERE deleted = 0 ORDER BY path`)) {
+        out[r.path] = JSON.parse(r.data);
+      }
+      return new Response(JSON.stringify(out, null, 1), {
+        headers: {
+          "content-type": "application/json",
+          "content-disposition": `attachment; filename="our-kitchen-backup-${new Date().toISOString().slice(0, 10)}.json"`,
+        },
+      });
+    }
+
+    if (p.startsWith("/api/doc/")) {
+      const path = p.slice("/api/doc/".length).split("/").map(decodeURIComponent).join("/");
+      if (!validPath(path)) return json({ error: "bad path" }, 400);
+      if (request.method === "GET") {
+        const d = this.read(path);
+        return d === undefined ? json({ error: "not found" }, 404) : json({ data: d });
+      }
+      if (request.method === "DELETE") return json({ u: this.write(path, null) });
+      if (request.method === "PUT" || request.method === "PATCH") {
+        const text = await request.text();
+        if (text.length > MAX_BODY) return json({ error: "too large" }, 413);
+        let body;
+        try { body = JSON.parse(text); } catch { return json({ error: "bad json" }, 400); }
+        if (!isObj(body?.data)) return json({ error: "data must be an object" }, 400);
+        if (request.method === "PUT") return json({ u: this.write(path, body.data) });
+        const cur = this.read(path);
+        if (cur === undefined) return json({ error: "not found" }, 404);
+        return json({ u: this.write(path, merge(cur, body.data)) });
+      }
+      return json({ error: "method not allowed" }, 405);
+    }
+
+    return json({ error: "not found" }, 404);
+  }
+
+  webSocketClose(ws, code) {
+    try { ws.close(code, "bye"); } catch {}
+  }
+}
