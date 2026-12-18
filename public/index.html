@@ -306,7 +306,7 @@ body:not([data-tab=kitchen]) .band h1{font-size:clamp(26px,4vw,34px)}
 .ck{grid-area:ck;width:44px;height:44px;border:0;background:none;display:grid;place-items:center;cursor:pointer}
 .ck::before{content:"";width:24px;height:24px;border-radius:7px;border:2px solid var(--c);background:var(--card)}
 .ck[aria-checked=true]::before{background:var(--c) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat}
-.gn{grid-area:gn;padding:6px 0}
+.gn{grid-area:gn;padding:6px 0;text-align:start;background:none;border:0;cursor:pointer;min-height:44px;border-radius:8px}
 .gn b{font-weight:700}
 .gn small{display:block;color:var(--mute);font-size:13px;line-height:1.3}
 .gn .br{color:var(--ink);font-weight:700}
@@ -408,9 +408,10 @@ details textarea{min-height:150px;margin:12px 0 10px}
 .rpick{text-align:start;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;min-height:44px}
 .rpick[aria-pressed=true]{border-color:var(--band);background:color-mix(in srgb,var(--band) 14%,var(--card));font-weight:700}
 .bridge{padding-inline-start:1.3em;display:grid;gap:10px;margin:0 0 12px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,160%);visibility:hidden;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;z-index:60;max-width:calc(100% - 24px);min-height:52px;transition:transform .2s,visibility .2s;box-shadow:0 8px 24px rgba(0,0,0,.25);font-weight:600}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,160%);visibility:hidden;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:14px;z-index:60;width:max-content;max-width:min(480px,calc(100% - 24px));min-height:52px;transition:transform .2s,visibility .2s;box-shadow:0 8px 24px rgba(0,0,0,.25);font-weight:600;font-size:15px;line-height:1.35}
+.toast span{flex:1 1 auto}
 .toast.on{transform:translate(-50%,0);visibility:visible}
-.toast button{min-height:40px;padding:0 14px;border-radius:10px;border:0;background:var(--tomato);color:#fff;font-weight:800;cursor:pointer}
+.toast button{flex:none;white-space:nowrap;min-height:40px;padding:0 16px;border-radius:10px;border:0;background:var(--tomato);color:#fff;font-weight:800;cursor:pointer}
 @media(min-width:701px){.ov{align-items:center}.sheet{border-radius:20px}}
 @media(max-width:700px){.toast{bottom:calc(86px + env(safe-area-inset-bottom))}}
 @media(max-width:560px){.f5,.f4{grid-template-columns:repeat(2,minmax(0,1fr))}.ir{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;grid-template-areas:"n n n" "a u x" "h h h"}.ir .ir-n{grid-area:n}.ir .ir-a{grid-area:a}.ir .ir-u{grid-area:u}.ir .x{grid-area:x}.ir .sw{grid-area:h;min-height:32px}}
@@ -683,7 +684,7 @@ function openEditor(id){
 <fieldset><legend>Macros per serving (optional)</legend><div class="fg f5"><label>Serving<input id="e-sv" value="${esc(d.sv||"")}" placeholder="1/2 cup"></label>${mi("e-m0",0,"Calories")}${mi("e-m1",1,"Protein g")}${mi("e-m2",2,"Carbs g")}${mi("e-m3",3,"Fat g")}</div></fieldset>
 <label class="full">Note<input id="e-note" maxlength="140" value="${esc(d.note||"")}"></label>
 <label class="sw"><input type="checkbox" id="e-fav"${d.fav?" checked":""}> Pin to go-tos</label>
-${it?`<p class="mt">Used ${it.used||0} time${it.used===1?"":"s"}${it.lu?", last on "+esc(it.lu):""}</p>`:""}
+${it?`<p class="mt">Used ${it.used||0} time${it.used===1?"":"s"}${it.lu?", last on "+esc(it.lu):""}.${onList(id)?` On the grocery list (${num(grocery.get(id).q||1)} at ${esc(grocery.get(id).s||"WinCo")}${grocery.get(id).forMeal?", for "+esc(grocery.get(id).forMeal):""}).`:""}</p>`:""}
 <div class="sa"><button class="btn pri" type="submit">${it?"Save":"Add item"}</button>${it?`<button class="btn" type="button" data-act="e-list"${onList(id)?" disabled":""}>${onList(id)?"On the list":"Add to list"}</button><button class="btn warn" type="button" data-act="e-del">Delete</button>`:""}<button class="btn" type="button" data-act="close">Cancel</button></div>
 </form>`);
   const f=$("ed"),sync=()=>f.classList.toggle("is-level",$("e-t").value==="level");
@@ -728,8 +729,8 @@ async function addToList({n,itemId,q,p,s,c,u,src="manual",forDate,forMeal},quiet
 async function addMany(list){let n=0;for(const x of list)if(await addToList(x,true))n++;toast(n?`Added ${n} item${n===1?"":"s"} to the list`:"Those are already on the list")}
 function gRowHTML(g){
   const it=g.itemId&&items.get(g.itemId),C=cat(it?it.c:g.c),name=it?it.n:g.n;
-  const sub=[ui.gby==="store"?C.l:"",g.forMeal?`for ${g.forMeal}${g.forDate?", "+dShort(g.forDate):""}`:"",it?"at home: "+amount(it).toLowerCase():""].filter(Boolean).join(" · ");
-  return `<div class="gr${g.done?" done":""}" data-gid="${esc(g.id)}" style="--c:${C.c}"><button class="ck" type="button" data-act="g-tog" role="checkbox" aria-checked="${!!g.done}" aria-label="Got ${esc(name)}"></button><div class="gn"><b>${esc(name)}</b>${it?.br?` <small class="br">${esc(it.br)}</small>`:""}<small>${esc(sub)}</small></div><div class="gq"><button type="button" data-act="g-dec" aria-label="One fewer">−</button><span>${num(g.q||1)}</span><button type="button" data-act="g-inc" aria-label="One more">+</button></div><button class="st" type="button" data-act="g-store" aria-label="Store: ${esc(g.s||"WinCo")}, tap to change">${esc(g.s||"WinCo")}</button><span class="gp">${g.p?usd((+g.p)*(+g.q||1)):"–"}</span><button class="x" type="button" data-act="g-del" aria-label="Remove ${esc(name)}">×</button></div>`;
+  const sub=[ui.gby==="store"?C.l:"",g.note||"",g.forMeal?`for ${g.forMeal}${g.forDate?", "+dShort(g.forDate):""}`:"",it?"at home: "+amount(it).toLowerCase():""].filter(Boolean).join(" · ");
+  return `<div class="gr${g.done?" done":""}" data-gid="${esc(g.id)}" style="--c:${C.c}"><button class="ck" type="button" data-act="g-tog" role="checkbox" aria-checked="${!!g.done}" aria-label="Got ${esc(name)}"></button><button class="gn" type="button" data-act="g-open" aria-label="Details for ${esc(name)}"><b>${esc(name)}</b>${it?.br?` <small class="br">${esc(it.br)}</small>`:""}<small>${esc(sub)}</small></button><div class="gq"><button type="button" data-act="g-dec" aria-label="One fewer">−</button><span>${num(g.q||1)}</span><button type="button" data-act="g-inc" aria-label="One more">+</button></div><button class="st" type="button" data-act="g-store" aria-label="Store: ${esc(g.s||"WinCo")}, tap to change">${esc(g.s||"WinCo")}</button><span class="gp">${g.p?usd((+g.p)*(+g.q||1)):"–"}</span><button class="x" type="button" data-act="g-del" aria-label="Remove ${esc(name)}">×</button></div>`;
 }
 const gSum=()=>{const open=[...grocery.values()].filter(x=>!x.done),tot=open.reduce((s,x)=>s+(+x.p||0)*(+x.q||1),0);$("g-sum").textContent=open.length?`${open.length} to get, about ${usd(tot)}`:"Nothing left to get"};
 function renderList(){
@@ -756,6 +757,29 @@ function gPatch(id){
   el.querySelector(".gq span").textContent=num(g.q||1);el.querySelector(".st").textContent=g.s||"WinCo";el.querySelector(".gp").textContent=g.p?usd((+g.p)*(+g.q||1)):"–";gSum();
 }
 function gSet(id,fields,full){const g=grocery.get(id);if(!g||!canWrite())return;Object.assign(g,fields);if(full)renderList();else gPatch(id);refresh();queue("grocery/"+id,fields)}
+function openGrocery(gid){
+  const g=grocery.get(gid);if(!g)return;
+  sheet(`<form id="ge" data-gid="${esc(gid)}"><h2>${esc(g.n)}</h2>
+<p class="mt">On the grocery list, not tracked in the kitchen yet.${g.forMeal?` For ${esc(g.forMeal)}${g.forDate?", "+esc(dShort(g.forDate)):""}.`:""}</p>
+<label class="full">Name<input id="ge-n" maxlength="80" value="${esc(g.n)}"></label>
+<div class="fg">
+<label>Category<select id="ge-c">${[...CATS,["other","Other"]].map(([k,l])=>`<option value="${k}"${k===(CM[g.c]?g.c:"other")?" selected":""}>${l}</option>`).join("")}</select></label>
+<label>How many<input id="ge-q" type="number" inputmode="decimal" min="1" step="any" value="${num(g.q||1)}"></label>
+<label>Price each, est.<input id="ge-p" type="number" inputmode="decimal" min="0" step="0.01" value="${g.p||""}" placeholder="0.00"></label>
+<label>Buy at<select id="ge-s">${STORES.map(s=>`<option${s===(g.s||"WinCo")?" selected":""}>${s}</option>`).join("")}</select></label>
+</div>
+<label class="full" style="margin-top:12px">Note<input id="ge-note" maxlength="140" value="${esc(g.note||"")}" placeholder="Brand, size, the big bag…"></label>
+<div class="sa"><button class="btn pri" type="submit">Save</button><button class="btn dk" type="button" data-act="g-track">Track it in the kitchen</button><button class="btn warn" type="button" data-act="g-rm">Remove from list</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
+  $("ge").onsubmit=e=>{e.preventDefault();if(!canWrite())return;const f=clean({n:$("ge-n").value.trim()||g.n,c:$("ge-c").value,q:Math.max(1,+$("ge-q").value||1),p:+$("ge-p").value||0,s:$("ge-s").value,note:$("ge-note").value.trim()});Object.assign(g,f);queue("grocery/"+gid,f);closeSheet();renderList();refresh();toast("Saved")};
+}
+async function trackGrocery(gid){
+  const g=grocery.get(gid);if(!g||!canWrite())return;
+  const n=$("ge-n")?.value.trim()||g.n,c=$("ge-c")?.value||g.c,id=uniqueId(n);
+  const doc=clean({n,c:CM[c]?c:"other",l:c==="produce"?"counter":["dairy","protein"].includes(c)?"fridge":c==="frozen"?"freezer":"pantry",t:"count",q:0,u:"each",min:0,p:+($("ge-p")?.value||g.p)||0,s:$("ge-s")?.value||g.s||"WinCo",rs:"remind",fd:FRESH.test(n)?4:null,note:$("ge-note")?.value.trim()||g.note,used:0});
+  items.set(id,{...doc,id});closeSheet();renderKitchen();refresh();await put("items/"+id,doc);
+  const f={itemId:id,n,c:doc.c};Object.assign(g,f);queue("grocery/"+gid,f);renderList();
+  openEditor(id);toast("Now tracked in the kitchen. Fill in the rest here.");
+}
 async function putAway(){
   if(!canWrite())return;
   const done=[...grocery.values()].filter(g=>g.done);let n=0,made=0;
@@ -1053,7 +1077,7 @@ document.addEventListener("click",async e=>{
     case "dec":if(it&&(+it.q||0)>0){const s=+it.stp||1,nq=Math.max(0,round2((+it.q||0)-s));patchItem(id,{q:nq,used:(it.used||0)+1,lu:today()},`Used one. ${num(nq)} ${unit(it.u,nq)} left`)}break;
     case "lv":if(it){const v=+b.dataset.v,cur=it.lv??2,nv=v===1&&cur===1?0:v;if(nv===cur)break;const f={lv:nv};if(nv<cur){f.used=(it.used||0)+1;f.lu=today()}else f.ig=false;patchItem(id,f,`${it.n}: ${LEVELS[nv].toLowerCase()}`)}break;
     case "addlow":if(it)addToList({itemId:id,src:"low"});break;
-    case "ign":if(it)patchItem(id,{ig:true},`Hid ${it.n} until it’s restocked`);break;
+    case "ign":if(it)patchItem(id,{ig:true},"Hidden until it’s restocked");break;
     case "morelow":ui.showAllLow=!ui.showAllLow;renderAlerts(true);break;
     case "loc":ui.loc=b.dataset.k;ui.cat=null;renderChips();renderInv();snap();break;
     case "catf":ui.cat=ui.cat===b.dataset.k?null:b.dataset.k;renderChips();renderInv();snap();break;
@@ -1062,6 +1086,9 @@ document.addEventListener("click",async e=>{
     case "e-list":{const eid=$("ed").dataset.id;closeSheet();addToList({itemId:eid});break}
     case "e-del":if(b.dataset.arm)delItem($("ed").dataset.id);else{b.dataset.arm="1";b.textContent="Tap again to delete"}break;
     case "gby":ui.gby=b.dataset.k;renderList();snap();break;
+    case "g-open":if(g){const gi=g.itemId&&items.get(g.itemId);if(gi)openEditor(gi.id);else openGrocery(gid)}break;
+    case "g-track":trackGrocery($("ge").dataset.gid);break;
+    case "g-rm":{const k=$("ge").dataset.gid,gg=grocery.get(k);closeSheet();if(gg&&canWrite()){const prev={...gg};delete prev.id;grocery.delete(k);renderList();refresh();del("grocery/"+k);toast(`Removed ${gg.n}`,()=>{grocery.set(k,{...prev,id:k});renderList();refresh();put("grocery/"+k,prev)})}break}
     case "g-tog":if(g)gSet(gid,{done:!g.done},true);break;
     case "g-inc":if(g)gSet(gid,{q:(+g.q||1)+1});break;
     case "g-dec":if(g&&(+g.q||1)>1)gSet(gid,{q:(+g.q||1)-1});break;
