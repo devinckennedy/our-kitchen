@@ -290,6 +290,16 @@ body:not([data-tab=kitchen]) .band h1{font-size:clamp(26px,4vw,34px)}
 .rq{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute);margin:6px 0 0}
 .rq .rst{color:var(--tomato);letter-spacing:1px}
 .vdel{margin-top:10px}
+.nutb{margin:10px 0 4px;border:1px solid var(--line);border-radius:12px;padding:0 14px}
+.nutb summary{cursor:pointer;font:700 15px/1.3 var(--f);min-height:48px;display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;padding:6px 0}
+.nutb summary small{font:500 13px/1.3 var(--f);color:var(--mute)}
+.nutl{list-style:none;margin:0;padding:0}
+.nutl li{display:grid;grid-template-columns:minmax(0,1fr) auto 4.6em;gap:4px 10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.nutl li b{font-weight:600;display:block}.nutl li small{color:var(--mute);font-size:13px}
+.nutl li>span:nth-child(2){font-variant-numeric:tabular-nums;font-weight:700;text-align:end}
+.nutl li em{font-style:normal;font-size:12px;font-weight:800;color:var(--mute);text-align:end}
+.nutl li.kitchen em{color:var(--ok)}.nutl li.none em{color:var(--tomato)}.nutl li.skip{opacity:.7}
+.nutd{font-size:14px;margin:8px 0}
 .swc{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
 </style>
 <section id="v-recipes" class="wrap view" hidden>
@@ -1714,7 +1724,7 @@ function normRecipe(r){
   const ing=(Array.isArray(r.ingredients)?r.ingredients:[]).map(x=>{
     let id=x&&x.itemId&&items.has(String(x.itemId))?String(x.itemId):null;if(!id&&x?.itemId===undefined){const f=findItem(x?.name);if(f)id=f.id}
     const st=["have","low","need"].includes(x?.status)?x.status:"need";
-    return clean({name:String(x?.name||""),amount:String(x?.amount||""),itemId:id,status:st,have:!!x?.have||(!id&&st==="have"),use:x?.use==null||x.use===""?null:(+x.use||null),estPrice:+x?.estPrice||0,store:x?.store==="Costco"?"Costco":"WinCo",cat:CM[x?.cat]?x.cat:undefined,fd:x?.freshDays!=null?(+x.freshDays||null):x?.fd!=null?(+x.fd||null):undefined})}).filter(x=>x.name);
+    return clean({name:String(x?.name||""),amount:String(x?.amount||""),itemId:id,status:st,have:!!x?.have||(!id&&st==="have"),use:x?.use==null||x.use===""?null:(+x.use||null),estPrice:+x?.estPrice||0,store:x?.store==="Costco"?"Costco":"WinCo",cat:CM[x?.cat]?x.cat:undefined,fd:x?.freshDays!=null?(+x.freshDays||null):x?.fd!=null?(+x.fd||null):undefined,mac:macOk(x?.mac)?x.mac.slice(0,4).map(z=>Math.max(0,+z||0)):undefined,mamt:macOk(x?.mac)||x?.msv!=null?String(x?.mamt??x?.amount??"").trim():undefined,msv:x?.msv!=null&&isFinite(+x.msv)?+x.msv:undefined,mhow:x?.mhow?String(x.mhow).slice(0,120):undefined})}).filter(x=>x.name);
   return{title:String(r.title||"Recipe"),servings:+r.servings||ui.serv,timeMin:+r.timeMin||null,summary:String(r.summary||""),perServing:{kcal:Math.round(+ps.kcal||0),protein:Math.round(+ps.protein||0),carbs:Math.round(+ps.carbs||0),fat:Math.round(+ps.fat||0)},costPerServing:+r.costPerServing||0,ingredients:ing,steps:(Array.isArray(r.steps)?r.steps:[]).map(String).filter(Boolean),tips:(Array.isArray(r.tips)?r.tips:[]).map(String).filter(Boolean),src:r.src==="own"?"own":"claude",vkey:r.vkey||undefined,vlist:Array.isArray(r.vlist)&&r.vlist.length?r.vlist:undefined,freq:FREQ_R[r.freq]?r.freq:undefined,stars:r.stars&&typeof r.stars==="object"?{health:Math.min(5,+r.stars.health||0),flavor:Math.min(5,+r.stars.flavor||0)}:undefined};
 }
 const cleanIngs=a=>Array.isArray(a)?a.map(i=>clean({...i,status:i.status})):undefined;
@@ -1728,10 +1738,28 @@ function pickV(r,k){const vs=recV(r);if(!vs)return r;const v=vs.find(x=>x.k===k)
 const recIngs=r=>recV(r)?r.variants.flatMap(v=>v.ingredients||[]):(r?.ingredients||[]);
 const vLabel=(r,k)=>recV(r)?.find(v=>v.k===k)?.label||"";
 const vTitle=(r,k)=>{const l=recV(r)&&r.variants.length>1?vLabel(r,k||r.vk||r.variants[0].k):"";return l?`${r.title} (${l})`:r.title};
-function foldV(prev,r){const k=r.vkey,o={...prev,title:r.title,summary:r.summary,variants:recV(prev).map(v=>v.k!==k?v:clean({...v,ingredients:r.ingredients,steps:r.steps,tips:r.tips,perServing:r.perServing,servings:r.servings,timeMin:r.timeMin}))};for(const f of ["ingredients","steps","tips","perServing","costPerServing"])delete o[f];delete o.id;return o}
+function foldV(prev,r){const k=r.vkey,o={...prev,title:r.title,summary:r.summary,variants:recV(prev).map(v=>v.k!==k?v:clean({...v,ingredients:r.ingredients,steps:r.steps,tips:r.tips,perServing:r.perServing,servings:r.servings,timeMin:r.timeMin,costPerServing:r.costPerServing||undefined}))};for(const f of ["ingredients","steps","tips","perServing","costPerServing"])delete o[f];delete o.id;return o}
 const starTxt=(l,n)=>n?`<span>${l} <span class="rst" aria-label="${n} of 5">${"★".repeat(n)}${"☆".repeat(5-n)}</span></span>`:"";
+document.addEventListener("toggle",e=>{if(e.target.classList?.contains("nutb"))ui.nutOpen=e.target.open},true);
+async function workNut(btn){
+  const r=ui.recipe,id=ui.recipeId;if(!r||!id||!recipes.has(id)||!canWrite())return;
+  btn.disabled=true;btn.textContent="Working it out…";
+  try{const{r:r2,cost}=await nutFill(r,null),c=nutCalc(r2),nr={...r2};
+    if(!r.perServing?.kcal&&c.complete)nr.perServing=c.ps;if(cost&&!r.costPerServing)nr.costPerServing=cost;
+    ui.nutOpen=true;const nid=await saveRecipe(nr,id);if(nid){ui.recipe=normRecipe(pickV(recipes.get(nid),r.vkey));renderRecipe();toast(c.complete?"Macros worked out":"Some ingredients still couldn’t be counted")}}
+  catch(e){if(e?.code!=="cancelled")toast(errText(e?.code));if(document.contains(btn)){btn.disabled=false;btn.textContent="Work out macros"}}
+}
+async function useNut(){const r=ui.recipe,id=ui.recipeId;if(!r||!id||!recipes.has(id)||!canWrite())return;const c=nutCalc(r);if(!c.complete)return;const nid=await saveRecipe({...r,perServing:c.ps},id);if(nid){ui.recipe=normRecipe(pickV(recipes.get(nid),r.vkey));renderRecipe();toast("Macros updated")}}
+function nutBox(r,saved){
+  const c=nutCalc(r);if(!c.rows.length)return"";const ps=r.perServing,diff=c.complete&&c.ps.kcal&&Math.abs(c.ps.kcal-(ps.kcal||0))>Math.max(10,(ps.kcal||0)*.05);
+  const sum=[c.kitchen?`${c.kitchen} from our kitchen`:"",c.claude?`${c.claude} estimated by Claude`:"",c.none?`${c.none} not counted yet`:""].filter(Boolean).join(" · ");
+  return `<details class="nutb"${ui.nutOpen?" open":""}><summary>How the macros add up${sum?` <small>${esc(sum)}</small>`:""}</summary>${nutHTML(c,r)}</details>
+${diff?`<p class="nutd">Worked out from the ingredients: <b>${c.ps.kcal} cal</b> and ${c.ps.protein} g protein per serving${ps.kcal?`, not ${ps.kcal}`:""}.${saved?' <button class="btn sm" type="button" data-act="r-nut-use">Use these numbers</button>':""}</p>`:""}
+${c.none&&saved?`<div class="sa"><button class="btn sm" type="button" data-act="r-nut">${ps.kcal?"Recheck macros":"Work out macros"}</button></div>`:""}`;
+}
 function renderRecipe(){
   const r=ui.recipe,el=$("r-out");if(!r){el.innerHTML="";return}
+  if(!r.perServing?.kcal){const c=nutCalc(r);if(c.complete&&c.ps.kcal)r.perServing=c.ps}
   const ps=r.perServing,cal=ps.protein*4+ps.carbs*4+ps.fat*9||1;
   const sts=r.ingredients.map(i=>ingStatus(i)),need=r.ingredients.filter((i,k)=>sts[k]!=="have"),cost=need.reduce((s,i)=>s+(i.estPrice||items.get(i.itemId)?.p||0),0);
   const saved=ui.recipeId&&recipes.has(ui.recipeId);
@@ -1739,7 +1767,7 @@ function renderRecipe(){
 <h2>${esc(r.title)}${r.src==="own"?'<span class="tag">ours</span>':""}</h2><p class="rs">${esc(r.summary)}</p>${r.freq||r.stars?`<p class="rq">${r.freq?`<span>${esc(FREQ_R[r.freq])}</span>`:""}${starTxt("Health",r.stars?.health)}${starTxt("Flavor",r.stars?.flavor)}</p>`:""}
 ${r.vlist&&r.vlist.length>1?`<div class="vr" role="group" aria-label="Versions">${r.vlist.map(v=>`<button type="button" class="fc" data-act="r-var" data-k="${esc(v.k)}" aria-pressed="${v.k===r.vkey}">${esc(v.label)}</button>`).join("")}</div>`:""}
 <div class="rm"><span><b>${ps.kcal||"–"}</b>calories / serving</span><span><b>${ps.protein?ps.protein+" g":"–"}</b>protein</span><span><b>${r.timeMin||"–"}</b>minutes</span><span><b>${r.servings}</b>servings</span><span><b>${r.costPerServing?usd(r.costPerServing):"–"}</b>per serving</span></div>
-${ps.kcal?`<div class="mac" role="img" aria-label="Calories from protein, carbs and fat"><span class="mp" style="width:${ps.protein*4/cal*100}%"></span><span class="mc" style="width:${ps.carbs*4/cal*100}%"></span><span class="mf" style="width:${ps.fat*9/cal*100}%"></span></div><p class="ml"><i class="mp"></i>Protein ${ps.protein} g<i class="mc"></i>Carbs ${ps.carbs} g<i class="mf"></i>Fat ${ps.fat} g</p>`:""}
+${nutBox(r,saved)}${ps.kcal?`<div class="mac" role="img" aria-label="Calories from protein, carbs and fat"><span class="mp" style="width:${ps.protein*4/cal*100}%"></span><span class="mc" style="width:${ps.carbs*4/cal*100}%"></span><span class="mf" style="width:${ps.fat*9/cal*100}%"></span></div><p class="ml"><i class="mp"></i>Protein ${ps.protein} g<i class="mc"></i>Carbs ${ps.carbs} g<i class="mf"></i>Fat ${ps.fat} g</p>`:""}
 <div class="ra">${need.length?`<button class="btn pri" type="button" data-act="r-add">Add ${need.length} to the list${cost?", about "+usd(cost):""}</button>`:'<span class="okb">You have everything for this.</span>'}<button class="btn dk" type="button" data-act="r-plan">Add to plan</button><button class="btn" type="button" data-act="r-save"${saved?" disabled":""}>${saved?"Saved":"Save recipe"}</button><button class="btn" type="button" data-act="r-edit">Edit</button>${r.ingredients.some(isProt)?'<button class="btn" type="button" data-act="r-swap">Swap protein</button>':""}<button class="btn" type="button" data-act="r-cooked">We cooked it</button></div>
 <h3>Ingredients</h3><ul class="ing">${r.ingredients.map((i,k)=>{const it=i.itemId&&items.get(i.itemId),s=sts[k];return `<li class="${s}"><span class="sb">${s==="have"?"Have":s==="low"?"Low":"Need"}</span><span class="in"><b>${esc(i.name)}</b><small>${esc([i.amount,it?amount(it).toLowerCase()+" on hand":"",it?.br].filter(Boolean).join(" · "))}</small></span><span class="ip">${s!=="have"&&i.estPrice?usd(i.estPrice):""}</span></li>`}).join("")}</ul>
 ${r.steps.length?`<h3>Steps</h3><ol class="steps">${r.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>`:""}
@@ -1777,7 +1805,7 @@ function openRecipeEditor(r,id){
 <fieldset><legend>Ingredients</legend><div id="re-ings">${(r.ingredients.length?r.ingredients:[{},{},{}]).map(irHTML).join("")}</div><button class="btn sm" type="button" data-act="re-addi">+ Ingredient</button><p class="hint">Names that match something in the kitchen link to it, so the plan knows when to buy it. “Uses” is how many cans, packs or each it takes.</p></fieldset>
 <label class="full">Steps, one per line<textarea id="re-steps">${esc(r.steps.join("\n"))}</textarea></label>
 <label class="full">Notes and swaps, one per line<textarea id="re-tips" style="min-height:70px">${esc(r.tips.join("\n"))}</textarea></label>
-<fieldset><legend>Per serving</legend><div class="fg f4"><label>Calories<input id="re-k" type="number" inputmode="decimal" min="0" value="${ps.kcal||""}"></label><label>Protein g<input id="re-p" type="number" inputmode="decimal" min="0" value="${ps.protein||""}"></label><label>Carbs g<input id="re-c" type="number" inputmode="decimal" min="0" value="${ps.carbs||""}"></label><label>Fat g<input id="re-f" type="number" inputmode="decimal" min="0" value="${ps.fat||""}"></label></div><div class="sa" style="margin-top:10px"><button class="btn sm" type="button" data-act="re-est">Estimate with Claude</button></div></fieldset>
+<fieldset><legend>Per serving</legend><div class="fg f4"><label>Calories<input id="re-k" type="number" inputmode="decimal" min="0" value="${ps.kcal||""}"></label><label>Protein g<input id="re-p" type="number" inputmode="decimal" min="0" value="${ps.protein||""}"></label><label>Carbs g<input id="re-c" type="number" inputmode="decimal" min="0" value="${ps.carbs||""}"></label><label>Fat g<input id="re-f" type="number" inputmode="decimal" min="0" value="${ps.fat||""}"></label></div><div class="sa" style="margin-top:10px"><button class="btn sm" type="button" data-act="re-est">Work it out</button></div><p class="hint">Counts each ingredient with our kitchen’s nutrition first. Claude only estimates the ones we don’t have numbers for.</p><div id="re-nut"></div></fieldset>
 <div class="sa"><button class="btn pri" type="submit">Save recipe</button><button class="btn" type="button" data-act="close">Cancel</button></div>
 </form>`);
   const f=$("re");f._orig=r;
@@ -1811,6 +1839,84 @@ function openCooked(r,mult,mealId){
 }
 function markCooked(recipeId){const r=recipeId&&recipes.get(recipeId);if(r&&db){r.cooked=(r.cooked||0)+1;chain("recipes/"+recipeId,()=>db.doc("recipes/"+recipeId).update({cooked:r.cooked,lastCooked:today()})).catch(writeErr)}}
 
+/* ---------- nutrition: our kitchen's numbers first, Claude only for the rest ---------- */
+const FRAC={"½":.5,"¼":.25,"¾":.75,"⅓":1/3,"⅔":2/3,"⅛":.125,"⅜":.375,"⅝":.625,"⅞":.875};
+const NUMW={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,eight:8,ten:10,twelve:12,half:.5};
+const MUNITS=[[/^(fl\.?\s?oz|fluid\s+ounces?)\b/,"vol",29.57],[/^(tsps?|teaspoons?)\b/,"vol",4.93],[/^(tbsps?|tablespoons?|tbs)\b/,"vol",14.79],[/^cups?\b/,"vol",236.6],[/^(ml|milliliters?)\b/,"vol",1],[/^(liters?|l)\b/,"vol",1000],[/^pints?\b/,"vol",473],[/^quarts?\b/,"vol",946],[/^(kg|kilograms?)\b/,"wt",1000],[/^(g|grams?)\b/,"wt",1],[/^(oz|ounces?)\b/,"wt",28.35],[/^(lbs?|pounds?)\b/,"wt",453.6],[/^servings?\b/,"srv",1]];
+const MADJ=new Set("large medium small whole big extra heaping level fresh packed light thin thick boneless skinless raw cooked dry uncooked drained jumbo mini baby ripe frozen about".split(" "));
+const MSYN={tortilla:"wrap"};
+const sing=w=>!w?"":w.endsWith("ies")?w.slice(0,-3)+"y":/(ches|shes|oes)$/.test(w)?w.slice(0,-2):w.endsWith("s")&&!w.endsWith("ss")?w.slice(0,-1):w;
+const normQ=t=>String(t||"").toLowerCase().replace(/(\d)\s*([½¼¾⅓⅔⅛⅜⅝⅞])/g,(m,a,b)=>String(+a+FRAC[b])).replace(/[½¼¾⅓⅔⅛⅜⅝⅞]/g,m=>String(FRAC[m])).replace(/(\d+)\s+(\d+)\s*\/\s*(\d+)/g,(m,a,b,c)=>String(+a+b/c)).replace(/(\d+)\s*\/\s*(\d+)/g,(m,a,b)=>String(+(a/b).toFixed(4)));
+/* "2 tbsp", "1 can (15 oz)", "16 slices", "half a serving" → {n,kind:vol|wt|srv|count,base,noun,alt,st} */
+function measure(t,inner){
+  let x=normQ(t).trim().replace(/^(about|around|roughly|approx\.?|~)\s*/,"").replace(/^(a|an|one|two|three|four|five|six|eight|ten|twelve|half)\b\s*(a\s+)?/,(m,w)=>NUMW[w]+" ");
+  const m=x.match(/^(\d*\.?\d+)\s*(?:(?:-|–|to)\s*(\d*\.?\d+))?\s*(.*)$/);if(!m)return null;
+  let n=+m[1];if(m[2])n=(n+ +m[2])/2;let rest=m[3].trim(),kind="count",f=1,noun="";
+  for(const[re,k,ff]of MUNITS){const u=rest.match(re);if(u){kind=k;f=ff;rest=rest.slice(u[0].length).trim();break}}
+  if(kind==="count"){const w=rest.split(/[,(;]/)[0].trim().split(/\s+/).filter(v=>/^[a-z]+$/.test(v)&&!MADJ.has(v));noun=sing(w[0]||"");noun=MSYN[noun]||noun}
+  const o={n,kind,base:n*f,noun,st:/\bcooked\b/.test(x)?"cooked":/\b(dry|uncooked|raw)\b/.test(x)?"raw":""};
+  if(!inner){const pm=x.match(/\(([^)]*)\)/),each=/\beach\b/.test(x);if(pm){const a=measure(pm[1],true);if(a&&(a.kind==="vol"||a.kind==="wt")&&(each||n===1))o.alt={kind:a.kind,base:a.base*n}}}
+  return o;
+}
+/* How many of the item's servings an amount is, or null when it can't be told without guessing. */
+function servingsOf(amt,it){
+  const a=measure(amt),s=measure(it.sv);if(!a||!s||!(s.n>0))return null;
+  if(a.kind==="srv")return a.n;
+  if(s.st==="cooked"&&a.st!=="cooked"||s.st==="raw"&&a.st==="cooked")return null;
+  // A can's net weight includes the liquid, so it can't be compared with a drained serving.
+  const drained=/drained/i.test(it.sv);
+  for(const[x,y]of[[a,s],[a,s.alt],[a.alt,s],[a.alt,s.alt]])if(x&&y&&!(drained&&x===a.alt)&&x.kind===y.kind&&(x.kind==="vol"||x.kind==="wt")&&y.base>0)return x.base/y.base;
+  if(a.kind==="count"&&s.kind==="count"&&(!a.noun||!s.noun||a.noun===s.noun))return a.n/s.n;
+  return null;
+}
+const hasM=it=>!!(it&&Array.isArray(it.m)&&it.m.length>=4&&it.m[0]!=null&&it.m[0]!==""&&it.sv);
+const scaleM=(m,k)=>m.slice(0,4).map(v=>(+v||0)*k);
+const NUT_SKIP=/\b(to taste|optional|as needed|for serving|for dusting|garnish|pinch|dash|spray|splash)\b/i;
+const NUT_ZERO=/^(salt|kosher salt|sea salt|black pepper|pepper|salt and pepper|water|ice|cooking spray)$/i;
+const SPICE_RE=/\b(salt|pepper|powder|paprika|cumin|oregano|basil|thyme|cinnamon|turmeric|garam masala|seasoning|spice|chili flakes|red pepper flakes|nutmeg|ginger|cayenne|saffron|bay)\b/i;
+const nutItem=i=>(i.itemId&&items.get(i.itemId))||findByName(i.name)||null;
+const fmtS=k=>k>=10?String(Math.round(k)):String(Math.round(k*100)/100);
+function nutRows(r){
+  return (r.ingredients||[]).map(i=>{
+    const a=String(i.amount||"").trim(),row={name:i.name,amount:a};
+    if(NUT_SKIP.test(a)||NUT_ZERO.test(String(i.name).trim()))return{...row,src:"skip",how:"not counted"};
+    const it=nutItem(i),ms=measure(a);
+    if(ms&&ms.kind==="vol"&&ms.base<=14.8&&(it?.c==="spice"||SPICE_RE.test(i.name)))return{...row,src:"skip",how:"spices, close to 0"};
+    if(hasM(it)){
+      const k=servingsOf(a,it);if(k!=null)return{...row,src:"kitchen",mac:scaleM(it.m,k),how:`${fmtS(k)} × our ${it.sv} serving`};
+      if(i.msv!=null&&i.mamt===a)return{...row,src:"kitchen",mac:scaleM(it.m,+i.msv||0),how:`${fmtS(+i.msv||0)} × our ${it.sv} serving (Claude counted the amount)`};
+    }
+    if(Array.isArray(i.mac)&&i.mamt===a)return{...row,src:"claude",mac:i.mac.slice(0,4).map(v=>+v||0),how:i.mhow||"Claude’s estimate"};
+    return{...row,src:"none",it:hasM(it)?it:null};
+  });
+}
+function nutCalc(r){
+  const rows=nutRows(r),t=[0,0,0,0];for(const x of rows)if(x.mac)x.mac.forEach((v,j)=>t[j]+=v);
+  const sv=+r.servings||1,n=k=>rows.filter(x=>x.src===k).length;
+  return{rows,total:t,complete:rows.length>0&&!rows.some(x=>x.src==="none"),kitchen:n("kitchen"),claude:n("claude"),skip:n("skip"),none:n("none"),
+    ps:{kcal:Math.round(t[0]/sv),protein:Math.round(t[1]/sv),carbs:Math.round(t[2]/sv),fat:Math.round(t[3]/sv)}};
+}
+/* Recipes fresh from Claude: when every ingredient can be counted, the totals come from the ingredients, our numbers first. */
+function fromClaude(r){const c=nutCalc(r);if(c.complete&&c.ps.kcal)r.perServing=c.ps;return r}
+const macOk=v=>Array.isArray(v)&&v.length>=4&&v.slice(0,4).every(x=>x!==null&&x!==""&&isFinite(+x));
+const nutLine=it=>`${it.m[0]} cal, ${it.m[1]} g protein, ${it.m[2]} g carbs, ${it.m[3]} g fat per ${it.sv}`;
+/* Asks Claude only about the ingredients we couldn't count ourselves. Returns the recipe with those answers kept on each ingredient. */
+async function nutFill(r,signal){
+  const rows=nutRows(r),need=rows.map((x,k)=>[x,k]).filter(([x])=>x.src==="none");
+  if(!need.length)return{r,cost:null};
+  const prompt=`We're working out the nutrition of our home recipe "${r.title}" (${r.servings} servings). The whole ingredient list, for context:\n${r.ingredients.map(i=>"- "+[i.amount,i.name].filter(Boolean).join(" ")).join("\n")}\n\nFor each numbered ingredient below, give one entry:\n- Where we list our own nutrition for it ("ours: …"), give "servings": how many of our servings the recipe's whole amount is. For example ½ cup shredded cheese with a 1 oz serving is 2. Don't give calories for these: we use our numbers.\n- Otherwise give "mac": [calories, protein g, carbs g, fat g] for the recipe's whole amount, from typical US grocery labels. Use the lighter product when the name says so (fat-free, light, part-skim, turkey, low-carb).\n- If the amount is too vague to count, give "mac": [0,0,0,0] and say so in note.\n- note: a few words on how you counted, like "16 slices ≈ 1 serving of 17".\n\n${need.map(([x,k],j)=>`${j+1}. ${x.name} — ${x.amount||"amount not given"}${x.it?` — ours: ${nutLine(x.it)}`:""}`).join("\n")}\n\nAlso estimate costPerServing in US dollars at WinCo or Costco prices for the whole recipe.\n\nReply with only JSON: {"items":[{"n":1,"servings":null,"mac":[0,0,0,0],"note":""}],"costPerServing":0}`;
+  const v=await runAI(prompt,{signal,what:"working out the macros"});
+  const ings=r.ingredients.map(i=>({...i}));
+  for(const e of (Array.isArray(v?.items)?v.items:[])){const pair=need[(+e?.n||0)-1];if(!pair)continue;const[x,k]=pair,i=ings[k],a=String(i.amount||"").trim(),note=String(e.note||"").slice(0,120);
+    if(x.it&&e.servings!=null&&isFinite(+e.servings)&&+e.servings>=0){i.msv=+e.servings;i.mamt=a;delete i.mac}
+    else if(macOk(e.mac)){i.mac=e.mac.slice(0,4).map(z=>Math.max(0,+z||0));i.mamt=a;i.mhow=note||undefined;delete i.msv}}
+  return{r:{...r,ingredients:ings},cost:+v?.costPerServing||null};
+}
+function nutHTML(c,r){
+  const lab={kitchen:"ours",claude:"Claude",skip:"",none:"not counted yet"};
+  return `<ul class="nutl">${c.rows.map(x=>`<li class="${x.src}"><span><b>${esc(x.name)}</b><small>${esc([x.amount,x.how].filter(Boolean).join(" · "))}</small></span><span>${x.mac?`${Math.round(x.mac[0])} cal`:x.src==="skip"?"–":"?"}</span><em>${esc(lab[x.src]||"")}</em></li>`).join("")}</ul><p class="mt">Whole recipe ${Math.round(c.total[0])} cal, ${Math.round(c.total[1])} g protein. ÷ ${+r.servings||1} servings = <b>${c.ps.kcal} cal</b>, ${c.ps.protein} g protein, ${c.ps.carbs} g carbs, ${c.ps.fat} g fat each.</p>`;
+}
+
 /* ---------- swap the protein: makes a new version of the recipe ---------- */
 const PROT_RE=/\b(chicken|turkey|beef|steak|pork|tuna|tilapia|salmon|cod|fish|shrimp|prawns?|sausages?|tofu|tempeh|ham|bacon|lamb|bison|pepperoni|carnitas|brisket)\b/i;
 function isProt(i){const it=i?.itemId&&items.get(i.itemId);if(it)return it.c==="protein"||it.c==="prepped";return i?.cat==="protein"||i?.cat==="prepped"||PROT_RE.test(i?.name||"")}
@@ -1828,13 +1934,14 @@ function quickSwap(r,idx,to){
 }
 async function aiSwap(r,idx,to,signal){
   const old=r.ingredients[idx];
-  const src={title:r.title,servings:r.servings,timeMin:r.timeMin,perServing:r.perServing,ingredients:r.ingredients.map(i=>({name:i.name,amount:i.amount,use:i.use})),steps:r.steps,tips:r.tips};
-  const prompt=`You are the cooking assistant in our shared home kitchen-inventory app. Here is one of our own recipes:\n${JSON.stringify(src)}\n\nMake a version that uses ${to} instead of ${old.name}. Keep everything else as close to ours as you can: the same servings, the same other ingredients and amounts, and the same steps where they still work. Change only what the swap needs: the new protein's amount and prep, the cooking method and times, the safe internal temperature, and any step or tip that no longer fits. Give exact amounts. Re-estimate perServing for the new version, and leave old calorie notes out of the tips. Name the new protein simply, like "flank steak" or "shrimp".\n\nReply with only JSON in this shape:\n{"timeMin":30,"perServing":{"kcal":0,"protein":0,"carbs":0,"fat":0},"ingredients":[{"name":"","amount":"","use":null}],"steps":["..."],"tips":["..."]}`;
+  const src={title:r.title,servings:r.servings,timeMin:r.timeMin,ingredients:r.ingredients.map(i=>{const it=nutItem(i);return clean({name:i.name,amount:i.amount,use:i.use,ours:hasM(it)?nutLine(it):undefined})}),steps:r.steps,tips:r.tips};
+  const ni=matchItem(to),newOurs=hasM(ni)?`\nOur nutrition for ${ni.n}: ${nutLine(ni)}.`:"";
+  const prompt=`You are the cooking assistant in our shared home kitchen-inventory app. Here is one of our own recipes:\n${JSON.stringify(src)}\n\nMake a version that uses ${to} instead of ${old.name}. Keep everything else as close to ours as you can: the same servings, the same other ingredients and amounts, and the same steps where they still work. Change only what the swap needs: the new protein's amount and prep, the cooking method and times, the safe internal temperature, and any step or tip that no longer fits. Give exact amounts. Leave old calorie notes out of the tips. Name the new protein simply, like "flank steak" or "shrimp".${newOurs}\n\nFor each ingredient give mac: [calories, protein g, carbs g, fat g] for the amount the whole recipe uses. Where an ingredient has "ours", work it out from our numbers (how many of our servings the amount is) instead of guessing; estimate the rest from typical US grocery labels. perServing is the total of mac divided by servings.\n\nReply with only JSON in this shape:\n{"timeMin":30,"perServing":{"kcal":0,"protein":0,"carbs":0,"fat":0},"ingredients":[{"name":"","amount":"","use":null,"mac":[0,0,0,0]}],"steps":["..."],"tips":["..."]}`;
   const v=await runAI(prompt,{signal,what:"this swap"});
   if(!v||!Array.isArray(v.ingredients)||!v.ingredients.length)throw{code:"invalid_json"};
   const byName=new Map(r.ingredients.map(i=>[nkey(i.name),i]));
-  const ings=v.ingredients.map(x=>{const o=byName.get(nkey(x?.name));if(o&&o!==old)return{...o,amount:String(x.amount||o.amount||""),use:x.use==null||x.use===""?o.use:(+x.use||null)};const it=matchItem(String(x?.name||""));return{name:capF(String(x?.name||"")),amount:String(x?.amount||""),itemId:it?it.id:null,use:x?.use==null||x.use===""?null:(+x.use||null),status:"need",cat:it?undefined:(isProt(x)?"protein":guessCat(String(x?.name||"")))}});
-  return normRecipe({...r,timeMin:+v.timeMin||r.timeMin,perServing:v.perServing||{},ingredients:ings,steps:Array.isArray(v.steps)&&v.steps.length?v.steps:r.steps,tips:Array.isArray(v.tips)?v.tips:[],src:"own"});
+  const ings=v.ingredients.map(x=>{const o=byName.get(nkey(x?.name));const mk=macOk(x?.mac)?{mac:x.mac,mamt:String(x.amount||o?.amount||"").trim(),msv:undefined,mhow:undefined}:{};if(o&&o!==old)return{...o,amount:String(x.amount||o.amount||""),use:x.use==null||x.use===""?o.use:(+x.use||null),...mk};const it=matchItem(String(x?.name||""));return{name:capF(String(x?.name||"")),amount:String(x?.amount||""),itemId:it?it.id:null,use:x?.use==null||x.use===""?null:(+x.use||null),status:"need",cat:it?undefined:(isProt(x)?"protein":guessCat(String(x?.name||""))),...mk}});
+  return fromClaude(normRecipe({...r,timeMin:+v.timeMin||r.timeMin,perServing:v.perServing||{},ingredients:ings,steps:Array.isArray(v.steps)&&v.steps.length?v.steps:r.steps,tips:Array.isArray(v.tips)?v.tips:[],src:"own"}));
 }
 async function applySwap(nr,label,fromName){
   const id=ui.recipeId&&recipes.has(ui.recipeId)?ui.recipeId:null;
@@ -1992,7 +2099,7 @@ ${st&&st.ings.length?`<ul class="ing">${st.ings.map(x=>`<li class="${x.state}"><
 const notes=()=>prefs.notes||"No notes yet.";
 const prefLine=(o=ui.opts)=>[o.hp&&"high-protein, lower-calorie version",o.quick&&"30 minutes or less",o.pantry&&"only use what we already have (no shopping)",o.batch&&"good for batch cooking and reheating"].filter(Boolean).join("; ")||"none";
 const toolsText=()=>[...items.values()].filter(i=>i.c==="tools"&&!isOut(i)).map(i=>i.n).join(", ")||"basic pots, pans and utensils";
-const invText=()=>[...items.values()].filter(i=>i.c!=="tools").sort(byCat).map(i=>`${i.n} [${i.id}] — ${i.t==="level"?LEVELS[i.lv??2].toLowerCase():num(i.q)+" "+unit(i.u,+i.q)+(i.sz?" of "+i.sz:"")}${isLow(i)?" (LOW)":""}${i.br?" (we buy "+i.br+")":""}${i.fq==="often"?" (we use it often)":i.fq==="rare"?" (rarely used)":""}${i.comp||i.c==="prepped"?" (already cooked, ready to eat)":""}${(()=>{const d=itemDue(i);return d?` (${dueWord(i)} ${dMD(d.end)})`:""})()}`).join("\n");
+const invText=(o={})=>[...items.values()].filter(i=>i.c!=="tools").sort(byCat).map(i=>`${i.n} [${i.id}] — ${i.t==="level"?LEVELS[i.lv??2].toLowerCase():num(i.q)+" "+unit(i.u,+i.q)+(i.sz?" of "+i.sz:"")}${isLow(i)?" (LOW)":""}${i.br?" (we buy "+i.br+")":""}${i.fq==="often"?" (we use it often)":i.fq==="rare"?" (rarely used)":""}${i.comp||i.c==="prepped"?" (already cooked, ready to eat)":""}${(()=>{const d=itemDue(i);return d?` (${dueWord(i)} ${dMD(d.end)})`:""})()}${o.nut&&hasM(i)?" · "+nutLine(i):""}`).join("\n");
 const planText=()=>{const t=today();const a=[...meals.values()].filter(m=>!m.cooked&&!m.skipped&&m.date>=t).sort((x,y)=>x.date.localeCompare(y.date)).slice(0,20);return a.length?a.map(m=>`${dShort(m.date)} ${SM[m.slot]?.l||""}: ${m.title}`).join("\n"):"nothing planned"};
 const errText=c=>c==="truncated"?"Claude’s answer ran long and got cut off. Try asking for less at once.":c==="no_images"?"Reading photos needs Claude connected on the site (your API key).":c==="bad_image"?"That photo couldn’t be opened. Try a JPEG or PNG.":c==="upstream"?"Couldn’t reach Claude from the site. Try again in a minute.":c==="daily_limit"?"That’s today’s limit of Claude requests. It resets tomorrow.":c==="bad_key"?"The Anthropic API key didn’t work. Check the secret in Cloudflare.":c==="no_credit"?"The Anthropic account is out of credit. Add some in the Console.":c==="not_granted"?"Claude wasn’t allowed for this page. Reload and allow it to use this.":c==="rate_limited"?"Too many requests right now. Try again in a little bit.":c==="invalid_json"?"That answer couldn’t be read. Try again.":c==="session_expired"?"Please sign in to Claude again.":c==="refused"?"Claude couldn’t help with that one. Try rewording it.":"Couldn’t reach Claude. Try again.";
 function aiErr(el,e){const c=e&&e.code;if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(c)){sample=null;aiMode="copy";applyAi()}el.innerHTML=c==="cancelled"?"":`<p class="err">${esc(errText(c))}</p>`}
@@ -2060,13 +2167,13 @@ async function runAI(prompt,{tier,signal,what,images}={}){
 }
 function snap(){window.claude?.hot?.snapshot?.(()=>({...ui,rq:$("rq").value,sq:$("sq").value,gname:$("g-n").value}))}
 
-const RECIPE_SHAPE=`{"title":"Chicken piccata","servings":4,"timeMin":35,"summary":"one sentence","perServing":{"kcal":420,"protein":45,"carbs":20,"fat":15},"costPerServing":2.75,"ingredients":[{"name":"chicken breast","amount":"1.5 lb","itemId":"chicken-breast","status":"have","use":null,"estPrice":0,"store":"Costco","cat":"protein","freshDays":null}],"steps":["..."],"tips":["..."]}`;
-const RECIPE_RULES=`Things in the "Cooked & ready" category are already cooked (like pulled pork or a ragu): use them as they are when they fit, and count them in the units listed. Prefer things marked with a cook-or-freeze or use-by date that is coming up. Match each ingredient to our inventory and put its id (the text in brackets) in itemId when it matches; otherwise itemId is null. status is "have" when we have enough, "low" when we have it but it is marked LOW or there may not be enough, "need" when it isn't in the inventory or is out. Treat salt, black pepper and water as always on hand ("have", itemId null). For inventory items counted in cans, packs, pouches, bottles, shells, nests, eggs or each, set use to how many of those units the recipe uses; otherwise use is null. estPrice is the US-dollar cost to buy it (WinCo or Costco, Washington State) when status is "need" or "low", else 0; store is where we'd most likely buy it. cat is one of: ${CATS.map(c=>c[0]).join(", ")}. freshDays is, for fresh things that spoil (lettuce, herbs, fish, dairy), how many days ahead of cooking it is still fine to buy; null for things that keep. Respect our preferred brands where they matter. perServing is estimated macros per serving. costPerServing is the estimated total cost per serving including what we already have. Keep steps short and practical, 4 to 9 steps. tips: up to 3 high-protein or lower-calorie swaps that fit what we have.`;
+const RECIPE_SHAPE=`{"title":"Chicken piccata","servings":4,"timeMin":35,"summary":"one sentence","perServing":{"kcal":420,"protein":45,"carbs":20,"fat":15},"costPerServing":2.75,"ingredients":[{"name":"chicken breast","amount":"1.5 lb","itemId":"chicken-breast","status":"have","use":null,"estPrice":0,"store":"Costco","cat":"protein","freshDays":null,"mac":[248,47,0,5]}],"steps":["..."],"tips":["..."]}`;
+const RECIPE_RULES=`Things in the "Cooked & ready" category are already cooked (like pulled pork or a ragu): use them as they are when they fit, and count them in the units listed. Prefer things marked with a cook-or-freeze or use-by date that is coming up. Match each ingredient to our inventory and put its id (the text in brackets) in itemId when it matches; otherwise itemId is null. status is "have" when we have enough, "low" when we have it but it is marked LOW or there may not be enough, "need" when it isn't in the inventory or is out. Treat salt, black pepper and water as always on hand ("have", itemId null). For inventory items counted in cans, packs, pouches, bottles, shells, nests, eggs or each, set use to how many of those units the recipe uses; otherwise use is null. estPrice is the US-dollar cost to buy it (WinCo or Costco, Washington State) when status is "need" or "low", else 0; store is where we'd most likely buy it. cat is one of: ${CATS.map(c=>c[0]).join(", ")}. freshDays is, for fresh things that spoil (lettuce, herbs, fish, dairy), how many days ahead of cooking it is still fine to buy; null for things that keep. Respect our preferred brands where they matter. mac is that ingredient's [calories, protein g, carbs g, fat g] for the amount the whole recipe uses. For things in our inventory with nutrition listed, work it out from our numbers (how many of our servings the amount is, times our numbers) instead of guessing; estimate the rest from typical US grocery labels, picking the lighter product when the name says so. Use 0 for salt, pepper, water and spices. perServing is the total of mac divided by servings. costPerServing is the estimated total cost per serving including what we already have. Keep steps short and practical, 4 to 9 steps. tips: up to 3 high-protein or lower-calorie swaps that fit what we have.`;
 async function getRecipe(dish,extra="",then){
   dish=String(dish||"").trim();if(!dish){$("rq").focus();return}
   rCtl?.abort();rCtl=new AbortController();const out=$("r-out");if(location.hash!=="#recipes")location.hash="#recipes";busy(out,`Working out ${dish}…`,rCtl);
-  const prompt=`You are the cooking assistant in our shared home kitchen-inventory app.\n\nAbout our kitchen: ${notes()}\n\nMake a recipe for: "${dish}". ${extra}\nKitchen tools we have: ${toolsText()}.\nServings: ${ui.serv}. Preferences: ${prefLine()}.\n\n${RECIPE_RULES}\n\nOur inventory (name [id] — amount):\n${invText()}\n\nReply with only JSON in this shape:\n${RECIPE_SHAPE}`;
-  try{const r=await runAI(prompt,{signal:rCtl.signal,what:"this recipe request"});ui.recipe=normRecipe(r);ui.recipeId=null;renderRecipe();out.scrollIntoView({behavior:"smooth",block:"start"});snap();if(then)then()}
+  const prompt=`You are the cooking assistant in our shared home kitchen-inventory app.\n\nAbout our kitchen: ${notes()}\n\nMake a recipe for: "${dish}". ${extra}\nKitchen tools we have: ${toolsText()}.\nServings: ${ui.serv}. Preferences: ${prefLine()}.\n\n${RECIPE_RULES}\n\nOur inventory (name [id] — amount, then our nutrition per serving where we have it):\n${invText({nut:true})}\n\nReply with only JSON in this shape:\n${RECIPE_SHAPE}`;
+  try{const r=await runAI(prompt,{signal:rCtl.signal,what:"this recipe request"});ui.recipe=fromClaude(normRecipe(r));ui.recipeId=null;renderRecipe();out.scrollIntoView({behavior:"smooth",block:"start"});snap();if(then)then()}
   catch(e){aiErr(out,e)}
 }
 function openAutoPlan(o){
@@ -2126,8 +2233,8 @@ How to plan:
 
 ${RECIPE_RULES}
 
-Our inventory (name [id] — amount):
-${invText()}
+Our inventory (name [id] — amount, then our nutrition per serving where we have it):
+${invText({nut:true})}
 
 Reply with only JSON:
 {"meals":[{"date":"YYYY-MM-DD","slot":"dinner","recipeId":null,"version":null,"key":"short-key","why":"a few words, like uses the spinach before it turns","recipe":${RECIPE_SHAPE}}]}`;
@@ -2138,7 +2245,7 @@ Reply with only JSON:
   for(const x of (Array.isArray(v?.meals)?v.meals:Array.isArray(v)?v:[])){
     const k=String(x?.date)+"|"+String(x?.slot);if(!ok.has(k))continue;ok.delete(k);
     let r=null,rid0=x.recipeId&&recipes.has(String(x.recipeId))?String(x.recipeId):null;
-    if(!rid0){if(x.recipe){try{r=normRecipe({...x.recipe,servings:x.recipe.servings||o.serv})}catch{}}if(!r&&x.key&&byKey.has(x.key))r=byKey.get(x.key);if(r&&x.key&&!byKey.has(x.key))byKey.set(x.key,r)}
+    if(!rid0){if(x.recipe){try{r=fromClaude(normRecipe({...x.recipe,servings:x.recipe.servings||o.serv}))}catch{}}if(!r&&x.key&&byKey.has(x.key))r=byKey.get(x.key);if(r&&x.key&&!byKey.has(x.key))byKey.set(x.key,r)}
     if(!rid0&&!r)continue;
     const R0=rid0&&recipes.get(rid0),vk0=recV(R0)?pickV(R0,String(x.version||"")).vkey:undefined;
     plan.push({date:x.date,slot:x.slot,recipeId:rid0,vk:vk0,recipe:r,title:rid0?vTitle(R0,vk0):r.title,why:String(x.why||"").slice(0,120),on:true});
@@ -2192,12 +2299,13 @@ async function getIdeas(){
   catch(e){aiErr(out,e)}
 }
 async function estimateMacros(btn){
-  const r=readRecipeForm();if(!r.ingredients.length){toast("Add some ingredients first");return}
-  btn.disabled=true;btn.textContent="Estimating…";
-  const prompt=`Estimate nutrition per serving and cost for this home recipe. Servings: ${r.servings}.\nIngredients:\n${r.ingredients.map(i=>"- "+[i.amount,i.name].filter(Boolean).join(" ")).join("\n")}\n\nReply with only JSON: {"kcal":0,"protein":0,"carbs":0,"fat":0,"costPerServing":0}. Grams for protein, carbs and fat. Cost in US dollars at WinCo or Costco prices.`;
-  try{const v=await runAI(prompt,{tier:"quick",what:"this macro estimate"});if($("re")){$("re-k").value=Math.round(+v.kcal||0)||"";$("re-p").value=Math.round(+v.protein||0)||"";$("re-c").value=Math.round(+v.carbs||0)||"";$("re-f").value=Math.round(+v.fat||0)||"";$("re")._orig.costPerServing=+v.costPerServing||0}}
+  const f=$("re"),r=readRecipeForm();if(!r.ingredients.length){toast("Add some ingredients first");return}
+  btn.disabled=true;btn.textContent="Working it out…";
+  try{const{r:r2,cost}=await nutFill(r,null);if(!$("re"))return;f._orig={...f._orig,ingredients:r2.ingredients};if(cost)f._orig.costPerServing=cost;
+    const c=nutCalc(r2);$("re-k").value=c.ps.kcal||"";$("re-p").value=c.ps.protein||"";$("re-c").value=c.ps.carbs||"";$("re-f").value=c.ps.fat||"";
+    $("re-nut").innerHTML=nutHTML(c,r2)+(c.none?`<p class="err">${c.none} ingredient${c.none===1?"":"s"} couldn’t be counted, so the totals leave ${c.none===1?"it":"them"} out.</p>`:"")}
   catch(e){if(e?.code!=="cancelled")toast(errText(e?.code))}
-  finally{if(document.contains(btn)){btn.disabled=false;btn.textContent="Estimate with Claude"}}
+  finally{if(document.contains(btn)){btn.disabled=false;btn.textContent="Work it out"}}
 }
 async function ask(q,tier){
   q=String(q||"").trim();if(!q){$("sq").focus();return}
@@ -2276,6 +2384,8 @@ document.addEventListener("click",async e=>{
     case "r-plan":if(ui.recipe){let nid=ui.recipeId&&recipes.has(ui.recipeId)?ui.recipeId:await saveRecipe(ui.recipe,null);if(nid){ui.recipeId=nid;renderRecipe();openAddMeal(today(),nid,ui.recipe.vkey)}}break;
     case "r-var":if(ui.recipeId&&recipes.has(ui.recipeId))showRecipe(ui.recipeId,b.dataset.k,true);break;
     case "r-swap":if(ui.recipe)openSwap();break;
+    case "r-nut":workNut(b);break;
+    case "r-nut-use":useNut();break;
     case "r-vdel":delVersion();break;
     case "r-cooked":if(ui.recipe)openCooked(ui.recipe,1,null);break;
     case "r-open":showRecipe(b.closest("[data-rid]").dataset.rid);break;

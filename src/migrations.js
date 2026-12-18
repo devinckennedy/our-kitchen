@@ -258,6 +258,23 @@ export default [
       }
     },
   },
+
+  // Dec 18: tortilla pizza macros. Our tortillas are the 45-calorie Don Pancho Carb Control wraps (37 g),
+  // tomato sauce gets label nutrition, and the pizza lists what we actually use per pizza.
+  {
+    id: "2026-12-18-pizza-macros",
+    run(db) {
+      const t = db.get("items/tortillas");
+      if (t) db.set("items/tortillas", { ...t, m: [45, 5, 16, 1.5], sv: "1 wrap (37 g)" });
+      const s = db.get("items/tomato-sauce");
+      if (s && !(Array.isArray(s.m) && s.m.length)) db.set("items/tomato-sauce", { ...s, m: [20, 1, 4, 0], sv: "¼ cup (61 g)" });
+      const r = db.get("recipes/craft-tortilla-pizza");
+      if (r) db.set("recipes/craft-tortilla-pizza", {
+        ...r, ingredients: PIZZA_INGS, perServing: { kcal: 143, protein: 14, carbs: 21, fat: 6 },
+        summary: "Crispy tortilla pizzas with part-skim mozzarella and turkey pepperoni. Amounts are for 2 pizzas.", updatedAt: Date.now(),
+      });
+    },
+  },
 ];
 
 // Recipes from our Craft notes (loaded by the 2026-12-18 migration).
@@ -1447,5 +1464,58 @@ const CRAFT_RECIPES = [
   "craft": true,
   "savedAt": 1797579220000,
   "cooked": 0
+ }
+];
+
+const PIZZA_INGS = [
+ {
+  "name": "Carb-control tortillas",
+  "amount": "2 (1 per pizza)",
+  "itemId": "tortillas",
+  "status": "have"
+ },
+ {
+  "name": "Tomato sauce",
+  "amount": "½ cup (¼ cup per pizza)",
+  "itemId": "tomato-sauce",
+  "status": "have"
+ },
+ {
+  "name": "Oregano",
+  "amount": "1 tsp",
+  "itemId": "oregano",
+  "status": "have"
+ },
+ {
+  "name": "Garlic salt",
+  "amount": "1 tsp",
+  "cat": "spice",
+  "status": "need"
+ },
+ {
+  "name": "Part-skim mozzarella",
+  "amount": "1 oz, shredded (½ oz per pizza)",
+  "itemId": "mozzarella",
+  "status": "have"
+ },
+ {
+  "name": "Turkey pepperoni",
+  "amount": "16 slices (8 per pizza)",
+  "cat": "protein",
+  "status": "need",
+  "mac": [
+   75,
+   8.5,
+   0,
+   4.7
+  ],
+  "mamt": "16 slices (8 per pizza)",
+  "mhow": "Hormel turkey pepperoni label: 17 slices (30 g) = 80 cal, 9 g protein, 5 g fat"
+ },
+ {
+  "name": "Feta",
+  "amount": "optional, about 2 tbsp per pizza",
+  "itemId": "feta",
+  "status": "have"
  }
 ];
