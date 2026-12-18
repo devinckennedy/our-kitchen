@@ -466,6 +466,10 @@ details textarea{min-height:150px;margin:12px 0 10px}
 .lot,.ckr{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px 10px;align-items:end;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;position:relative}
 .lot .lotdue{grid-column:1/-1;color:var(--mute);font-weight:700}
 .ckr .ck-n{grid-column:1/-1}
+.ckuse{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;align-items:end}
+#ck-left{margin:6px 0 4px}
+.trs{width:100%;margin-top:4px;min-height:34px;font-size:13px;padding:4px 8px}
+#e-ppo{display:block;margin-top:4px}
 .lot .x,.ckr .x{position:absolute;top:4px;right:4px;width:36px;height:36px;border:0;background:none;font-size:20px;color:var(--mute);cursor:pointer}
 .ebx{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
 .phs{display:grid;gap:4px;margin-bottom:8px}.phs span{font-size:14px}
@@ -836,7 +840,7 @@ ${aiMode!=="copy"?`<div class="af"><button class="btn sm dk" type="button" data-
 <label class="tc">Low at or below<input id="e-min" type="number" inputmode="decimal" min="0" step="any" value="${num(d.min??0)}"></label>
 <label class="tl">Level<select id="e-lv">${LEVELS.map((l,v)=>`<option value="${v}"${v===(d.lv??2)?" selected":""}>${l}</option>`).join("")}</select></label>
 <label>Size<input id="e-sz" value="${esc(d.sz||"")}" placeholder="15 oz"></label>
-<label>Price each, est.<input id="e-p" type="number" inputmode="decimal" min="0" step="0.01" value="${d.p||""}" placeholder="0.00"></label>
+<label>Price each, est.<input id="e-p" type="number" inputmode="decimal" min="0" step="0.01" value="${d.p||""}" placeholder="0.00"><span class="hint" id="e-ppo"></span></label>
 <label>Usually buy at<select id="e-s">${STORES.map(s=>`<option${s===(d.s||"WinCo")?" selected":""}>${s}</option>`).join("")}</select></label>
 </div>
 <fieldset><legend>Restocking</legend>
@@ -855,6 +859,8 @@ ${it?`<div class="ebx">${safeKind(it)||["fridge","freezer"].includes(it.l)?'<but
 </form>`);
   const f=$("ed"),sync=()=>f.classList.toggle("is-level",$("e-t").value==="level");
   $("e-t").onchange=sync;sync();
+  const ppo=()=>{const per=perUnit($("e-p").value,1,$("e-t").value==="level"?"":$("e-u").value,$("e-sz").value);$("e-ppo").textContent=per?"≈ "+fmtPer(per):""};
+  ["e-p","e-sz","e-u"].forEach(k=>$(k).addEventListener("input",ppo));ppo();
   const fq=()=>{const r=$("e-fq").value==="rare";if(r)$("e-rs").value="plan";$("e-rs").disabled=r;$("e-fqh").textContent=r?"Rarely-used things get their own section in the kitchen and only go on the list when a planned meal needs them.":""};
   $("e-fq").addEventListener("change",fq);if(d.fq==="rare")fq();
   f.onsubmit=e=>{e.preventDefault();saveEditor(id)};
@@ -1463,14 +1469,21 @@ ${lots.length>1?`<button type="button" class="x" data-rm="${i}" aria-label="Remo
 }
 
 /* ---------- cooking raw ingredients into ready-to-eat components ---------- */
-const CUNITS=["serving","cup","quart","lb","container","portion"];
+const CUNITS=["serving","cup","quart","lb","oz","container","portion"];
 function openCook(id){
   const it=items.get(id);if(!it)return;const lv=it.t==="level",outs=[{n:"",a:"",u:"serving",w:"fridge"}];
+  // Exact amounts: count items in their own unit (or lb/oz when we know the weight of one), level items by weight.
+  const one=lv?null:unitSize(it.u,it.sz),szp=parseSize(it.sz),szU=(String(it.sz||"").match(/\b(lbs?|oz|kg|g)\b/i)||[])[1];
+  const useUnits=lv?["lb","oz","cup","quart","serving","each"]:[...new Set([it.u||"each",...(one&&one.base==="oz"?["lb","oz"]:[])])];
+  const useU0=lv?(szU&&/^lb/i.test(szU)?"lb":szp?.base==="oz"?"oz":"lb"):(it.u||"each");
+  const hadDef=lv&&(it.lv??2)===3&&szp?.base==="oz"?num(round2(useU0==="lb"?szp.n/16:szp.n)):"";
   const comps=[...items.values()].filter(i=>i.comp||i.c==="prepped").map(i=>i.n);
   sheet(`<form id="ck"><h2>Cook ${esc(it.n)} into…</h2>
 <p class="mt">Turn some or all of it into ready-to-eat parts, like a ragu and pulled pork. Whatever you don’t use stays raw and can go into anything.</p>
-${lv?`<label class="full">How much did you use?<select id="ck-use"><option value="0">All of it</option><option value="1">Most of it, a little is left</option><option value="h">About half</option></select></label>`
-:`<label class="full">How much did you use? (${esc(unit(it.u,2))}, you have ${esc(num(it.q))})<input id="ck-use" type="number" inputmode="decimal" step="any" min="0" value="${num(it.q)}"></label>`}
+<div class="ckuse">${lv?`<label>How much did you have?<input id="ck-had" type="number" inputmode="decimal" step="any" min="0" value="${esc(hadDef)}" placeholder="8"></label>`:""}
+<label>How much did you use?<input id="ck-use" type="number" inputmode="decimal" step="any" min="0" value="${lv?"":esc(num(it.q))}"></label>
+<label>Unit<select id="ck-u">${useUnits.map(u=>`<option value="${esc(u)}"${u===useU0?" selected":""}>${esc(unit(u,2))}</option>`).join("")}</select></label></div>
+<p class="hint" id="ck-left"></p>
 <h3 class="subh">What did you make?</h3><div id="ck-rows"></div>
 <button class="btn sm" type="button" id="ck-add">+ Another</button>
 <datalist id="ck-names">${comps.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
@@ -1490,12 +1503,14 @@ ${outs.length>1?`<button type="button" class="x" data-rm="${i}" aria-label="Remo
     e.preventDefault();keep();if(!canWrite())return;
     const made=outs.map(o=>({n:String(o.n||"").trim().replace(/^./,c=>c.toUpperCase()),a:+o.a||0,u:o.u,w:o.w})).filter(o=>o.n&&o.a>0);
     if(!made.length){toast("Add what you made, with an amount");return}
+    const u=$("ck-u").value,usedIn=Math.max(0,+$("ck-use").value||0),had=lv?+$("ck-had").value||0:0;
+    if(lv&&!had){toast("Add how much you had before cooking");$("ck-had").focus();return}
     closeSheet();const t=today();
-    // The raw ingredient: take what was used, soonest batches first.
+    // The raw ingredient: take exactly what was used, soonest batches first.
     const f={used:(it.used||0)+1,lu:t};
-    if(lv){const sel=sheetUse;f.lv=sel==="0"?0:sel==="1"?1:Math.max(1,(it.lv??2)-1);if(f.lv===0)f.lots=[]}
-    else{const used=Math.min(+it.q||0,Math.max(0,sheetUse));f.q=round2((+it.q||0)-used);if(safeKind(it))f.lots=takeLots(it,lotsOf(it),used)}
-    Object.assign(it,f);updateRows(it.id);drop("items/"+it.id);await chain("items/"+it.id,()=>db.doc("items/"+it.id).update(f)).catch(writeErr);
+    if(lv){const rem=round2(Math.max(0,had-usedIn)),lot=lotsOf(it)[0];Object.assign(f,{t:"count",q:rem,u,min:0,lv:null});if(safeKind(it))f.lots=rem>0&&lot?[{...lot,q:rem}]:[]}
+    else{const used=Math.min(+it.q||0,toItem(usedIn,u));f.q=round2((+it.q||0)-used);if(safeKind(it))f.lots=takeLots(it,lotsOf(it),used)}
+    Object.assign(it,f);if(it.lv===null)delete it.lv;updateRows(it.id);drop("items/"+it.id);await chain("items/"+it.id,()=>db.doc("items/"+it.id).update(f)).catch(writeErr);
     for(const o of made){
       const lot={q:o.a,st:o.w==="freezer"?"frozen":"fresh",d:t};
       const ex=[...items.values()].find(i=>(i.comp||i.c==="prepped")&&nkey(i.n)===nkey(o.n)&&nkey(i.u||"")===nkey(o.u));
@@ -1506,34 +1521,69 @@ ${outs.length>1?`<button type="button" class="x" data-rm="${i}" aria-label="Remo
     renderKitchen();refresh();schedulePlan();
     toast(`Made ${made.map(o=>o.n).join(" and ")}.${it.t==="level"?"":` ${num(it.q)} ${unit(it.u,+it.q)} of ${it.n} left raw.`}`);
   };
-  let sheetUse=lv?"0":+it.q||0;
-  $("ck-use").addEventListener("input",e=>{sheetUse=lv?e.target.value:+e.target.value||0});
-  $("ck-use").addEventListener("change",e=>{sheetUse=lv?e.target.value:+e.target.value||0});
+  // Turn what they typed into the item's own unit.
+  const toItem=(n,u)=>{if(u===it.u||!one)return n;const k=unitKey(u);return k&&k[0]==="w"&&one.base==="oz"?n*WU[k[1]]/one.n:n};
+  const left=()=>{const u=$("ck-u").value,used=+$("ck-use").value||0;
+    if(lv){const had=+$("ck-had").value||0;$("ck-left").textContent=had?`${num(round2(Math.max(0,had-used)))} ${unit(u,had-used)} will be left, tracked exactly from now on.`:"Add how much you had, so we know what’s left."}
+    else{const r=round2(Math.max(0,(+it.q||0)-toItem(used,u)));$("ck-left").textContent=`${num(r)} ${unit(it.u,r)} will be left${one&&one.base==="oz"&&!unitKey(it.u)?` (about ${num(round2(r*one.n/16))} lb)`:""}.`}};
+  ["ck-use","ck-had","ck-u"].forEach(k=>$(k)?.addEventListener("input",left));$("ck-u").addEventListener("change",left);left();
 }
+
+/* ---------- sizes and per-ounce prices ---------- */
+// Everything is compared per ounce (weight), per fluid ounce, or per piece for packs.
+const WU={oz:1,lb:16,g:1/28.3495,kg:35.274};
+const VU={floz:1,cup:8,pt:16,qt:32,gal:128,ml:1/29.5735,l:33.814};
+const unitKey=u=>{u=String(u||"").toLowerCase().replace(/\./g,"").trim();
+  if(/^(fl ?oz|fluid ounces?)$/.test(u))return["v","floz"];if(/^(oz|ounces?)$/.test(u))return["w","oz"];if(/^(lbs?|pounds?|#)$/.test(u))return["w","lb"];
+  if(/^(g|grams?)$/.test(u))return["w","g"];if(/^(kg|kilos?|kilograms?)$/.test(u))return["w","kg"];if(/^(ml|milliliters?)$/.test(u))return["v","ml"];
+  if(/^(l|liters?|litres?)$/.test(u))return["v","l"];if(/^(qts?|quarts?)$/.test(u))return["v","qt"];if(/^(pts?|pints?)$/.test(u))return["v","pt"];
+  if(/^(gal|gallons?)$/.test(u))return["v","gal"];if(/^(cups?)$/.test(u))return["v","cup"];return null};
+const UNIT_RE="(fl\\.? ?oz|fluid ounces?|ounces?|oz|lbs?|pounds?|kg|g|grams?|ml|l|liters?|qts?|quarts?|pts?|pints?|gal|gallons?)";
+// "6 x 16 oz" → 96 oz, "2 lb, 93% lean" → 32 oz, "144 fl oz" → 144 fl oz, "12-pack" → 12 pieces.
+function parseSize(sz){
+  const t=String(sz||"").toLowerCase().replace(/×/g,"x");if(!t)return null;
+  const toBase=(n,u)=>{const k=unitKey(u);if(!k)return null;return k[0]==="w"?{n:n*WU[k[1]],base:"oz"}:{n:n*VU[k[1]],base:"floz"}};
+  let m=t.match(new RegExp("(\\d+)\\s*(?:x|-)\\s*(\\d+(?:\\.\\d+)?)\\s*"+UNIT_RE+"(?![a-z])"));
+  if(m){const b=toBase(+m[2],m[3]);if(b)return{...b,n:b.n*+m[1]}}
+  m=t.match(new RegExp("(\\d+(?:\\.\\d+)?)\\s*"+UNIT_RE+"(?![a-z])"));
+  if(m){const b=toBase(+m[1],m[2]);if(b)return b}
+  m=t.match(/(\d+)\s*(?:-|\s)?\s*(?:pack|pk|ct|count)\b/);if(m)return{n:+m[1],base:"ct"};
+  return null;
+}
+// How big one counted unit is (a pack of "2 lb" = 32 oz; an item counted in lb = 16 oz).
+function unitSize(u,sz){const k=unitKey(u);if(k)return k[0]==="w"?{n:WU[k[1]],base:"oz"}:{n:VU[k[1]],base:"floz"};return parseSize(sz)}
+function perUnit(price,q,u,sz){const s=unitSize(u,sz);if(!s||!(+price>0)||!(+q>0)||!s.n)return null;return{v:+price/(+q*s.n),base:s.base}}
+const BASE_L={oz:"oz",floz:"fl oz",ct:"each"};
+const fmtPer=x=>!x?"":x.base==="ct"?`$${x.v.toFixed(2)} each`:`$${x.v<0.1?x.v.toFixed(3):x.v.toFixed(2)}/${BASE_L[x.base]}`;
 
 /* ---------- shopping trips & price history ---------- */
 const trips=new Map();
 const KNOWN_STORES=["WinCo","Costco","Walmart","Safeway","Fred Meyer","Target","Trader Joe’s","Grocery Outlet","QFC"];
 function priceHist(id){
-  const a=[];for(const t of trips.values())for(const l of t.lines||[])if(l.itemId===id&&+l.price>0){const q=+l.q||1;a.push({date:t.date,store:t.store,q,price:+l.price,unit:+l.unit||round2(l.price/q)})}
+  const it=items.get(id),a=[];
+  for(const t of trips.values())for(const l of t.lines||[])if(l.itemId===id&&+l.price>0){const q=+l.q||1,sz=l.sz||(l.u?"":it?.sz);a.push({date:t.date,store:t.store,q,price:+l.price,unit:+l.unit||round2(l.price/q),sz,per:perUnit(l.price,q,l.u||it?.u,sz)})}
   return a.sort((x,y)=>y.date.localeCompare(x.date));
 }
 function priceHTML(id){
   const h=priceHist(id);if(!h.length)return"";const by=new Map();
   for(const x of h){if(!by.has(x.store))by.set(x.store,[]);by.get(x.store).push(x)}
-  return `<fieldset><legend>Prices we’ve paid</legend><div class="phs">${[...by].map(([s,a])=>`<span><b>${esc(s)}</b> ${usd(a[0].unit)} each last time${a.length>1?`, lowest ${usd(Math.min(...a.map(x=>x.unit)))}`:""}</span>`).join("")}</div><div class="phl">${h.slice(0,10).map(x=>`<div><span>${esc(dMD(x.date))} · ${esc(x.store)}</span><span>${esc(num(x.q))} for ${usd(x.price)}${x.q!==1?` <small>(${usd(x.unit)} each)</small>`:""}</span></div>`).join("")}</div></fieldset>`;
+  // Compare stores per ounce when we know sizes, since packages differ.
+  const base=h.find(x=>x.per)?.per.base,best=[...by].map(([s,a])=>{const p=a.filter(x=>x.per&&x.per.base===base);return[s,p.length?Math.min(...p.map(x=>x.per.v)):null]}).filter(x=>x[1]!=null).sort((x,y)=>x[1]-y[1]);
+  const cmp=best.length>1?`<p class="mt">${esc(best[0][0])} is cheapest per ${BASE_L[base]}, ${Math.round((1-best[0][1]/best[best.length-1][1])*100)}% less than ${esc(best[best.length-1][0])}.</p>`:"";
+  return `<fieldset><legend>Prices we’ve paid</legend><div class="phs">${[...by].map(([s,a])=>{const pp=a.filter(x=>x.per);return `<span><b>${esc(s)}</b> ${pp.length?`${fmtPer(pp[0].per)} last time${pp.length>1?`, lowest ${fmtPer({v:Math.min(...pp.map(x=>x.per.v)),base:pp[0].per.base})}`:""}`:`${usd(a[0].unit)} each last time${a.length>1?`, lowest ${usd(Math.min(...a.map(x=>x.unit)))}`:""}`}</span>`}).join("")}</div>${cmp}<div class="phl">${h.slice(0,10).map(x=>`<div><span>${esc(dMD(x.date))} · ${esc(x.store)}${x.sz?` <small>${esc(x.sz)}</small>`:""}</span><span>${esc(num(x.q))} for ${usd(x.price)}${x.per||x.q!==1?` <small>(${[x.q!==1?usd(x.unit)+" each":"",fmtPer(x.per)].filter(Boolean).join(", ")})</small>`:""}</span></div>`).join("")}</div></fieldset>`;
 }
 const RECEIPT_RULES=`Receipt rules:
 - One entry per product. Fold quantity lines ("6 @ 0.97 EACH") and weight lines ("1.63 lb @ 0.48/lb") into the product they belong to. On many receipts that line is printed just above its product, so check that quantity × unit price equals the product's price.
 - paid is the line total after any instant discount printed under it (a line like "0000403555 /1901588 6.00-" takes $6.00 off item 1901588). For sold-by-weight things, qty is 1 and the weight goes in note.
 - kitchen is false for things that aren't food, drinks, kitchen supplies or cleaning (medicine, personal care, clothing, blankets, decor, gift cards).
 - marked is true when a line is checked off, ticked or crossed out by hand.
-- Use the store name and date printed on the receipt, and its tax and total.`;
+- Use the store name and date printed on the receipt, and its tax and total.
+- size is the package size of ONE of the qty units, like "15 oz", "2 lb" or "6 x 16 oz", when it's printed or you're confident from the product; otherwise "". For sold-by-weight things, it's the weight.`;
 function receiptLines(v){
   return (Array.isArray(v?.items)?v.items:Array.isArray(v?.lines)?v.lines:[]).filter(x=>x&&String(x.name||"").trim()).slice(0,80).map(x=>{
     const it=(x.itemId&&items.get(String(x.itemId)))||findByName(x.name)||sameish(x.name)||null;
     const kitchen=x.kitchen!==false;
-    return{n:String(x.name).trim().replace(/^./,c=>c.toUpperCase()).slice(0,80),itemId:kitchen&&it?it.id:null,q:Math.max(1,+x.qty||1),price:+x.paid>0?round2(+x.paid):+x.price>0?round2(+x.price*Math.max(1,+x.qty||1)):null,c:x.category,x:!kitchen,marked:!!x.marked,on:!x.marked,text:String(x.text||"").slice(0,60),note:String(x.note||"").slice(0,60)};
+    return{n:String(x.name).trim().replace(/^./,c=>c.toUpperCase()).slice(0,80),itemId:kitchen&&it?it.id:null,q:Math.max(1,+x.qty||1),price:+x.paid>0?round2(+x.paid):+x.price>0?round2(+x.price*Math.max(1,+x.qty||1)):null,c:x.category,x:!kitchen,marked:!!x.marked,on:!x.marked,text:String(x.text||"").slice(0,60),note:String(x.note||"").slice(0,60),sz:String(x.size||"").slice(0,30)||undefined};
   });
 }
 async function readReceipt(img,signal){
@@ -1543,7 +1593,7 @@ Our kitchen inventory (name [id] — amount):
 ${invText()}
 
 Reply with only JSON:
-{"store":"WinCo","date":"YYYY-MM-DD","tax":0,"total":0,"items":[{"text":"B/FOOD MAYO","name":"Mayo","brand":"Best Foods","itemId":null,"qty":1,"paid":6.52,"category":"sauce","kitchen":true,"marked":false,"note":""}]}
+{"store":"WinCo","date":"YYYY-MM-DD","tax":0,"total":0,"items":[{"text":"B/FOOD MAYO","name":"Mayo","brand":"Best Foods","itemId":null,"qty":1,"paid":6.52,"size":"30 oz","category":"sauce","kitchen":true,"marked":false,"note":""}]}
 itemId: when the product is something we already keep, put its id from the inventory (the same kind of thing, even if the brand or size differs); otherwise null. name is a short plain name without the brand. category is one of: ${CATS.map(c=>c[0]).join(", ")}.
 ${RECEIPT_RULES}`;
   const v=await runAI(prompt,{tier:"default",signal,images:[img],what:"the receipt"});
@@ -1575,22 +1625,23 @@ ${aiMode==="server"||aiMode==="direct"?'<div class="af"><label class="btn sm dk"
   const sub=x=>{
     if(x.x)return"not a kitchen item, only counted in the trip";
     const it=x.itemId&&items.get(x.itemId);if(!it)return x.n?"new to the kitchen":"";
-    const h=priceHist(it.id)[0],q=+x.q||1;
-    return[(it.t==="level"?`${LEVELS[it.lv??2].toLowerCase()} → full`:`${num(it.q)} → ${num(round2((+it.q||0)+q))} ${unit(it.u,(+it.q||0)+q)}`),onList(it.id)?"comes off the list":"",x.marked?"marked on the receipt":"",h?`last ${usd(h.unit)} at ${h.store}`:it.p?`usually ~${usd(it.p)}`:""].filter(Boolean).join(" · ");
+    const h=priceHist(it.id)[0],q=+x.q||1,per=perUnit(x.price,q,it.u,x.sz||it.sz);
+    return[per?fmtPer(per):"",(it.t==="level"?`${LEVELS[it.lv??2].toLowerCase()} → full`:`${num(it.q)} → ${num(round2((+it.q||0)+q))} ${unit(it.u,(+it.q||0)+q)}`),onList(it.id)?"comes off the list":"",x.marked?"marked on the receipt":"",h?`last ${h.per?fmtPer(h.per):usd(h.unit)} at ${h.store}`:it.p?`usually ~${usd(it.p)}`:""].filter(Boolean).join(" · ");
   };
-  const keep=()=>sheetEl.querySelectorAll(".trr").forEach(r=>{const x=lines[+r.dataset.i];r.querySelectorAll("[data-f]").forEach(f=>{const k=f.dataset.f;x[k]=k==="on"?f.checked:k==="n"?f.value:f.value===""?null:+f.value})});
+  const keep=()=>sheetEl.querySelectorAll(".trr").forEach(r=>{const x=lines[+r.dataset.i];r.querySelectorAll("[data-f]").forEach(f=>{const k=f.dataset.f;x[k]=k==="on"?f.checked:k==="n"||k==="sz"?f.value.trim():f.value===""?null:+f.value})});
   const sum=()=>{const s=round2(lines.filter(x=>x.on).reduce((a,x)=>a+(+x.price||0),0));$("tr-sum").textContent=`${lines.filter(x=>x.on).length} things · ${usd(s)}`+(total?` · receipt total ${usd(total)}${tax?` with ${usd(tax)} tax`:""}`:"")};
   const draw=()=>{
     $("tr-rows").innerHTML=lines.length?lines.map((x,i)=>{const it=x.itemId&&items.get(x.itemId);return `<div class="trr${x.on?"":" off"}" data-i="${i}">
 <input type="checkbox" data-f="on"${x.on?" checked":""} aria-label="Include ${esc(it?it.n:x.n||"this")}">
-<span class="trn">${it||x.x||!x.edit?`<b>${esc(it?it.n:x.n)}</b>`:`<input data-f="n" maxlength="80" placeholder="What was it?" value="${esc(x.n||"")}" aria-label="What was it?">`}<small>${esc(sub(x))}</small></span>
+<span class="trn">${it||x.x||!x.edit?`<b>${esc(it?it.n:x.n)}</b>`:`<input data-f="n" maxlength="80" placeholder="What was it?" value="${esc(x.n||"")}" aria-label="What was it?">`}<small>${esc(sub(x))}</small>${x.x||it&&unitKey(it.u)?"":`<input class="trs" data-f="sz" maxlength="30" value="${esc(x.sz||(it&&(+x.q||1)>=1?it.sz||"":""))}" placeholder="size each, like 15 oz" aria-label="Size of each">`}</span>
 <input class="trq" type="number" inputmode="decimal" step="any" min="0" data-f="q" value="${esc(num(x.q||1))}" aria-label="How many">
 <span class="trp"><i>$</i><input type="number" inputmode="decimal" step="0.01" min="0" data-f="price" value="${x.price!=null?esc((+x.price).toFixed(2)):""}" placeholder="${x.est?esc((+x.est).toFixed(2)):"0.00"}" aria-label="Paid for ${esc(it?it.n:x.n||"this")}"></span></div>`}).join(""):'<p class="mt">Nothing here yet. Read a receipt, or add things below.</p>';
     sum();
   };
   draw();
-  $("tr-rows").addEventListener("input",e=>{keep();if(e.target.dataset.f==="price"||e.target.dataset.f==="on"){const r=e.target.closest(".trr");r.classList.toggle("off",!lines[+r.dataset.i].on);sum()}else if(e.target.dataset.f==="q"){const r=e.target.closest(".trr");r.querySelector("small").textContent=sub(lines[+r.dataset.i])}});
-  $("tr-rows").addEventListener("change",e=>{if(e.target.dataset.f==="n"){keep();const x=lines[+e.target.closest(".trr").dataset.i],it=matchItem(x.n);if(it){x.itemId=it.id;draw()}}});
+  $("tr-rows").addEventListener("input",e=>{keep();const r=e.target.closest(".trr");if(!r)return;if(e.target.dataset.f==="price"||e.target.dataset.f==="on"){r.classList.toggle("off",!lines[+r.dataset.i].on);sum()}if(e.target.dataset.f!=="n")r.querySelector("small").textContent=sub(lines[+r.dataset.i])});
+  // A typed name that matches something we keep: link it without redrawing (which would steal focus).
+  $("tr-rows").addEventListener("change",e=>{if(e.target.dataset.f!=="n")return;keep();const r=e.target.closest(".trr"),x=lines[+r.dataset.i],it=matchItem(x.n);x.itemId=it?it.id:null;const sz=r.querySelector('[data-f="sz"]');if(it&&sz&&!sz.value&&it.sz){sz.value=it.sz;x.sz=it.sz}r.querySelector("small").textContent=sub(x)});
   $("tr-addl").onclick=()=>{keep();lines.push({n:"",edit:true,q:1,on:true});draw();sheetEl.querySelector(`.trr[data-i="${lines.length-1}"] input[data-f="n"]`)?.focus()};
   $("tr-photo")?.addEventListener("change",async e=>{
     const file=e.target.files?.[0];e.target.value="";if(!file)return;keep();
@@ -1616,7 +1667,9 @@ ${aiMode==="server"||aiMode==="direct"?'<div class="af"><label class="btn sm dk"
       const f=restockFields(it,q,date,unitP);if(!it.s)f.s=store;
       Object.assign(it,f);updateRows(it.id);drop("items/"+it.id);await chain("items/"+it.id,()=>db.doc("items/"+it.id).update(f)).catch(writeErr);
       const ge=(x.gid&&grocery.get(x.gid))||listEntry(it.id);if(ge){grocery.delete(ge.id);del("grocery/"+ge.id)}
-      rec.push(clean({n:it.n,itemId:it.id,q,price:price??undefined,unit:unitP?round2(unitP):undefined,note:x.note||undefined}));n++;
+      const lsz=unitKey(it.u)?undefined:(x.sz||it.sz||undefined);
+      if(x.sz&&!it.sz&&!unitKey(it.u)){it.sz=x.sz;queue("items/"+it.id,{sz:x.sz})}
+      rec.push(clean({n:it.n,itemId:it.id,q,price:price??undefined,unit:unitP?round2(unitP):undefined,sz:lsz,u:unitKey(it.u)?it.u:undefined,note:x.note||undefined}));n++;
     }
     const spent=round2(rec.reduce((a,l)=>a+(+l.price||0),0));
     const tid=date+"-"+slug(store)+"-"+rid().slice(-4),doc=clean({date,store,lines:rec,spent,total:total||undefined,tax:tax||undefined,src:o.src||"list",at:Date.now()});

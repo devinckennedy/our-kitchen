@@ -226,4 +226,24 @@ export default [
       }
     },
   },
+  {
+    // Package sizes on the Dec 17 lines, so prices compare per ounce across stores.
+    id: "2026-12-17-trip-sizes",
+    run(db) {
+      const SZ = {
+        "tomato-sauce": "15 oz", "self-rising-flour": "5 lb", "mexican-cheese": "32 oz", "whole-wheat-flour": "1.63 lb",
+        "ap-flour": "3.46 lb", bread: "20 oz", "tomato-paste": "4.56 oz", "dr-pepper": "12 x 12 fl oz", tortillas: "13.1 oz",
+        onions: "3 lb", "egg-whites": "16 oz", "roma-tomatoes": "3 lb", "ground-chicken": "2 lb", "beef-broth": "32 fl oz",
+        "btb-chicken": "21 oz", "breaded-chicken-chunks": "4 lb", "baby-bella-mushrooms": "24 oz",
+      };
+      for (const path of ["trips/2026-12-17-winco", "trips/2026-12-17-costco"]) {
+        const t = db.get(path); if (!t) continue;
+        for (const l of t.lines) {
+          if (l.itemId === "pork-shoulder" && !l.u) l.u = "lb";
+          else if (SZ[l.itemId] && !l.sz) l.sz = SZ[l.itemId];
+        }
+        db.set(path, t);
+      }
+    },
+  },
 ];
