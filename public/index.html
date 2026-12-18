@@ -139,6 +139,10 @@ body:not([data-tab=kitchen]) .band h1{font-size:clamp(26px,4vw,34px)}
 .lv{display:flex;align-items:flex-end}
 .lv button{width:26px;height:46px;border:0;background:none;padding:0 0 12px;display:flex;align-items:flex-end;justify-content:center;cursor:pointer}
 .lv button::before{content:"";width:12px;border-radius:3px;border:2px solid color-mix(in srgb,var(--c) 45%,var(--line))}
+.lv .b0{width:auto;height:30px;align-self:center;margin:0 6px 10px 0;padding:0 9px;border:2px solid var(--line);border-radius:999px;font:inherit;font-size:12px;font-weight:800;color:var(--mute);background:var(--card);display:inline-flex;align-items:center}
+.lv .b0::before{display:none}
+.lv .b0[aria-pressed=true]{background:var(--tomato);border-color:var(--tomato);color:#fff}
+.lv .b0:focus-visible{outline:2px solid var(--focus)}
 .b1::before{height:10px}.b2::before{height:17px}.b3::before{height:24px}
 .lv[data-v="1"] .b1::before,.lv[data-v="2"] :is(.b1,.b2)::before,.lv[data-v="3"] button::before{background:var(--c);border-color:var(--c)}
 .lvw{width:3.3em;font-size:13px;font-weight:800;color:var(--mute);padding:0 0 12px 6px}
@@ -176,6 +180,7 @@ body:not([data-tab=kitchen]) .band h1{font-size:clamp(26px,4vw,34px)}
       <option value="low">Running low first</option>
       <option value="used">Most used</option>
     </select>
+    <button class="btn" id="fq-open" type="button">How often?</button>
     <button class="btn dk" id="add-item" type="button">+ Add item</button>
   </div>
   <div class="scroll chips1" id="locs" aria-label="Filter by place"></div>
@@ -217,6 +222,7 @@ body:not([data-tab=kitchen]) .band h1{font-size:clamp(26px,4vw,34px)}
 </style>
 <section id="v-plan" class="wrap view" hidden>
   <div class="ph"><h2 class="vh">Meal plan</h2><div class="wk"><button type="button" id="p-prev" aria-label="Earlier week">‹</button><span id="p-range"></span><button type="button" id="p-next" aria-label="Later week">›</button></div></div>
+  <div class="sa" style="margin-top:4px"><button class="btn dk" type="button" data-act="autoplan">Plan a week for us</button></div>
   <p class="psum" id="p-sum"></p>
   <p class="mt">Perishables go on the grocery list a few days before the meal that needs them, so nothing wilts in the fridge.</p>
   <div class="days" id="p-days"></div>
@@ -432,6 +438,28 @@ details textarea{min-height:150px;margin:12px 0 10px}
 .bkr b{font-size:16px}.bkr small{display:block;font-weight:500;color:var(--mute)}
 .bkr small.on{color:var(--amber)}
 .bkw{border-top:1px solid var(--line)}.bkw .bkr{border-top:0}.bkx{display:block;margin:-6px 0 6px 34px;font-size:14px;text-align:left}
+details.rare{margin-top:22px;border-top:2px dashed var(--line);padding-top:6px}
+details.rare summary{display:flex;align-items:center;gap:12px;min-height:52px;cursor:pointer;list-style:none;--c:#6b705f}
+details.rare summary::-webkit-details-marker{display:none}
+details.rare summary::after{content:"Show";margin-left:auto;font-weight:700;color:var(--mute);font-size:14px}
+details.rare[open] summary::after{content:"Hide"}
+details.rare summary small{color:var(--mute);font-weight:600}details.rare .tape{white-space:nowrap}
+.fqr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.fqr b{display:block;font-size:15px}.fqr small{display:block;color:var(--mute);font-size:13px}.fqr small.sg{color:var(--focus);font-weight:700}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:var(--card);font:inherit;font-size:13px;font-weight:700;padding:0 10px;min-height:40px;color:var(--mute);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg.big button{font-size:15px;min-height:46px;padding:0 14px;flex:1}
+.seg.big{display:flex;width:100%}
+@media(max-width:480px){.fqr{gap:8px}.fqr b{font-size:14px}.fqr .seg button{font-size:12px;padding:0 8px;min-height:38px}}
+.choice{display:grid;gap:2px;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px;font:inherit;color:var(--ink);cursor:pointer;min-height:60px}
+.choice b{font-size:16px}.choice small{color:var(--mute);font-size:14px}
+.choice.sug{border-color:var(--ink)}
+.choice .tag{justify-self:start;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;background:var(--ink);color:var(--bg);border-radius:6px;padding:2px 6px}
+.apd{margin-top:14px}.apd h3{font-size:15px;margin:0 0 2px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.apr small{display:block}.apr .buy{color:var(--amber)}.apr .ok{color:var(--ok)}
+.chk{display:flex;flex-wrap:wrap;gap:4px 16px}
 .fab{position:fixed;right:max(20px,calc((100vw - 1120px)/2 + 16px));bottom:24px;z-index:30;width:64px;height:64px;border-radius:50%;border:0;background:var(--tomato);color:#fff;box-shadow:0 6px 18px rgba(30,20,10,.3);display:grid;place-items:center;cursor:pointer;padding:0}
 .fab svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;transition:transform .15s}
 .fab[aria-expanded=true] svg{transform:rotate(45deg)}
@@ -459,14 +487,12 @@ details textarea{min-height:150px;margin:12px 0 10px}
 <button class="fab" id="fab" type="button" aria-label="Add something" aria-expanded="false" aria-controls="fabm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="fabbg" id="fabbg" hidden></div>
 <div class="fabm" id="fabm" role="menu" aria-label="Add" hidden>
-<h4>Kitchen</h4>
-<button class="mi" type="button" data-act="fab-item" role="menuitem"><span class="ic" style="--c:#38491f" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg></span><span><b>Add an item</b><small>Type a name and we’ll fill in what we can</small></span></button>
-<label class="mi needs-ai" for="fab-kp" tabindex="0" role="menuitem"><span class="ic" style="--c:#2f6fd6" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span><b>Add from a photo</b><small>A package or a pile of groceries. Adds new things, updates ones we have</small></span></label>
-<h4>Grocery list</h4>
-<button class="mi" type="button" data-act="fab-list" role="menuitem"><span class="ic" style="--c:#cf3f2a" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></span><span><b>Add to the list</b><small>One thing or a whole pasted list</small></span></button>
-<label class="mi needs-ai" for="fab-lp" tabindex="0" role="menuitem"><span class="ic" style="--c:#9a6200" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M8 10h8M8 14h5"/></svg></span><span><b>List from a photo</b><small>A handwritten list, a receipt, or things we’re out of</small></span></label>
+<button class="mi" type="button" data-act="fab-item" role="menuitem"><span class="ic" style="--c:#38491f" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg></span><span><b>Add to the kitchen</b><small>Type a name and we’ll fill in what we can</small></span></button>
+<button class="mi" type="button" data-act="fab-list" role="menuitem"><span class="ic" style="--c:#cf3f2a" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></span><span><b>Add to the grocery list</b><small>One thing or a whole pasted list</small></span></button>
+<label class="mi needs-ai" for="fab-photo" tabindex="0" role="menuitem"><span class="ic" style="--c:#2f6fd6" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span><b>Snap a photo</b><small>Something we’re almost out of, groceries we just bought, a receipt or a handwritten list. Claude works out which and asks</small></span></label>
+<button class="mi" type="button" data-act="autoplan" role="menuitem"><span class="ic" style="--c:#9a6200" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span><b>Plan a week of meals</b><small>From the meals we make and what we have</small></span></button>
 </div>
-<input type="file" id="fab-kp" accept="image/*" hidden><input type="file" id="fab-lp" accept="image/*" hidden>
+<input type="file" id="fab-photo" accept="image/*" hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -514,12 +540,13 @@ const ui={tab:"kitchen",loc:"all",cat:null,sort:"cat",q:"",opts:{hp:true,quick:f
 
 const isLow=it=>it.t==="level"?(it.lv??2)<=1:(+it.q||0)<=(+it.min||0);
 const isOut=it=>it.t==="level"?(it.lv??2)===0:(+it.q||0)<=0;
-const rule=it=>it.rs||"remind";
+const FQ=[["often","Often"],["some","Sometimes"],["rare","Rarely"]];
+const rule=it=>it.fq==="rare"?"plan":(it.rs||"remind");
 const alerting=it=>isLow(it)&&!it.ig&&rule(it)!=="plan"&&!it.fl;
 function listEntry(id){const g=grocery.get(id);if(g&&!g.done)return g;for(const x of grocery.values())if(!x.done&&x.itemId===id)return x;return null}
 const onList=id=>!!listEntry(id);
 const amount=it=>!it?"":it.t==="level"?LEVELS[it.lv??2]:num(it.q)+" "+unit(it.u,+it.q);
-const meta=it=>[it.br,it.sz,LM[it.l],rule(it)==="plan"?"buy for planned meals":"",it.est?"estimate":"",it.nd?"details to add":""].filter(Boolean).join(" · ");
+const meta=it=>[it.br,it.sz,LM[it.l],it.fq==="rare"?(ui.q.trim()?"rarely used":""):rule(it)==="plan"?"buy for planned meals":"",it.est?"estimate":"",it.nd?"details to add":""].filter(Boolean).join(" · ");
 const byCat=(a,b)=>cat(a.c).i-cat(b.c).i||String(a.n).localeCompare(String(b.n));
 const GUESS=[["supplies",/plastic wrap|cling wrap|foil|parchment|wax paper|paper towel|napkin|ziploc|zip ?lock|sandwich bag|freezer bag|storage bag|trash bag|garbage bag|paper plate|plastic (cup|fork|spoon)|coffee filter|liner|gloves|toothpick|skewer/i],["tools",/\b(pan|pot|skillet|knife|knives|spatula|whisk|ladle|tongs|peeler|grater|colander|strainer|cutting board|mixer|blender|air fryer|instant pot|slow cooker|rice cooker|thermometer|measuring|sheet pan|baking dish|kettle)\b/i],["soup",/soup|broth|stock|bouillon|curry (mix|roux|block)|ramen/i],["baking",/sugar|flour|baking|yeast|vanilla|cocoa|chocolate chip|sprinkles|gelatin|pudding mix|cornstarch|molasses|sweetener/i],["drink",/juice|soda|coffee|\btea\b|sparkling|water\b|shake|electrolyte|lemonade|kombucha|protein powder|creatine|collagen/i],["frozen",/frozen|ice cream/i],["clean",/soap|detergent|cleaner|bleach|sponge|dishwasher|scrub/i],["oil",/vinegar|\boil\b|cooking wine/i],["sauce",/peanut butter|sauce|caper|olive|pickle|ketchup|mustard|mayo|salsa|dressing|paste|jam|jelly|syrup|honey|hummus/i],["spice",/seasoning|spice|cumin|paprika|oregano|cinnamon|powder|\bsalt\b|pepper(corns| flakes)|thyme|rosemary|nutmeg|chili flakes/i],["snack",/chips|crackers|cookies|popcorn|pretzel|\bbars?\b|nuts|almonds|cashews|jerky|granola|candy|gummies/i],["produce",/lettuce|greens|spinach|kale|arugula|cilantro|parsley|basil|mint|herb|avocado|tomato|onion|garlic|bell pepper|jalape|cucumber|zucchini|mushroom|lemon|lime|apple|banana|berr|potato|carrot|celery|scallion|cabbage|corn on/i],["protein",/chicken|beef|pork|turkey|fish|salmon|tuna|shrimp|sausage|bacon|steak|tofu|ham\b/i],["dairy",/milk|cheese|yogurt|cream|butter|egg/i],["oil",/vinegar|oil\b|wine/i],["sauce",/sauce|caper|olive|pickle|ketchup|mustard|mayo|salsa|dressing|paste|jam/i],["grains",/rice|pasta|noodle|bread|tortilla|flour|oat|quinoa|bun|roll/i],["spice",/seasoning|spice|cumin|paprika|oregano|cinnamon|powder|salt/i],["beans",/bean|chickpea|lentil/i]];
 const guessCat=n=>{for(const[k,re]of GUESS)if(re.test(n))return k;return"other"};
@@ -647,7 +674,7 @@ function patchItem(id,fields,label,undoable=true){
 
 /* ---------- kitchen ---------- */
 function ctlHTML(it){
-  if(it.t==="level"){const v=it.lv??2;return `<div class="lv" data-v="${v}" role="group" aria-label="Stock level"><button class="b1" type="button" data-act="lv" data-v="1" aria-label="Set to low (tap again for out)"></button><button class="b2" type="button" data-act="lv" data-v="2" aria-label="Set to good"></button><button class="b3" type="button" data-act="lv" data-v="3" aria-label="Set to full"></button><span class="lvw">${LEVELS[v]}</span></div>`}
+  if(it.t==="level"){const v=it.lv??2;return `<div class="lv" data-v="${v}" role="group" aria-label="Stock level"><button class="b0" type="button" data-act="lv" data-v="0" aria-pressed="${v===0}" aria-label="${v===0?"Out. Tap to set back to low":"Mark it out"}">Out</button><button class="b1" type="button" data-act="lv" data-v="1" aria-label="Set to low (tap again for out)"></button><button class="b2" type="button" data-act="lv" data-v="2" aria-label="Set to good"></button><button class="b3" type="button" data-act="lv" data-v="3" aria-label="Set to full"></button><span class="lvw">${LEVELS[v]}</span></div>`}
   return `<div class="stp"><button type="button" data-act="dec" aria-label="Used one">−</button><span class="q">${num(it.q)}<i>${esc(unit(it.u,+it.q))}</i></span><button type="button" data-act="inc" aria-label="Add one">+</button></div>`;
 }
 const rowCls=it=>"row"+(isLow(it)?" low":"")+(isOut(it)?" out":"")+(rule(it)==="plan"?" plan":"");
@@ -658,7 +685,7 @@ function updateRows(id){
     el.className=rowCls(it);
     el.querySelector(".nm b").textContent=it.n;el.querySelector(".nm small").textContent=meta(it);
     const lv=el.querySelector(".lv"),q=el.querySelector(".q");
-    if(it.t==="level"&&lv){const v=it.lv??2;lv.dataset.v=v;lv.querySelector(".lvw").textContent=LEVELS[v]}
+    if(it.t==="level"&&lv){const v=it.lv??2,o=lv.querySelector(".b0");lv.dataset.v=v;lv.querySelector(".lvw").textContent=LEVELS[v];if(o){o.setAttribute("aria-pressed",v===0);o.setAttribute("aria-label",v===0?"Out. Tap to set back to low":"Mark it out")}}
     else if(it.t!=="level"&&q){q.firstChild.textContent=num(it.q);q.querySelector("i").textContent=unit(it.u,+it.q)}
     else{const tmp=document.createElement("div");tmp.innerHTML=ctlHTML(it);el.querySelector(".lv,.stp").replaceWith(tmp.firstElementChild)}
   });
@@ -691,12 +718,15 @@ function visible(){
   return a;
 }
 function renderInv(){
-  const a=visible(),el=$("inv");
-  if(!a.length){el.innerHTML=`<p class="empty">${items.size?"Nothing matches that.":loaded?"No items yet. Tap “+ Add item” to start.":""}</p>`;return}
-  if(ui.sort!=="cat"||ui.q.trim()){el.innerHTML=`<div class="rows" style="margin-top:8px">${a.map(rowHTML).join("")}</div>`;return}
+  const all=visible(),el=$("inv"),q=ui.q.trim();
+  if(!all.length){el.innerHTML=`<p class="empty">${items.size?"Nothing matches that.":loaded?"No items yet. Tap “+ Add item” to start.":""}</p>`;return}
+  const a=q?all:all.filter(i=>i.fq!=="rare"),rare=q?[]:all.filter(i=>i.fq==="rare").sort(byCat);
+  const rareH=rare.length?`<details class="rare" id="rare"${ui.rareOpen?" open":""}><summary><span class="tape">Rarely used</span><small>${rare.length}</small></summary><p class="mt">Only bought when a planned meal needs them.</p><div class="rows">${rare.map(rowHTML).join("")}</div></details>`:"";
+  const done=h=>{el.innerHTML=h+rareH;const d=$("rare");if(d)d.ontoggle=()=>{ui.rareOpen=d.open}};
+  if(ui.sort!=="cat"||q||!a.length){done(a.length?`<div class="rows" style="margin-top:8px">${a.map(rowHTML).join("")}</div>`:"");return}
   let h="",cur=null;
   for(const it of a){const k=cat(it.c).k;if(k!==cur){if(cur!==null)h+="</div>";cur=k;const C=cat(k);h+=`<h3 class="grp" style="--c:${C.c}"><span class="tape">${esc(C.l)}</span><small>${a.filter(i=>cat(i.c).k===k).length}</small></h3><div class="rows">`}h+=rowHTML(it)}
-  el.innerHTML=h+"</div>";
+  done(h+"</div>");
 }
 function renderUsed(){
   const a=[...items.values()].filter(i=>i.used>0).sort((x,y)=>y.used-x.used||x.n.localeCompare(y.n)).slice(0,8),max=a[0]?.used||1;
@@ -754,6 +784,8 @@ ${aiMode!=="copy"?`<div class="af"><button class="btn sm dk" type="button" data-
 <label>Usually buy at<select id="e-s">${STORES.map(s=>`<option${s===(d.s||"WinCo")?" selected":""}>${s}</option>`).join("")}</select></label>
 </div>
 <fieldset><legend>Restocking</legend>
+<label class="full">How often we use it<select id="e-fq"><option value=""${d.fq?"":" selected"}>Not set yet</option><option value="often"${d.fq==="often"?" selected":""}>Often, most weeks</option><option value="some"${d.fq==="some"?" selected":""}>Sometimes</option><option value="rare"${d.fq==="rare"?" selected":""}>Rarely, only for a recipe that needs it</option></select></label>
+<span class="hint" id="e-fqh">${d.fq==="rare"?"Rarely-used things get their own section in the kitchen and only go on the list when a planned meal needs them.":""}</span>
 <label class="full">When it runs low<select id="e-rs"><option value=""${d.rs?"":" selected"}>Not set yet (shows in Running low)</option>${RULES.map(([k,l])=>`<option value="${k}"${k===d.rs?" selected":""}>${l}</option>`).join("")}</select></label>
 <label>Buy it no more than this many days before a planned meal<input id="e-fd" type="number" inputmode="numeric" min="0" step="1" value="${d.fd??""}" placeholder="Any time (keeps well)"></label>
 <span class="hint">Use this for things that go bad: lettuce 3, milk 7.</span>
@@ -766,6 +798,8 @@ ${it?`<p class="mt">Used ${it.used||0} time${it.used===1?"":"s"}${it.lu?", last 
 </form>`);
   const f=$("ed"),sync=()=>f.classList.toggle("is-level",$("e-t").value==="level");
   $("e-t").onchange=sync;sync();
+  const fq=()=>{const r=$("e-fq").value==="rare";if(r)$("e-rs").value="plan";$("e-rs").disabled=r;$("e-fqh").textContent=r?"Rarely-used things get their own section in the kitchen and only go on the list when a planned meal needs them.":""};
+  $("e-fq").addEventListener("change",fq);if(d.fq==="rare")fq();
   f.onsubmit=e=>{e.preventDefault();saveEditor(id)};
   const touch=e=>{if(e.isTrusted&&e.target.id&&e.target.id!=="e-n"&&e.target.id!=="e-photo")e.target.dataset.t="1"};
   f.addEventListener("input",touch);f.addEventListener("change",touch);
@@ -840,78 +874,158 @@ function docFromPhoto(x,qty){
   const doc=clean({n:name.slice(0,80),c,l:LM[x.location]?x.location:(d.l||"pantry"),t,...(t==="level"?{lv:3}:{q:qty,u:String(x.unit||d.u||"each").slice(0,20),min:0}),p:+x.price>0?round2(+x.price):0,s:STORES.includes(x.store)?x.store:"WinCo",used:0});
   return Object.assign(doc,fillFields({},x));
 }
-async function photoKitchen(file){
+// One photo, any kind: Claude says what it is, then we ask what to do (with its best guess picked).
+async function photoAny(file){
   sheet(`<h2>Reading the photo</h2><div id="pk-out"></div>`);
-  const ctl=new AbortController();busy($("pk-out"),"Looking for products…",ctl);
+  const ctl=new AbortController();busy($("pk-out"),"Looking at the photo…",ctl);
   let img;try{img=await prepImage(file)}catch{$("pk-out").innerHTML=`<p class="err">${esc(errText("bad_image"))}</p>`;return}
   const tools=[...items.values()].filter(i=>i.c==="tools").map(i=>`${i.n} [${i.id}]`).join("; ");
-  const prompt=`The photo shows food or household products: one package, a few, or groceries on a counter, a shelf or in the fridge. List each different product you can see and read what you can from the labels.
+  const prompt=`Look at the photo. It is one of these:
+- "products": food or household products (one package, a few things on the counter, a shelf, the fridge)
+- "list": a handwritten or typed shopping list
+- "receipt": a store receipt
+Read every item in it.
 
 Our kitchen inventory (name [id] — amount):
 ${invText()}${tools?"\nKitchen tools: "+tools:""}
 
 Reply with only JSON:
-{"items":[{"itemId":null,"name":"Chicken broth","brand":"Kirkland","qty":1,"category":"soup","location":"pantry","track":"count","unit":"box","size":"32 oz","price":2.49,"store":"Costco","serving":"1 cup","kcal":10,"protein":1,"carbs":1,"fat":0,"freshDays":null}]}
-itemId: when the product is something we already keep, put its id from the inventory (the same kind of thing, even if the brand or size differs); otherwise null. name is a short plain name without the brand. qty is how many of that product are in the photo.
+{"kind":"products","items":[{"itemId":null,"name":"Chicken broth","brand":"Kirkland","qty":1,"left":"low","category":"soup","location":"pantry","track":"count","unit":"box","size":"32 oz","price":2.49,"store":"Costco","serving":"1 cup","kcal":10,"protein":1,"carbs":1,"fat":0,"freshDays":null,"note":""}]}
+itemId: when an item is something we already keep, put its id from the inventory (the same kind of thing, even if the brand or size differs); otherwise null. name is a short plain name without the brand. qty is how many are in the photo, on the list line, or on the receipt line.
+left: for products, how much seems to be left: "empty", "low" (nearly out), "some", "full" (or unopened), or "unknown" if you can't tell. For lists and receipts use "unknown", and only name, itemId, qty, category, price, store and note are needed. On a receipt, price is what we paid for one.
 ${FIELD_RULES()}`;
   let v;
   try{v=await runAI(prompt,{tier:"default",signal:ctl.signal,images:[img],what:"the photo"})}
   catch(e){if(e?.code==="cancelled")closeSheet();else if($("pk-out"))$("pk-out").innerHTML=`<p class="err">${esc(errText(e?.code))}</p>`;return}
+  const kind=["list","receipt"].includes(v?.kind)?v.kind:"products",raw=(Array.isArray(v?.items)?v.items:Array.isArray(v)?v:v?.name?[v]:[]).filter(x=>x&&String(x.name||"").trim()).slice(0,40);
+  if(!raw.length){$("pk-out").innerHTML=`<p class="err">Claude couldn’t make out anything in that photo. A closer shot of the label usually works.</p>`;return}
+  if(kind==="list"){openBulk("",raw.map(x=>toRow(String(x.name),+x.qty||1,{itemId:x.itemId&&items.has(String(x.itemId))?String(x.itemId):null,c:x.category,s:x.store==="Costco"?"Costco":x.store==="WinCo"?"WinCo":undefined,p:x.price,note:String(x.note||"").slice(0,80),ai:true})));$("bk-out").insertAdjacentHTML("afterbegin",'<p class="mt">Read as a shopping list.</p>');return}
   const byId=new Map(),list=[];
-  for(const x of (Array.isArray(v?.items)?v.items:Array.isArray(v)?v:v?.name?[v]:[]).slice(0,30)){
-    if(!x||!String(x.name||"").trim())continue;
+  for(const x of raw){
     const it=(x.itemId&&items.get(String(x.itemId)))||findByName(x.name)||sameish(x.name)||null,q=Math.max(1,Math.round(+x.qty||1));
     if(it&&byId.has(it.id)){byId.get(it.id).qty+=q;continue}
-    const row={...x,it,qty:q};list.push(row);if(it)byId.set(it.id,row);
+    const row={...x,it,qty:q,left:["empty","low","some","full"].includes(x.left)?x.left:"unknown"};list.push(row);if(it)byId.set(it.id,row);
   }
-  if(!list.length){$("pk-out").innerHTML=`<p class="err">Claude couldn’t make out any products. A closer shot of the label usually works.</p>`;return}
-  if(list.length===1){
-    const x=list[0];closeSheet();
-    if(x.it){
-      openEditor(x.it.id);const n=applyFill(x,true,true),it=x.it;
-      $("e-af").innerHTML=`Matches ${esc(it.n)} (${esc(amount(it).toLowerCase())}). ${n?`Filled in ${n} blank detail${n===1?"":"s"} from the photo, shaded green.`:"Nothing new to fill in from the photo."} <button type="button" class="linkb" data-act="e-more" data-q="${x.qty}">${it.t==="level"?"We just bought more: mark it Full":`We just bought ${x.qty}: make it ${num((+it.q||0)+x.qty)}`}</button>`;
-    }else{
-      openEditor(null);const n=applyFill(x,false,true);
-      if($("e-t").value!=="level"){$("e-q").value=x.qty;$("e-q").classList.add("filled")}else{$("e-lv").value=3}
-      $("e-af").textContent=`New to the kitchen. Filled in ${n} field${n===1?"":"s"} from the photo, shaded green. Check them over.`;
-    }
-    return;
-  }
-  photoReview(list);
+  if(kind==="products"&&list.length===1)return photoOne(list[0]);
+  const lowish=list.filter(x=>x.left==="empty"||x.left==="low").length;
+  photoReview(list,kind==="receipt"?"bought":lowish*2>list.length?"low":"update",kind);
 }
-function photoReview(list){
-  sheet(`<h2>Found ${list.length} things</h2>
-<label class="sw"><input type="checkbox" id="pk-bought"> We just bought these, so add them to what we have</label>
+const isLowish=x=>x.left==="empty"||x.left==="low";
+// Almost out: lower what we have (if the photo says so) and put it on the list.
+async function markLowAndList(x){
+  let it=x.it,made=false;
+  if(it){
+    const f=fillFields(it,x);
+    if(it.t==="level"){const nv=x.left==="empty"?0:Math.min(it.lv??2,1);if(nv!==(it.lv??2))f.lv=nv}
+    else if(x.left==="empty"&&+it.q>0)f.q=0;
+    if(Object.keys(f).length){Object.assign(it,f);updateRows(it.id);drop("items/"+it.id);await chain("items/"+it.id,()=>db.doc("items/"+it.id).update(f)).catch(writeErr)}
+  }else{
+    const doc=docFromPhoto(x,x.qty);if(doc.t==="level")doc.lv=x.left==="empty"?0:1;else doc.q=x.left==="empty"?0:Math.min(doc.q,1);
+    const id=uniqueId(doc.n);items.set(id,{...doc,id});await put("items/"+id,doc);it=items.get(id);made=true;
+  }
+  const r=await addToList({itemId:it.id,src:"photo"},true);
+  return{it,made,listed:r>0};
+}
+// Just bought: add to what we have and take it off the list.
+async function addBought(x){
+  const it=x.it;
+  if(!it){const doc=docFromPhoto(x,x.qty),id=uniqueId(doc.n);items.set(id,{...doc,id});await put("items/"+id,doc);return{made:true,off:false}}
+  const f=fillFields(it,x);Object.assign(f,it.t==="level"?{lv:3,ig:false}:{q:round2((+it.q||0)+x.qty),ig:false});if(it.fl)f.fl=false;
+  let off=false;const g=listEntry(it.id);if(g){grocery.delete(g.id);del("grocery/"+g.id);off=true}
+  Object.assign(it,f);drop("items/"+it.id);await chain("items/"+it.id,()=>db.doc("items/"+it.id).update(f)).catch(writeErr);
+  return{made:false,off};
+}
+function photoOne(x){
+  const it=x.it,name=it?it.n:String(x.name).replace(/^./,c=>c.toUpperCase());
+  const sug=isLowish(x)?"low":it&&x.left==="full"?"bought":it?"":"have";
+  const look=x.left==="empty"?"Looks empty in the photo.":x.left==="low"?"Looks almost empty in the photo.":x.left==="full"?"Looks full or unopened in the photo.":"";
+  const ch=(k,t,sub)=>`<button type="button" class="choice${k===sug?" sug":""}" data-ch="${k}">${k===sug?'<span class="tag">Looks like this</span>':""}<b>${t}</b><small>${sub}</small></button>`;
+  sheet(`<h2>${esc(name)}</h2><p class="mt">${esc(it?`In the kitchen: ${amount(it).toLowerCase()}${it.br?" · "+it.br:""}.`:"Not in the kitchen yet.")} ${esc(look)}</p><p><b>What should we do with it?</b></p>
+${ch("low","We’re almost out",it?(onList(it.id)?"It’s already on the list. We’ll mark it low.":"Mark it low and put it on the grocery list."):"Add it to the kitchen as low and put it on the grocery list.")}
+${it?ch("bought","We just bought it",(it.t==="level"?"Mark it full":`Add ${x.qty} to what we have`)+(onList(it.id)?" and take it off the list.":".")):ch("have","Add it to the kitchen","Opens it with the details from the label filled in, so you can check them.")}
+${it?ch("details","Just update its details","Fill in blanks from the label, like brand, size and nutrition."):""}
+<div class="sa"><button class="btn" type="button" data-act="close">Cancel</button></div>`);
+  sheetEl.querySelectorAll("[data-ch]").forEach(b=>b.onclick=async()=>{
+    if(!canWrite())return;const k=b.dataset.ch;closeSheet();
+    if(k==="low"){const r=await markLowAndList(x);renderKitchen();renderList();refresh();schedulePlan();toast(r.listed?`${r.it.n} is on the list${r.made?" and in the kitchen":""}`:`${r.it.n} was already on the list. Marked low.`)}
+    else if(k==="bought"){const r=await addBought(x);renderKitchen();renderList();refresh();schedulePlan();toast(`Updated ${it.n}${r.off?", off the list":""}`)}
+    else if(k==="details"){openEditor(it.id);const n=applyFill(x,true,true);$("e-af").textContent=n?`Filled in ${n} blank detail${n===1?"":"s"} from the photo, shaded green. Tap Save to keep them.`:"Nothing new to fill in from the photo."}
+    else{openEditor(null);const n=applyFill(x,false,true);if($("e-t").value!=="level"){$("e-q").value=x.qty;$("e-q").classList.add("filled")}else $("e-lv").value=3;$("e-af").textContent=`Filled in ${n} field${n===1?"":"s"} from the photo, shaded green. Check them over.`}
+  });
+}
+const PMODES=[["low","Almost out","Put them on the list"],["bought","Just bought","Add to what we have"],["update","Kitchen","Add or update details"]];
+function photoReview(list,mode,kind){
+  sheet(`<h2>Found ${list.length} things${kind==="receipt"?" on the receipt":""}</h2>
+<p><b>What should we do with these?</b></p>
+<div class="seg big" role="radiogroup" aria-label="What to do">${PMODES.map(([k,l])=>`<button type="button" role="radio" data-m="${k}" aria-pressed="${k===mode}" aria-checked="${k===mode}">${l}</button>`).join("")}</div>
+<p class="mt" id="pk-mode"></p>
 <div id="pk-rows"></div>
-<div class="sa"><button class="btn pri" type="button" id="pk-save">Save to the kitchen</button><button class="btn" type="button" data-act="close">Cancel</button></div>`);
+<div class="sa"><button class="btn pri" type="button" id="pk-save">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div>`);
   const keep=()=>list.forEach((x,i)=>{const c=sheetEl.querySelector(`[data-i="${i}"]`),q=sheetEl.querySelector(`[data-q="${i}"]`);if(c)x.off=!c.checked;if(q)x.qty=Math.max(1,+q.value||1)});
-  const subOf=(x,bought)=>{
-      const it=x.it,ff=it?Object.keys(fillFields(it,x)).map(k=>FL[k]):[];
-      return it?(bought?(it.t==="level"?`have: ${LEVELS[it.lv??2].toLowerCase()} → full`:`have ${amount(it).toLowerCase()} → ${num((+it.q||0)+x.qty)}`)+(onList(it.id)?" · comes off the list":""):`in the kitchen: ${amount(it).toLowerCase()}`)+(ff.length?` · adds ${ff.join(", ")}`:bought?"":" · nothing new to add")
-        :`new · ${cat(CM[x.category]?x.category:guessCat(x.name)).l}${x.brand?" · "+x.brand:""}${x.size?" · "+x.size:""}`;
+  const subOf=x=>{
+    const it=x.it,ff=it?Object.keys(fillFields(it,x)).map(k=>FL[k]):[],look=x.left==="empty"?" · looks empty":x.left==="low"?" · looks almost empty":"";
+    if(!it)return `new · ${cat(CM[x.category]?x.category:guessCat(x.name)).l}${x.brand?" · "+x.brand:""}${x.size?" · "+x.size:""}${mode==="low"?" · goes on the list too":""}${look}`;
+    if(mode==="low")return (onList(it.id)?"already on the list":"goes on the list")+` · have: ${amount(it).toLowerCase()}`+look;
+    if(mode==="bought")return (it.t==="level"?`have: ${LEVELS[it.lv??2].toLowerCase()} → full`:`have ${amount(it).toLowerCase()} → ${num((+it.q||0)+x.qty)}`)+(onList(it.id)?" · comes off the list":"")+(ff.length?` · adds ${ff.join(", ")}`:"");
+    return `in the kitchen: ${amount(it).toLowerCase()}`+(ff.length?` · adds ${ff.join(", ")}`:" · nothing new to add");
   };
   const draw=()=>{
-    const bought=$("pk-bought").checked;
-    $("pk-rows").innerHTML=list.map((x,i)=>{
-      const it=x.it,count=it?it.t!=="level":x.track!=="level",sub=subOf(x,bought);
-      return `<label class="bkr"><input type="checkbox" data-i="${i}"${x.off?"":" checked"}><span><b>${esc(it?it.n:x.name)}</b><small>${esc(sub)}</small></span>${count&&(!it||bought)?`<input type="number" inputmode="numeric" min="1" step="1" value="${x.qty}" data-q="${i}" aria-label="How many ${esc(it?it.n:x.name)}">`:"<span></span>"}</label>`;
-    }).join("");
+    $("pk-mode").textContent=PMODES.find(m=>m[0]===mode)[2]+".";
+    sheetEl.querySelectorAll("[data-m]").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.m===mode);b.setAttribute("aria-checked",b.dataset.m===mode)});
+    $("pk-rows").innerHTML=list.map((x,i)=>{const it=x.it,count=it?it.t!=="level":x.track!=="level",showQ=count&&(mode==="bought"||(!it&&mode!=="low"));
+      return `<label class="bkr"><input type="checkbox" data-i="${i}"${x.off?"":" checked"}><span><b>${esc(it?it.n:x.name)}</b><small>${esc(subOf(x))}</small></span>${showQ?`<input type="number" inputmode="numeric" min="1" step="1" value="${x.qty}" data-q="${i}" aria-label="How many ${esc(it?it.n:x.name)}">`:"<span></span>"}</label>`}).join("");
   };
-  $("pk-bought").onchange=()=>{keep();draw()};
-  $("pk-rows").addEventListener("input",e=>{const i=e.target.dataset.q;if(i!=null){keep();e.target.closest(".bkr").querySelector("small").textContent=subOf(list[+i],$("pk-bought").checked)}});
+  sheetEl.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{keep();mode=b.dataset.m;draw()});
+  $("pk-rows").addEventListener("input",e=>{const i=e.target.dataset.q;if(i!=null){keep();e.target.closest(".bkr").querySelector("small").textContent=subOf(list[+i])}});
   draw();
   $("pk-save").onclick=async()=>{
-    if(!canWrite())return;keep();const bought=$("pk-bought").checked;closeSheet();let made=0,upd=0,off=0;
+    if(!canWrite())return;keep();closeSheet();let made=0,upd=0,off=0,listed=0;
     for(const x of list){
       if(x.off)continue;
-      if(x.it){
-        const it=x.it,f=fillFields(it,x);
-        if(bought){Object.assign(f,it.t==="level"?{lv:3,ig:false}:{q:round2((+it.q||0)+x.qty),ig:false});if(it.fl)f.fl=false;const g=listEntry(it.id);if(g){grocery.delete(g.id);del("grocery/"+g.id);off++}}
-        if(Object.keys(f).length){Object.assign(it,f);drop("items/"+it.id);await chain("items/"+it.id,()=>db.doc("items/"+it.id).update(f)).catch(writeErr);upd++}
-      }else{const doc=docFromPhoto(x,x.qty),id=uniqueId(doc.n);items.set(id,{...doc,id});await put("items/"+id,doc);made++}
+      if(mode==="low"){const r=await markLowAndList(x);if(r.made)made++;if(r.listed)listed++}
+      else if(mode==="bought"){const r=await addBought(x);if(r.made)made++;else upd++;if(r.off)off++}
+      else if(x.it){const f=fillFields(x.it,x);if(Object.keys(f).length){Object.assign(x.it,f);drop("items/"+x.it.id);await chain("items/"+x.it.id,()=>db.doc("items/"+x.it.id).update(f)).catch(writeErr);upd++}}
+      else{const doc=docFromPhoto(x,x.qty),id=uniqueId(doc.n);items.set(id,{...doc,id});await put("items/"+id,doc);made++}
     }
     renderKitchen();renderList();refresh();schedulePlan();
-    toast([made?`Added ${made} new`:"",upd?`updated ${upd}`:"",off?`${off} off the list`:""].filter(Boolean).join(", ")||"Nothing to change");
+    toast([listed?`${listed} on the list`:"",made?`${made} new in the kitchen`:"",upd?`updated ${upd}`:"",off?`${off} off the list`:""].filter(Boolean).join(", ")||"Nothing to change");
+  };
+}
+function openFreq(){
+  const all=[...items.values()].filter(i=>i.c!=="tools").sort(byCat),pick=new Map(all.map(i=>[i.id,i.fq||""])),sug=new Set();let onlyUnset=false;
+  sheet(`<h2>How often do we use these?</h2>
+<p class="mt">“Rarely” things move to their own section and only go on the list when a planned meal needs them. “Often” things get first pick when Claude plans meals. Tap a choice again to clear it.</p>
+<div class="sa">${aiMode!=="none"?'<button class="btn dk" type="button" id="fq-ai">Let Claude suggest</button>':""}<label class="sw"><input type="checkbox" id="fq-unset"> Only ones not set yet</label></div>
+<div id="fq-out"></div><div id="fq-rows"></div>
+<div class="sa"><button class="btn pri" type="button" id="fq-save">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div>`);
+  const draw=()=>{
+    let h="",cur=null;
+    for(const it of all){
+      if(onlyUnset&&it.fq&&!sug.has(it.id))continue;
+      const k=cat(it.c).k;if(k!==cur){cur=k;const C=cat(k);h+=`<h3 class="grp" style="--c:${C.c}"><span class="tape">${esc(C.l)}</span></h3>`}
+      const v=pick.get(it.id);
+      h+=`<div class="fqr" data-fid="${esc(it.id)}"><span><b>${esc(it.n)}</b>${sug.has(it.id)?'<small class="sg">Claude’s guess</small>':""}</span><div class="seg" role="group" aria-label="How often we use ${esc(it.n)}">${FQ.map(([fk,fl])=>`<button type="button" data-fq="${fk}" aria-pressed="${v===fk}">${fl}</button>`).join("")}</div></div>`;
+    }
+    $("fq-rows").innerHTML=h||'<p class="mt">Everything has one already.</p>';
+  };
+  $("fq-rows").onclick=e=>{const b=e.target.closest("[data-fq]");if(!b)return;const row=b.closest("[data-fid]"),id=row.dataset.fid,v=pick.get(id)===b.dataset.fq?"":b.dataset.fq;pick.set(id,v);sug.delete(id);row.querySelectorAll("[data-fq]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.fq===v));row.querySelector("small.sg")?.remove()};
+  $("fq-unset").onchange=e=>{onlyUnset=e.target.checked;draw()};
+  draw();
+  $("fq-ai")?.addEventListener("click",async()=>{
+    const ctl=new AbortController();busy($("fq-out"),"Claude is sorting the kitchen…",ctl);
+    const lines=all.map(i=>`${i.n} [${i.id}] — ${cat(i.c).l}${i.used?`, used ${i.used} times`:""}${i.fav?", a go-to":""}${rule(i)==="auto"?", we always restock it":""}`).join("\n");
+    const prompt=`Sort our home kitchen inventory by how often a household like ours uses each thing.\n\nAbout our kitchen: ${notes()}\n\nInventory (name [id] — notes):\n${lines}\n\n"often" means we use it most weeks (staples, go-tos, everyday produce like lettuce or onions). "rare" means a specialty item we'd only buy for a particular recipe (pearl onions, a specific chile, pectin, a one-off spice). Everything else is in between.\n\nReply with only JSON: {"often":["id"],"rare":["id"]}`;
+    try{
+      const v=await runAI(prompt,{tier:"default",signal:ctl.signal,what:"this request"});
+      const often=new Set((v?.often||[]).map(String)),rare=new Set((v?.rare||[]).map(String));let n=0;
+      for(const it of all){if(pick.get(it.id))continue;pick.set(it.id,often.has(it.id)?"often":rare.has(it.id)?"rare":"some");sug.add(it.id);n++}
+      $("fq-out").innerHTML=`<p class="mt">Claude guessed ${n} that weren’t set yet. Fix any that are off, then Save.</p>`;draw();
+    }catch(e){if(e?.code==="cancelled")$("fq-out").innerHTML="";else aiErr($("fq-out"),e)}
+  });
+  $("fq-save").onclick=()=>{
+    if(!canWrite())return;let n=0;
+    for(const it of all){const v=pick.get(it.id)||"";if(v===(it.fq||""))continue;if(v)it.fq=v;else delete it.fq;queue("items/"+it.id,{fq:v||null});n++}
+    closeSheet();renderKitchen();refresh();schedulePlan();toast(n?`Saved ${n} item${n===1?"":"s"}`:"Nothing changed");
   };
 }
 async function saveEditor(id){
@@ -919,7 +1033,7 @@ async function saveEditor(id){
   const v=k=>$(k).value.trim(),n=v("e-n");if(!n){$("e-n").focus();return}
   const t=v("e-t"),mm=["e-m0","e-m1","e-m2","e-m3"].map(k=>v(k)===""?null:+v(k));
   const doc={...(id?items.get(id):{used:0})};delete doc.id;
-  Object.assign(doc,{n,br:v("e-br"),c:v("e-c"),l:v("e-l"),t,sz:v("e-sz"),p:+v("e-p")||0,s:v("e-s"),rs:v("e-rs"),fd:v("e-fd")===""?null:Math.max(0,Math.round(+v("e-fd"))),note:v("e-note"),fav:$("e-fav").checked,sv:v("e-sv"),est:false});
+  Object.assign(doc,{n,br:v("e-br"),c:v("e-c"),l:v("e-l"),t,sz:v("e-sz"),p:+v("e-p")||0,s:v("e-s"),rs:v("e-fq")==="rare"?"plan":v("e-rs"),fq:v("e-fq")||undefined,fd:v("e-fd")===""?null:Math.max(0,Math.round(+v("e-fd"))),note:v("e-note"),fav:$("e-fav").checked,sv:v("e-sv"),est:false});
   if(mm.some(x=>x!=null))doc.m=mm.map(x=>x??0);else delete doc.m;
   delete doc.nd;delete doc.fl;if(!doc.rs)delete doc.rs;
   if(t==="level"){doc.lv=+v("e-lv");delete doc.q;delete doc.u;delete doc.min;delete doc.stp}
@@ -1360,9 +1474,9 @@ ${st&&st.ings.length?`<ul class="ing">${st.ings.map(x=>`<li class="${x.state}"><
 
 /* ---------- Claude: built in, or copy to the Claude app ---------- */
 const notes=()=>prefs.notes||"No notes yet.";
-const prefLine=()=>[ui.opts.hp&&"high-protein, lower-calorie version",ui.opts.quick&&"30 minutes or less",ui.opts.pantry&&"only use what we already have (no shopping)",ui.opts.batch&&"good for batch cooking and reheating"].filter(Boolean).join("; ")||"none";
+const prefLine=(o=ui.opts)=>[o.hp&&"high-protein, lower-calorie version",o.quick&&"30 minutes or less",o.pantry&&"only use what we already have (no shopping)",o.batch&&"good for batch cooking and reheating"].filter(Boolean).join("; ")||"none";
 const toolsText=()=>[...items.values()].filter(i=>i.c==="tools"&&!isOut(i)).map(i=>i.n).join(", ")||"basic pots, pans and utensils";
-const invText=()=>[...items.values()].filter(i=>i.c!=="tools").sort(byCat).map(i=>`${i.n} [${i.id}] — ${i.t==="level"?LEVELS[i.lv??2].toLowerCase():num(i.q)+" "+unit(i.u,+i.q)+(i.sz?" of "+i.sz:"")}${isLow(i)?" (LOW)":""}${i.br?" (we buy "+i.br+")":""}`).join("\n");
+const invText=()=>[...items.values()].filter(i=>i.c!=="tools").sort(byCat).map(i=>`${i.n} [${i.id}] — ${i.t==="level"?LEVELS[i.lv??2].toLowerCase():num(i.q)+" "+unit(i.u,+i.q)+(i.sz?" of "+i.sz:"")}${isLow(i)?" (LOW)":""}${i.br?" (we buy "+i.br+")":""}${i.fq==="often"?" (we use it often)":i.fq==="rare"?" (rarely used)":""}`).join("\n");
 const planText=()=>{const t=today();const a=[...meals.values()].filter(m=>!m.cooked&&!m.skipped&&m.date>=t).sort((x,y)=>x.date.localeCompare(y.date)).slice(0,20);return a.length?a.map(m=>`${dShort(m.date)} ${SM[m.slot]?.l||""}: ${m.title}`).join("\n"):"nothing planned"};
 const errText=c=>c==="no_images"?"Reading photos needs Claude connected on the site (your API key).":c==="bad_image"?"That photo couldn’t be opened. Try a JPEG or PNG.":c==="upstream"?"Couldn’t reach Claude from the site. Try again in a minute.":c==="daily_limit"?"That’s today’s limit of Claude requests. It resets tomorrow.":c==="bad_key"?"The Anthropic API key didn’t work. Check the secret in Cloudflare.":c==="no_credit"?"The Anthropic account is out of credit. Add some in the Console.":c==="not_granted"?"Claude wasn’t allowed for this page. Reload and allow it to use this.":c==="rate_limited"?"Too many requests right now. Try again in a little bit.":c==="invalid_json"?"That answer couldn’t be read. Try again.":c==="session_expired"?"Please sign in to Claude again.":c==="refused"?"Claude couldn’t help with that one. Try rewording it.":"Couldn’t reach Claude. Try again.";
 function aiErr(el,e){const c=e&&e.code;if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(c)){sample=null;aiMode="copy";applyAi()}el.innerHTML=c==="cancelled"?"":`<p class="err">${esc(errText(c))}</p>`}
@@ -1382,7 +1496,7 @@ async function prepImage(file){
 }
 async function serverAI(prompt,tier,signal,images){
   let r;const imgs=images?.length?await Promise.all(images.map(async b=>({type:"image/jpeg",data:await b64(b)}))):undefined;
-  try{r=await fetch("/api/ai",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt,images:imgs,tier:tier==="quick"?"quick":"default",model:prefs.aiModel||"auto"}),signal})}
+  try{r=await fetch("/api/ai",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt,images:imgs,tier:tier==="quick"||tier==="long"?tier:"default",model:prefs.aiModel||"auto"}),signal})}
   catch{throw{code:signal?.aborted?"cancelled":"upstream_error"}}
   const j=await r.json().catch(()=>({}));
   if(!r.ok){if(j.error==="no_key"){aiMode="copy";applyAi()}throw{code:j.error||"upstream_error"}}
@@ -1392,7 +1506,7 @@ async function serverAI(prompt,tier,signal,images){
 async function canSeeImages(){if(aiMode==="server")return true;if(aiMode==="direct"&&sample){const l=await sample.limits().catch(()=>null);return!!l?.images}return false}
 async function runAI(prompt,{tier,signal,what,images}={}){
   if(images?.length&&!(await canSeeImages()))throw{code:"no_images"};
-  if(aiMode==="direct"&&sample)return sample.json(prompt,{signal,modelTier:tier,cache:false,...(images?.length?{images}:{})});
+  if(aiMode==="direct"&&sample)return sample.json(prompt,{signal,modelTier:tier==="long"?"default":tier,cache:false,...(images?.length?{images}:{})});
   if(aiMode==="server")return serverAI(prompt,tier,signal,images);
   const full=prompt+"\n\nReply with only the JSON, in one code block.";
   return new Promise((res,rej)=>{
@@ -1413,6 +1527,120 @@ async function getRecipe(dish,extra="",then){
   const prompt=`You are the cooking assistant in our shared home kitchen-inventory app.\n\nAbout our kitchen: ${notes()}\n\nMake a recipe for: "${dish}". ${extra}\nKitchen tools we have: ${toolsText()}.\nServings: ${ui.serv}. Preferences: ${prefLine()}.\n\n${RECIPE_RULES}\n\nOur inventory (name [id] — amount):\n${invText()}\n\nReply with only JSON in this shape:\n${RECIPE_SHAPE}`;
   try{const r=await runAI(prompt,{signal:rCtl.signal,what:"this recipe request"});ui.recipe=normRecipe(r);ui.recipeId=null;renderRecipe();out.scrollIntoView({behavior:"smooth",block:"start"});snap();if(then)then()}
   catch(e){aiErr(out,e)}
+}
+function openAutoPlan(o){
+  o=o||{start:addDays(today(),1),days:7,slots:{dinner:true},serv:ui.serv,skip:true,opts:{...ui.opts},note:""};
+  sheet(`<form id="ap"><h2>Plan a week for us</h2>
+<p class="mt">Claude plans from the meals you’ve saved and cooked and what’s in the kitchen, and keeps the shopping short. You see it before anything is added.</p>
+<div class="fg"><label>Starting<input id="ap-start" type="date" value="${esc(o.start)}" required></label><label>How many days<input id="ap-days" type="number" inputmode="numeric" min="1" max="14" value="${o.days}"></label></div>
+<fieldset><legend>Which meals</legend><div class="chk">${SLOTS.filter(x=>x[0]!=="snack").map(([k,l])=>`<label class="sw"><input type="checkbox" data-slot="${k}"${o.slots[k]?" checked":""}> ${l}</label>`).join("")}</div></fieldset>
+<label class="full">Servings each<input id="ap-serv" type="number" inputmode="numeric" min="1" max="16" value="${o.serv}"></label>
+<fieldset><legend>Preferences</legend><div class="chk">${OPTS.map(([k,l])=>`<label class="sw"><input type="checkbox" data-opt="${k}"${o.opts[k]?" checked":""}> ${l}</label>`).join("")}</div><label class="sw"><input type="checkbox" id="ap-skip"${o.skip?" checked":""}> Keep meals we’ve already planned</label></fieldset>
+<label class="full">Anything else?<textarea id="ap-note" rows="2" maxlength="400" placeholder="Tacos one night, eating out Friday, use up the spinach">${esc(o.note)}</textarea></label>
+<div class="sa"><button class="btn pri" type="submit">Plan it</button><button class="btn" type="button" data-act="close">Cancel</button></div>
+<div id="ap-out"></div></form>`);
+  $("ap").onsubmit=e=>{
+    e.preventDefault();
+    const slots={};sheetEl.querySelectorAll("[data-slot]").forEach(x=>{if(x.checked)slots[x.dataset.slot]=true});
+    const opts={};sheetEl.querySelectorAll("[data-opt]").forEach(x=>opts[x.dataset.opt]=x.checked);
+    const o2={start:$("ap-start").value||addDays(today(),1),days:Math.min(14,Math.max(1,+$("ap-days").value||7)),slots,serv:Math.max(1,+$("ap-serv").value||ui.serv),skip:$("ap-skip").checked,opts,note:$("ap-note").value.trim()};
+    if(!Object.keys(slots).length){$("ap-out").innerHTML='<p class="err">Pick at least one meal.</p>';return}
+    autoPlan(o2);
+  };
+}
+async function autoPlan(o){
+  const out=$("ap-out"),ctl=new AbortController();
+  const dates=[...Array(o.days)].map((_,i)=>addDays(o.start,i)),slots=SLOTS.map(x=>x[0]).filter(k=>o.slots[k]);
+  const taken=new Set([...meals.values()].filter(m=>!m.skipped).map(m=>m.date+"|"+m.slot)),want=[];
+  for(const d of dates)for(const sl of slots)if(!(o.skip&&taken.has(d+"|"+sl)))want.push({date:d,slot:sl});
+  if(!want.length){out.innerHTML='<p class="err">Every one of those meals is already planned.</p>';return}
+  busy(out,want.length>9?`Planning ${want.length} meals. This can take a minute or two…`:"Planning the week…",ctl);out.scrollIntoView({behavior:"smooth",block:"nearest"});
+  const saved=[...recipes.values()].sort((a,b)=>(b.cooked||0)-(a.cooked||0)||(b.savedAt||0)-(a.savedAt||0)).slice(0,60).map(r=>`${r.title} [${r.id}] — cooked ${r.cooked||0} time${r.cooked===1?"":"s"}${r.timeMin?", "+r.timeMin+" min":""}`).join("\n")||"none yet";
+  const ate=[...new Set([...meals.values()].filter(m=>m.cooked||(m.date<today()&&!m.skipped)).sort((a,b)=>b.date.localeCompare(a.date)).map(m=>m.title))].slice(0,30).join("; ")||"no history yet";
+  const around=[...meals.values()].filter(m=>!m.skipped&&m.date>=addDays(dates[0],-3)&&m.date<=addDays(dates[dates.length-1],3)).sort((a,b)=>a.date.localeCompare(b.date)).map(m=>`${m.date} ${m.slot}: ${m.title}`).join("\n")||"none";
+  const gotos=[...items.values()].filter(i=>i.fav).map(i=>i.n).join(", ")||"none";
+  const prompt=`You are the cooking assistant in our shared home kitchen-inventory app. Plan our meals.
+
+About our kitchen: ${notes()}
+Preferences: ${prefLine(o.opts)}. Servings per meal: ${o.serv}.${o.note?"\nAlso: "+o.note:""}
+
+Plan exactly these meals:
+${want.map(w=>`${w.date} (${dDay(w.date)}) ${w.slot}`).join("\n")}
+
+Meals already planned around then (don't repeat them): ${around}
+
+Our saved recipes (title [id] — how often we've cooked it):
+${saved}
+What we've eaten lately: ${ate}
+Our go-to items: ${gotos}
+Kitchen tools: ${toolsText()}
+
+How to plan:
+- Lean on familiar, everyday meals like the ones above. When one of our saved recipes fits, use it: put its id in recipeId and leave recipe out. Fill the rest with new recipes in the same spirit, not fancy ones.
+- Cook from what we have first, especially things that spoil soon and things marked "we use it often". Keep the shopping short, and reuse what we do buy across the week (one bunch of cilantro for two meals, not two bunches).
+- Avoid things marked "rarely used" and anything we'd buy for just one recipe, unless a meal really needs it.
+- Don't put the same main protein on two days in a row. Breakfasts and lunches should be quick and can repeat: give a new recipe a short key the first time, and on later days use the same key with recipe left out.
+- New recipes: at most 6 short steps, and no tips.
+
+${RECIPE_RULES}
+
+Our inventory (name [id] — amount):
+${invText()}
+
+Reply with only JSON:
+{"meals":[{"date":"YYYY-MM-DD","slot":"dinner","recipeId":null,"key":"short-key","why":"a few words, like uses the spinach before it turns","recipe":${RECIPE_SHAPE}}]}`;
+  let v;
+  try{v=await runAI(prompt,{tier:"long",signal:ctl.signal,what:"this meal plan"})}
+  catch(e){if(e?.code==="cancelled")out.innerHTML="";else aiErr(out,e);return}
+  const ok=new Set(want.map(w=>w.date+"|"+w.slot)),byKey=new Map(),plan=[];
+  for(const x of (Array.isArray(v?.meals)?v.meals:Array.isArray(v)?v:[])){
+    const k=String(x?.date)+"|"+String(x?.slot);if(!ok.has(k))continue;ok.delete(k);
+    let r=null,rid0=x.recipeId&&recipes.has(String(x.recipeId))?String(x.recipeId):null;
+    if(!rid0){if(x.recipe){try{r=normRecipe({...x.recipe,servings:x.recipe.servings||o.serv})}catch{}}if(!r&&x.key&&byKey.has(x.key))r=byKey.get(x.key);if(r&&x.key&&!byKey.has(x.key))byKey.set(x.key,r)}
+    if(!rid0&&!r)continue;
+    plan.push({date:x.date,slot:x.slot,recipeId:rid0,recipe:r,title:rid0?recipes.get(rid0).title:r.title,why:String(x.why||"").slice(0,120),on:true});
+  }
+  if(!plan.length){out.innerHTML='<p class="err">Claude’s plan came back empty. Try again.</p>';return}
+  plan.sort((a,b)=>a.date.localeCompare(b.date)||(SM[a.slot]?.i??2)-(SM[b.slot]?.i??2));
+  showAutoPlan(o,plan,want.length);
+}
+function showAutoPlan(o,plan,asked){
+  const ingsOf=x=>x.recipeId?(recipes.get(x.recipeId)?.ingredients||[]):x.recipe.ingredients;
+  const buys=x=>ingsOf(x).filter(i=>ingStatus(i)!=="have").map(i=>i.itemId?items.get(i.itemId)?.n||i.name:i.name);
+  const draw=()=>{
+    const sel=plan.filter(x=>x.on),shop=new Map();
+    for(const x of sel)for(const i of ingsOf(x))if(ingStatus(i)!=="have"){const k=nkey(i.itemId?items.get(i.itemId)?.n||i.name:i.name);if(!shop.has(k))shop.set(k,+i.estPrice||(i.itemId?+items.get(i.itemId)?.p||0:0))}
+    const tot=[...shop.values()].reduce((a,b)=>a+b,0);
+    let h=`<p class="psum">${sel.length} meal${sel.length===1?"":"s"} · ${shop.size} thing${shop.size===1?"":"s"} to buy${tot?`, about ${usd(tot)}`:""}</p>${plan.length<asked?`<p class="mt">Claude planned ${plan.length} of the ${asked} meals.</p>`:""}`,cur=null;
+    const first=new Map();
+    plan.forEach((x,i)=>{
+      const rk=x.recipeId||x.recipe,rep0=first.get(rk);if(!rep0&&x.on)first.set(rk,x);
+      if(x.date!==cur){if(cur)h+="</div>";cur=x.date;h+=`<div class="apd"><h3>${esc(dShort(x.date))}</h3>`}
+      const b=buys(x);
+      h+=`<label class="bkr apr"><input type="checkbox" data-i="${i}"${x.on?" checked":""}><span><b>${esc(x.title)}</b><small>${esc((SM[x.slot]?.l||"")+(rep0?` · same as ${dDay(rep0.date)}`:(x.recipeId?" · one of our recipes":" · new recipe")+(x.why?" · "+x.why:"")))}</small>${rep0?"":`<small class="${b.length?"buy":"ok"}">${esc(b.length?"Buy: "+b.slice(0,5).join(", ")+(b.length>5?` and ${b.length-5} more`:""):"Nothing to buy")}</small>`}</span><span></span></label>`;
+    });
+    $("apv").innerHTML=h+"</div>";
+  };
+  sheet(`<h2>Here’s the plan</h2><div id="apv"></div>
+<div class="sa"><button class="btn pri" type="button" id="ap-add">Add to the plan</button><button class="btn" type="button" id="ap-again">Try again</button><button class="btn" type="button" id="ap-back">Change options</button><button class="btn" type="button" data-act="close">Cancel</button></div>
+<p class="mt">Things to buy go on the list a few days before each meal, so fresh stuff doesn’t sit around.</p><div id="ap-out"></div>`);
+  draw();
+  $("apv").onchange=e=>{const i=e.target.dataset.i;if(i!=null){plan[+i].on=e.target.checked;draw()}};
+  $("ap-back").onclick=()=>openAutoPlan(o);
+  $("ap-again").onclick=()=>autoPlan(o);
+  $("ap-add").onclick=async()=>{
+    if(!canWrite())return;const sel=plan.filter(x=>x.on);if(!sel.length)return;closeSheet();
+    const made=new Map();let n=0;
+    for(const x of sel){
+      let rid0=x.recipeId;
+      if(!rid0){rid0=made.get(x.recipe);if(!rid0){rid0=await saveRecipe({...x.recipe,auto:true},null);made.set(x.recipe,rid0)}}
+      if(!rid0)continue;
+      const id="m-"+rid(),doc=clean({date:x.date,slot:x.slot,title:x.title,recipeId:rid0,servings:o.serv,shop:{},cooked:false,auto:true,at:Date.now()});
+      meals.set(id,{...doc,id});await put("meals/"+id,doc);n++;
+    }
+    ui.pstart=monday(o.start);if(location.hash!=="#plan")location.hash="#plan";renderPlan();refresh();schedulePlan();
+    toast(`Planned ${n} meal${n===1?"":"s"}`);
+  };
 }
 async function getIdeas(){
   rCtl?.abort();rCtl=new AbortController();const out=$("r-ideas-out");$("r-out").innerHTML="";ui.recipe=null;busy(out,"Looking through the kitchen…",rCtl);
@@ -1459,7 +1687,7 @@ document.addEventListener("click",async e=>{
     case "edit":if(it)openEditor(id);break;
     case "inc":if(it){const s=+it.stp||1,nq=round2((+it.q||0)+s);patchItem(id,{q:nq,ig:false},`${it.n}: ${num(nq)} ${unit(it.u,nq)}`)}break;
     case "dec":if(it&&(+it.q||0)>0){const s=+it.stp||1,nq=Math.max(0,round2((+it.q||0)-s));patchItem(id,{q:nq,used:(it.used||0)+1,lu:today()},`Used one. ${num(nq)} ${unit(it.u,nq)} left`)}break;
-    case "lv":if(it){const v=+b.dataset.v,cur=it.lv??2,nv=v===1&&cur===1?0:v;if(nv===cur)break;const f={lv:nv};if(nv<cur){f.used=(it.used||0)+1;f.lu=today()}else f.ig=false;patchItem(id,f,`${it.n}: ${LEVELS[nv].toLowerCase()}`)}break;
+    case "lv":if(it){const v=+b.dataset.v,cur=it.lv??2,nv=v===0?(cur===0?1:0):v===1&&cur===1?0:v;if(nv===cur)break;const f={lv:nv};if(nv<cur){f.used=(it.used||0)+1;f.lu=today()}else f.ig=false;patchItem(id,f,`${it.n}: ${LEVELS[nv].toLowerCase()}`)}break;
     case "addlow":if(it)addToList({itemId:id,src:"low"});break;
     case "ign":if(it)patchItem(id,{ig:true},"Hidden until it’s restocked");break;
     case "morelow":ui.showAllLow=!ui.showAllLow;renderAlerts(true);break;
@@ -1471,6 +1699,7 @@ document.addEventListener("click",async e=>{
     case "e-open":openEditor(b.dataset.oid);break;
     case "e-more":{const q=+b.dataset.q||1;if($("e-t").value==="level"){$("e-lv").value=3;$("e-lv").classList.add("filled")}else{$("e-q").value=num((+$("e-q").value||0)+q);$("e-q").classList.add("filled")}b.disabled=true;b.textContent="Updated, tap Save";break}
     case "fab-item":fabMenu(false);openEditor(null);break;
+    case "autoplan":fabMenu(false);openAutoPlan();break;
     case "fab-list":fabMenu(false);openBulk("");break;
     case "e-list":{const eid=$("ed").dataset.id;closeSheet();addToList({itemId:eid});break}
     case "e-del":if(b.dataset.arm)delItem($("ed").dataset.id);else{b.dataset.arm="1";b.textContent="Tap again to delete"}break;
@@ -1518,12 +1747,12 @@ $("q").addEventListener("input",e=>{clearTimeout(qT);qT=setTimeout(()=>{ui.q=e.t
 $("r-find").addEventListener("input",e=>{ui.rfind=e.target.value;renderSaved()});
 $("sort").addEventListener("change",e=>{ui.sort=e.target.value;renderInv();snap()});
 $("add-item").onclick=()=>openEditor(null);
+$("fq-open").onclick=openFreq;
 $("fab").onclick=()=>fabMenu();$("fabbg").onclick=()=>fabMenu(false);
 $("fabm").addEventListener("click",e=>{if(e.target.closest("label.mi"))fabMenu(false)});
 $("fabm").addEventListener("keydown",e=>{const l=e.target.closest("label.mi");if(l&&(e.key==="Enter"||e.key===" ")){e.preventDefault();$(l.htmlFor).click();fabMenu(false)}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("fabm").hidden){fabMenu(false);$("fab").focus()}});
-$("fab-kp").addEventListener("change",e=>{const f=e.target.files?.[0];e.target.value="";fabMenu(false);if(f)photoKitchen(f)});
-$("fab-lp").addEventListener("change",async e=>{const f=e.target.files?.[0];e.target.value="";fabMenu(false);if(!f)return;openBulk("");try{bulkAI("",await prepImage(f))}catch(err){$("bk-out").innerHTML=`<p class="err">${esc(errText(err?.code||"bad_image"))}</p>`}});
+$("fab-photo").addEventListener("change",e=>{const f=e.target.files?.[0];e.target.value="";fabMenu(false);if(f)photoAny(f)});
 $("add-low").onclick=()=>addMany([...items.values()].filter(i=>alerting(i)&&!onList(i.id)).sort(byCat).map(i=>({itemId:i.id,src:"low"})));
 $("g-low").onclick=$("add-low").onclick;
 $("g-put").onclick=putAway;$("g-clear").onclick=clearDone;$("g-copy").onclick=copyList;
