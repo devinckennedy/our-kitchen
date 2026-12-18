@@ -43,6 +43,20 @@ a.btn{color:var(--ink)}
 .fig b{display:block;font:700 clamp(28px,4.6vw,40px)/1 var(--h);font-variant-numeric:tabular-nums}
 .fig span{font-size:14px;opacity:.85}
 .fig.hot b{color:#ffb19d}
+.btn[hidden],.mini[hidden]{display:none!important}
+button.fig{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:start;cursor:pointer;border-radius:10px}
+button.fig span{text-decoration:underline;text-underline-offset:3px}
+button.fig:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.lowbox{margin:16px 0 6px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:0 14px}
+.lowbox summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:58px;cursor:pointer;list-style:none;padding:6px 0}
+.lowbox summary::-webkit-details-marker{display:none}
+.lowbox summary::before{content:"";width:9px;height:9px;border-right:2.5px solid var(--mute);border-bottom:2.5px solid var(--mute);transform:rotate(-45deg);transition:transform .15s;margin:0 4px}
+.lowbox[open] summary::before{transform:rotate(45deg)}
+.lowbox .lt{font:700 20px/1.1 var(--h)}.lowbox .lt b{color:var(--tomato)}
+.lowbox .ls{color:var(--mute);font:600 14px/1.3 var(--f)}.lowbox summary .btn{font-family:var(--f)}
+details.rare summary small{font:600 14px/1.3 var(--f)}
+.lowbox summary .btn{margin-left:auto}
+.lowbox .chips{padding:2px 0 8px}.lowbox #plan-out{margin:0 0 12px}
 .est{font-size:13px;opacity:.75;margin:8px 0 0}
 .shelf{display:flex;gap:8px;overflow-x:auto;padding:18px 2px 0;margin-top:6px;border-bottom:7px solid rgba(0,0,0,.38);scrollbar-width:none}
 .jar{flex:none;width:62px;display:grid;justify-items:center;gap:3px;background:none;border:0;color:inherit;cursor:pointer;padding:0 0 8px}
@@ -61,7 +75,7 @@ body:not([data-tab=kitchen]) .band h1{font-size:clamp(26px,4vw,34px)}
     <div class="top"><h1>Our kitchen</h1><span class="sync" id="sync" role="status"></span></div>
     <p class="sub" id="sub">Fridge, freezer, pantry and spices, shared between the two of you.</p>
     <div class="figs">
-      <div class="fig hot"><b id="f-low">–</b><span>running low</span></div>
+      <button class="fig hot" type="button" data-act="golow"><b id="f-low">–</b><span>running low</span></button>
       <div class="fig"><b id="f-list">–</b><span id="f-list-n">grocery list</span></div>
       <div class="fig"><b id="f-meals">–</b><span>meals planned</span></div>
       <div class="fig"><b id="f-val">–</b><span id="f-val-n">on hand, estimated</span></div>
@@ -161,19 +175,13 @@ body:not([data-tab=kitchen]) .band h1{font-size:clamp(26px,4vw,34px)}
 <main>
 <section id="v-kitchen" class="wrap view">
   <p class="status" id="status" role="status">Loading your kitchen…</p>
-  <div class="two">
-    <div class="panel">
-      <div class="ph"><h2>Running low <span id="low-n"></span></h2><button class="btn pri" id="add-low" type="button" hidden>Add all to list</button></div>
-      <div class="chips" id="alerts"></div>
-      <p class="mt" id="plan-out"></p>
-    </div>
-    <div class="panel">
-      <div class="ph"><h2>Go-tos</h2><span class="mt">Pinned staples</span></div>
-      <div id="gotos"><p class="mt">Pin staples from any item’s edit screen.</p></div>
-    </div>
+  <div class="panel">
+    <div class="ph"><h2>Go-tos</h2><span class="mt">Pinned staples</span></div>
+    <div id="gotos"><p class="mt">Pin staples from any item’s edit screen.</p></div>
   </div>
   <div class="tools" id="inv-tools">
     <input id="q" type="search" placeholder="Search everything" aria-label="Search inventory" autocomplete="off">
+    <button class="btn" id="q-clear" type="button" hidden>Clear all</button>
     <select id="sort" aria-label="Sort">
       <option value="cat">By category</option>
       <option value="az">A to Z</option>
@@ -339,12 +347,16 @@ body:not([data-tab=kitchen]) .band h1{font-size:clamp(26px,4vw,34px)}
   </form>
   <div class="gtools">
     <button class="btn dk" type="button" data-act="bulk">Add several</button>
-    <button class="btn" type="button" id="g-low">Add running-low items</button>
     <button class="btn pri" type="button" id="g-put" disabled>Put away checked</button>
     <button class="btn" type="button" id="g-clear" disabled>Clear checked</button>
     <button class="btn" type="button" id="g-copy">Copy list</button>
   </div>
   <p class="mt">Check things off as they go in the cart. “Put away checked” adds them back to your stock.</p>
+  <details class="lowbox" id="lowbox">
+    <summary><span class="lt">Running low <b id="low-n"></b></span><span class="ls" id="low-s"></span><button class="btn pri sm" id="add-low" type="button" hidden>Add all</button></summary>
+    <div class="chips" id="alerts"></div>
+    <p class="mt" id="plan-out"></p>
+  </details>
   <div id="glist"></div>
   <div id="gsoon"></div>
 </section>
@@ -692,15 +704,18 @@ function updateRows(id){
 }
 let alertKey="";
 function renderAlerts(force){
-  const list=[...items.values()].filter(alerting).sort(byCat);
+  const list=[...items.values()].filter(alerting).sort((a,b)=>onList(a.id)-onList(b.id)||byCat(a,b)),off=list.filter(i=>!onList(i.id)).length;
   $("low-n").textContent=list.length?String(list.length):"";
+  $("low-s").textContent=!list.length?"nothing right now":off?`${off} not on the list yet`:"all on the list";
+  $("add-low").textContent=`Add all ${off}`;
+  if($("lowbox").open!==!!ui.lowOpen)$("lowbox").open=!!ui.lowOpen;
   const planOut=[...items.values()].filter(i=>rule(i)==="plan"&&isLow(i)).length;
   $("plan-out").textContent=planOut?`${planOut} other item${planOut===1?" is":"s are"} low or out but set to buy only when a planned meal needs ${planOut===1?"it":"them"}.`:"";
   const key=list.map(i=>i.id+(onList(i.id)?"+":"")+(i.lv??i.q)+i.n).join()+ui.showAllLow;
   $("add-low").hidden=!list.some(i=>!onList(i.id));
   if(key===alertKey&&!force)return;alertKey=key;
-  const lim=innerWidth<600?6:10,shown=ui.showAllLow?list:list.slice(0,lim);
-  $("alerts").innerHTML=list.length?shown.map(it=>`<div class="chip" data-id="${esc(it.id)}" style="--c:${cat(it.c).c}"><button class="cn" type="button" data-act="edit" aria-label="Edit ${esc(it.n)}"><span class="dot"></span>${esc(it.n)}<small>${esc([amount(it),it.br].filter(Boolean).join(" · "))}</small></button>${onList(it.id)?'<span class="onl">On list</span>':'<button class="mini" type="button" data-act="addlow">+ List</button>'}<button class="x" type="button" data-act="ign" aria-label="Hide ${esc(it.n)} from alerts">×</button></div>`).join("")+(list.length>lim?`<button class="btn sm" type="button" data-act="morelow">${ui.showAllLow?"Show fewer":"Show all "+list.length}</button>`:""):'<p class="mt">Nothing is running low right now.</p>';
+  const lim=innerWidth<600?8:12,shown=ui.showAllLow?list:list.slice(0,lim);
+  $("alerts").innerHTML=list.length?shown.map(it=>`<div class="chip" data-id="${esc(it.id)}" style="--c:${cat(it.c).c}"><button class="cn" type="button" data-act="edit" aria-label="Edit ${esc(it.n)}"><span class="dot"></span>${esc(it.n)}<small>${esc([amount(it),it.br].filter(Boolean).join(" · "))}</small></button>${onList(it.id)?'<span class="onl">On list</span>':'<button class="mini" type="button" data-act="addlow">+ List</button>'}<button class="x" type="button" data-act="ign" aria-label="Hide ${esc(it.n)} from Running low until it’s restocked">×</button></div>`).join("")+(list.length>lim?`<button class="btn sm" type="button" data-act="morelow">${ui.showAllLow?"Show fewer":"Show all "+list.length}</button>`:""):'<p class="mt">Nothing is running low right now.</p>';
 }
 function renderGotos(){const a=[...items.values()].filter(i=>i.fav).sort(byCat);$("gotos").innerHTML=a.length?`<div class="rows">${a.map(rowHTML).join("")}</div>`:'<p class="mt">Pin staples from any item’s edit screen.</p>'}
 function renderChips(){
@@ -719,6 +734,7 @@ function visible(){
 }
 function renderInv(){
   const all=visible(),el=$("inv"),q=ui.q.trim();
+  $("q-clear").hidden=!(q||ui.loc!=="all"||ui.cat||ui.sort!=="cat");
   if(!all.length){el.innerHTML=`<p class="empty">${items.size?"Nothing matches that.":loaded?"No items yet. Tap “+ Add item” to start.":""}</p>`;return}
   const a=q?all:all.filter(i=>i.fq!=="rare"),rare=q?[]:all.filter(i=>i.fq==="rare").sort(byCat);
   const rareH=rare.length?`<details class="rare" id="rare"${ui.rareOpen?" open":""}><summary><span class="tape">Rarely used</span><small>${rare.length}</small></summary><p class="mt">Only bought when a planned meal needs them.</p><div class="rows">${rare.map(rowHTML).join("")}</div></details>`:"";
@@ -1119,7 +1135,7 @@ function renderList(){
   let h="";
   for(const[k,arr]of groups){const sub=arr.reduce((s,g)=>s+(+g.p||0)*(+g.q||1),0);h+=`<h3 class="grp" style="--c:${ui.gby==="store"?(k==="Costco"?"#b0282e":"#38491f"):cat(gc(arr[0])).c}"><span class="tape">${esc(k)}</span><small>${arr.length} · ${usd(sub)}</small></h3><div class="rows">${arr.map(gRowHTML).join("")}</div>`}
   if(done.length)h+=`<h3 class="grp" style="--c:#6b705f"><span class="tape">In the cart</span><small>${done.length}</small></h3><div class="rows">${done.map(gRowHTML).join("")}</div>`;
-  $("glist").innerHTML=h||'<p class="empty">The list is empty. Add things above, or tap “Add running-low items”.</p>';
+  $("glist").innerHTML=h||'<p class="empty">The list is empty. Add things above, or open Running low.</p>';
   $("g-put").disabled=$("g-clear").disabled=!done.length;
   document.querySelectorAll('[data-act="gby"]').forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===ui.gby));
   renderSoon();
@@ -1715,6 +1731,7 @@ document.addEventListener("click",async e=>{
     case "lv":if(it){const v=+b.dataset.v,cur=it.lv??2,nv=v===0?(cur===0?1:0):v===1&&cur===1?0:v;if(nv===cur)break;const f={lv:nv};if(nv<cur){f.used=(it.used||0)+1;f.lu=today()}else f.ig=false;patchItem(id,f,`${it.n}: ${LEVELS[nv].toLowerCase()}`)}break;
     case "addlow":if(it)addToList({itemId:id,src:"low"});break;
     case "ign":if(it)patchItem(id,{ig:true},"Hidden until it’s restocked");break;
+    case "golow":ui.lowOpen=true;$("lowbox").open=true;if(location.hash!=="#list")location.hash="#list";setTimeout(()=>$("lowbox").scrollIntoView({behavior:"smooth",block:"start"}),60);break;
     case "morelow":ui.showAllLow=!ui.showAllLow;renderAlerts(true);break;
     case "loc":ui.loc=b.dataset.k;ui.cat=null;renderChips();renderInv();snap();break;
     case "catf":ui.cat=ui.cat===b.dataset.k?null:b.dataset.k;renderChips();renderInv();snap();break;
@@ -1769,6 +1786,7 @@ document.addEventListener("click",async e=>{
 /* ---------- inputs ---------- */
 let qT;
 $("q").addEventListener("input",e=>{clearTimeout(qT);qT=setTimeout(()=>{ui.q=e.target.value;renderInv();snap()},120)});
+$("q-clear").onclick=()=>{ui.q="";ui.loc="all";ui.cat=null;ui.sort="cat";$("q").value="";$("sort").value="cat";renderChips();renderInv();snap();$("q").focus()};
 $("r-find").addEventListener("input",e=>{ui.rfind=e.target.value;renderSaved()});
 $("sort").addEventListener("change",e=>{ui.sort=e.target.value;renderInv();snap()});
 $("add-item").onclick=()=>openEditor(null);
@@ -1778,8 +1796,8 @@ $("fabm").addEventListener("click",e=>{if(e.target.closest("label.mi"))fabMenu(f
 $("fabm").addEventListener("keydown",e=>{const l=e.target.closest("label.mi");if(l&&(e.key==="Enter"||e.key===" ")){e.preventDefault();$(l.htmlFor).click();fabMenu(false)}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("fabm").hidden){fabMenu(false);$("fab").focus()}});
 $("fab-photo").addEventListener("change",e=>{const f=e.target.files?.[0];e.target.value="";fabMenu(false);if(f)photoAny(f)});
-$("add-low").onclick=()=>addMany([...items.values()].filter(i=>alerting(i)&&!onList(i.id)).sort(byCat).map(i=>({itemId:i.id,src:"low"})));
-$("g-low").onclick=$("add-low").onclick;
+$("add-low").onclick=e=>{e.preventDefault();e.stopPropagation();addMany([...items.values()].filter(i=>alerting(i)&&!onList(i.id)).sort(byCat).map(i=>({itemId:i.id,src:"low"})))};
+$("lowbox").ontoggle=()=>{ui.lowOpen=$("lowbox").open};
 $("g-put").onclick=putAway;$("g-clear").onclick=clearDone;$("g-copy").onclick=copyList;
 $("g-form").addEventListener("submit",async e=>{e.preventDefault();const n=$("g-n").value.trim();if(!n)return;if(await addToList({n,q:+$("g-q").value||1})){$("g-n").value="";$("g-q").value="1";snap()}});
 $("r-form").addEventListener("submit",e=>{e.preventDefault();ui.ideas=null;renderIdeas();getRecipe($("rq").value);snap()});
