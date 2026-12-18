@@ -246,4 +246,1206 @@ export default [
       }
     },
   },
+
+  // Dec 18: our favorite recipes from Craft. Burritos keep their three versions. Skips any recipe already there.
+  {
+    id: "2026-12-18-craft-recipes",
+    run(db) {
+      for (const r of CRAFT_RECIPES) {
+        const { id, ...doc } = r;
+        if (db.get("recipes/" + id)) continue;
+        db.set("recipes/" + id, doc);
+      }
+    },
+  },
+];
+
+// Recipes from our Craft notes (loaded by the 2026-12-18 migration).
+const CRAFT_RECIPES = [
+ {
+  "id": "craft-burritos",
+  "title": "Burritos",
+  "servings": 1,
+  "summary": "Low-carb burritos three ways: breakfast, beef & turkey, or chicken. Amounts are per burrito.",
+  "freq": "Weekly",
+  "stars": {
+   "health": 4,
+   "flavor": 4
+  },
+  "variants": [
+   {
+    "k": "breakfast",
+    "label": "Breakfast",
+    "perServing": {
+     "kcal": 345,
+     "protein": 37,
+     "carbs": 12,
+     "fat": 16
+    },
+    "ingredients": [
+     {
+      "name": "Eggs",
+      "amount": "2-3 large, scrambled",
+      "itemId": "eggs",
+      "use": 3
+     },
+     {
+      "name": "Carb-control tortilla",
+      "amount": "1 (Don Pancho)",
+      "itemId": "tortillas"
+     },
+     {
+      "name": "Ground turkey",
+      "amount": "2 oz, cooked and seasoned",
+      "itemId": "ground-turkey"
+     },
+     {
+      "name": "Cheddar cheese",
+      "amount": "¼ cup, shredded",
+      "cat": "dairy"
+     },
+     {
+      "name": "Fat-free Greek yogurt",
+      "amount": "2 tbsp",
+      "itemId": "greek-yogurt"
+     },
+     {
+      "name": "Canned diced tomatoes",
+      "amount": "2 tbsp, drained",
+      "cat": "beans"
+     },
+     {
+      "name": "Onions",
+      "amount": "2 tbsp, diced and sautéed",
+      "itemId": "onions"
+     },
+     {
+      "name": "Salt, pepper and garlic powder",
+      "amount": "to taste",
+      "have": true,
+      "status": "have"
+     },
+     {
+      "name": "Cooking spray",
+      "amount": "",
+      "have": true,
+      "status": "have"
+     }
+    ],
+    "steps": [
+     "Cook the turkey: in a non-stick skillet over medium heat, cook ground turkey with salt, pepper and garlic powder until browned and cooked through, about 5–6 minutes. Remove and set aside.",
+     "Sauté onions: in the same skillet, cook the diced onions until softened, about 3–4 minutes. Remove and set aside.",
+     "Scramble eggs: spray the skillet with cooking spray. Scramble the eggs over medium-low heat until just set but still slightly creamy. Season with salt and pepper.",
+     "Warm the tortilla in a dry skillet or the microwave for 15–20 seconds until pliable.",
+     "Assemble: down the center of the tortilla, layer the eggs, turkey, onions, diced tomatoes and cheddar.",
+     "Top with a dollop of Greek yogurt (as a healthy sour cream).",
+     "Wrap: fold in the sides, then roll tightly from bottom to top.",
+     "Optional: return the burrito to the skillet seam-side down for 1–2 minutes to crisp and seal."
+    ],
+    "tips": [
+     "Per burrito: about 345 calories, 37 g protein, 12 g carbs (6 g net), 16 g fat."
+    ]
+   },
+   {
+    "k": "beef-turkey",
+    "label": "Beef & turkey",
+    "perServing": {
+     "kcal": 425,
+     "protein": 39,
+     "carbs": 13,
+     "fat": 23
+    },
+    "ingredients": [
+     {
+      "name": "Ground beef",
+      "amount": "2 oz (80/20 or 85/15)",
+      "cat": "protein"
+     },
+     {
+      "name": "Ground turkey",
+      "amount": "2 oz",
+      "itemId": "ground-turkey"
+     },
+     {
+      "name": "Carb-control tortilla",
+      "amount": "1 (Don Pancho)",
+      "itemId": "tortillas"
+     },
+     {
+      "name": "Low-moisture mozzarella",
+      "amount": "¼ cup, shredded",
+      "itemId": "mozzarella"
+     },
+     {
+      "name": "Cheddar cheese",
+      "amount": "¼ cup, shredded",
+      "cat": "dairy"
+     },
+     {
+      "name": "Fat-free Greek yogurt",
+      "amount": "3 tbsp",
+      "itemId": "greek-yogurt"
+     },
+     {
+      "name": "Canned diced tomatoes",
+      "amount": "¼ cup, drained",
+      "cat": "beans"
+     },
+     {
+      "name": "Onions",
+      "amount": "¼ cup, diced",
+      "itemId": "onions"
+     },
+     {
+      "name": "Chili powder",
+      "amount": "1 tsp",
+      "itemId": "chili-powder"
+     },
+     {
+      "name": "Cumin",
+      "amount": "½ tsp",
+      "itemId": "cumin"
+     },
+     {
+      "name": "Garlic powder",
+      "amount": "½ tsp",
+      "itemId": "garlic-powder"
+     },
+     {
+      "name": "Onion powder",
+      "amount": "½ tsp",
+      "itemId": "onion-powder"
+     },
+     {
+      "name": "Salt and pepper",
+      "amount": "to taste",
+      "have": true,
+      "status": "have"
+     },
+     {
+      "name": "Olive oil or cooking spray",
+      "amount": "a light spray",
+      "itemId": "graza-green"
+     }
+    ],
+    "steps": [
+     "Cook the meat: heat a skillet over medium-high heat with a light spray of oil. Add the ground beef and turkey together, breaking them up as they cook.",
+     "Season with chili powder, cumin, garlic powder, onion powder, salt and pepper. Cook until browned and cooked through, about 7–8 minutes.",
+     "Add the onions and tomatoes. Cook 3–4 minutes more until the onions soften. If there’s extra liquid, let it cook off.",
+     "Warm the tortilla in a dry skillet or the microwave until pliable.",
+     "Assemble: add the meat down the center, then both cheeses and a generous dollop of Greek yogurt.",
+     "Wrap: fold in the sides, then roll tightly from bottom to top.",
+     "Optional: crisp seam-side down in a hot skillet, 2–3 minutes per side."
+    ],
+    "tips": [
+     "The 50/50 beef-turkey blend keeps the rich beef flavor while cutting calories. Mozzarella melts, cheddar brings flavor.",
+     "Per burrito: about 425 calories, 39 g protein, 13 g carbs (7 g net), 23 g fat."
+    ]
+   },
+   {
+    "k": "chicken",
+    "label": "Chicken",
+    "perServing": {
+     "kcal": 360,
+     "protein": 44,
+     "carbs": 13,
+     "fat": 14
+    },
+    "ingredients": [
+     {
+      "name": "Chicken breast",
+      "amount": "4 oz, diced small",
+      "itemId": "chicken-breast"
+     },
+     {
+      "name": "Carb-control tortilla",
+      "amount": "1 (Don Pancho)",
+      "itemId": "tortillas"
+     },
+     {
+      "name": "Low-moisture mozzarella",
+      "amount": "¼ cup, shredded",
+      "itemId": "mozzarella"
+     },
+     {
+      "name": "Cheddar cheese",
+      "amount": "2 tbsp, shredded",
+      "cat": "dairy"
+     },
+     {
+      "name": "Fat-free Greek yogurt",
+      "amount": "3 tbsp",
+      "itemId": "greek-yogurt"
+     },
+     {
+      "name": "Canned diced tomatoes",
+      "amount": "¼ cup, drained",
+      "cat": "beans"
+     },
+     {
+      "name": "Onions",
+      "amount": "¼ cup, diced",
+      "itemId": "onions"
+     },
+     {
+      "name": "Garlic powder",
+      "amount": "1 tsp",
+      "itemId": "garlic-powder"
+     },
+     {
+      "name": "Smoked paprika",
+      "amount": "1 tsp",
+      "itemId": "smoked-paprika"
+     },
+     {
+      "name": "Cumin",
+      "amount": "½ tsp",
+      "itemId": "cumin"
+     },
+     {
+      "name": "Chili powder",
+      "amount": "½ tsp",
+      "itemId": "chili-powder"
+     },
+     {
+      "name": "Salt and pepper",
+      "amount": "to taste",
+      "have": true,
+      "status": "have"
+     },
+     {
+      "name": "Olive oil",
+      "amount": "1 tbsp",
+      "itemId": "graza-green"
+     }
+    ],
+    "steps": [
+     "Season the chicken: cut it into small bite-sized pieces and season with garlic powder, smoked paprika, cumin, chili powder, salt and pepper.",
+     "Cook the chicken: heat the olive oil in a skillet over medium-high heat. Cook 6–7 minutes, stirring now and then, until golden and cooked through (165°F inside).",
+     "Push the chicken to one side. Add the onions and cook 3–4 minutes until soft. Add the tomatoes and cook 2 minutes more, then mix everything together.",
+     "Warm the tortilla in a dry skillet or the microwave until pliable.",
+     "Assemble: chicken mixture down the center, then mozzarella, cheddar and Greek yogurt.",
+     "Wrap: fold in the sides, then roll tightly from bottom to top.",
+     "Optional: crisp seam-side down in a hot skillet, 2–3 minutes per side."
+    ],
+    "tips": [
+     "Per burrito: about 360 calories, 44 g protein, 13 g carbs (7 g net), 14 g fat."
+    ]
+   }
+  ],
+  "vk": "breakfast",
+  "src": "own",
+  "craft": true,
+  "savedAt": 1797580000000,
+  "cooked": 0
+ },
+ {
+  "id": "craft-chicken-piccata",
+  "title": "Chicken Piccata",
+  "servings": 2,
+  "summary": "Butterflied chicken in a lemony white-wine caper sauce with sun-dried tomatoes. Serve with spaghetti squash or orzo.",
+  "freq": "Weekly",
+  "stars": {
+   "health": 4,
+   "flavor": 5
+  },
+  "ingredients": [
+   {
+    "name": "Chicken breast",
+    "amount": "butterflied",
+    "itemId": "chicken-breast"
+   },
+   {
+    "name": "Salt and pepper",
+    "amount": "to taste",
+    "have": true,
+    "status": "have"
+   },
+   {
+    "name": "Garlic powder",
+    "amount": "to taste",
+    "itemId": "garlic-powder"
+   },
+   {
+    "name": "All-purpose flour",
+    "amount": "for dusting (plus optional, for thickening)",
+    "itemId": "ap-flour"
+   },
+   {
+    "name": "Olive oil",
+    "amount": "1 tbsp",
+    "itemId": "graza-green"
+   },
+   {
+    "name": "Onions",
+    "amount": "1 small, diced",
+    "itemId": "onions"
+   },
+   {
+    "name": "Sun-dried tomatoes",
+    "amount": "¼ cup, chopped",
+    "itemId": "sun-dried-tomatoes"
+   },
+   {
+    "name": "Capers",
+    "amount": "2–3 tbsp, drained",
+    "cat": "sauce"
+   },
+   {
+    "name": "Garlic",
+    "amount": "3–4 cloves, minced",
+    "itemId": "garlic"
+   },
+   {
+    "name": "White wine",
+    "amount": "½ cup",
+    "itemId": "white-wine"
+   },
+   {
+    "name": "Better Than Bouillon, chicken",
+    "amount": "for 1 cup stock",
+    "itemId": "btb-chicken"
+   },
+   {
+    "name": "Cornstarch",
+    "amount": "optional, for thickening",
+    "itemId": "cornstarch"
+   },
+   {
+    "name": "Lemon juice",
+    "amount": "juice of 1 lemon (2–3 tbsp)",
+    "itemId": "lemon-juice"
+   },
+   {
+    "name": "Butter",
+    "amount": "2–3 tbsp",
+    "itemId": "butter"
+   },
+   {
+    "name": "Spaghetti squash or orzo",
+    "amount": "for serving",
+    "itemId": "spaghetti-squash"
+   }
+  ],
+  "steps": [
+   "Prepare the chicken: butterfly the breast into thinner, even pieces. Season both sides with salt, pepper and garlic powder. Dust lightly with flour, shaking off the extra.",
+   "Cook the chicken: heat the olive oil in a large skillet over medium-high heat. Cook 4–5 minutes per side until golden and 155°F inside. Rest it; carryover cooking brings it to 165°F.",
+   "Start the sauce: in the same skillet over medium heat, add the onion, sun-dried tomatoes and capers. Cook about 5 minutes until the onion softens.",
+   "Add the garlic and cook 30–60 seconds until fragrant.",
+   "Deglaze with the wine, scraping up the browned bits. Simmer and reduce by about half, 2–3 minutes (raise to medium-high if needed).",
+   "Add the stock and simmer 5–7 minutes to reduce. For a thicker sauce, whisk in a slurry of flour or cornstarch and a little water.",
+   "Finish: off the heat, stir in the lemon juice and butter until glossy.",
+   "Serve: return the chicken to the pan to coat, or spoon the sauce over. Serve with spaghetti squash or orzo."
+  ],
+  "src": "own",
+  "craft": true,
+  "savedAt": 1797579940000,
+  "cooked": 0
+ },
+ {
+  "id": "craft-sushi-bowl",
+  "title": "Sushi Bowl",
+  "servings": 2,
+  "summary": "Tuna over seasoned rice with spicy mayo, soy and crispy onion straws.",
+  "freq": "Weekly",
+  "stars": {
+   "health": 4,
+   "flavor": 4
+  },
+  "ingredients": [
+   {
+    "name": "Canned tuna",
+    "amount": "2 cans (5 oz each), drained",
+    "itemId": "tuna",
+    "use": 2
+   },
+   {
+    "name": "Instant rice",
+    "amount": "2 cups, cooked per package",
+    "itemId": "instant-rice"
+   },
+   {
+    "name": "Onion straws",
+    "amount": "¼ cup",
+    "itemId": "fried-onions"
+   },
+   {
+    "name": "Rice vinegar",
+    "amount": "2 tbsp",
+    "itemId": "rice-vinegar"
+   },
+   {
+    "name": "Low-sodium soy sauce",
+    "amount": "2 tbsp",
+    "itemId": "soy-sauce"
+   },
+   {
+    "name": "Light mayo",
+    "amount": "3 tbsp",
+    "itemId": "mayo"
+   },
+   {
+    "name": "Sriracha",
+    "amount": "1–2 tbsp",
+    "itemId": "sriracha"
+   }
+  ],
+  "steps": [
+   "Cook the instant rice per the package. While it’s warm, stir in the rice vinegar. Let it cool slightly.",
+   "Mix the light mayo and sriracha into a spicy mayo; adjust the heat to taste.",
+   "Divide the rice between two bowls.",
+   "Top each with the drained tuna.",
+   "Drizzle with spicy mayo and soy sauce.",
+   "Garnish with onion straws.",
+   "Optional: add cucumber, avocado, edamame or seaweed squares."
+  ],
+  "src": "own",
+  "craft": true,
+  "savedAt": 1797579880000,
+  "cooked": 0
+ },
+ {
+  "id": "craft-protein-mac-cheese",
+  "title": "Protein Mac & Cheese",
+  "servings": 1,
+  "summary": "Creamy high-protein mac: a blended cottage cheese, yogurt and Laughing Cow sauce over starchy pasta.",
+  "freq": "Weekly",
+  "stars": {
+   "health": 3,
+   "flavor": 5
+  },
+  "perServing": {
+   "kcal": 600,
+   "protein": 50
+  },
+  "ingredients": [
+   {
+    "name": "Laughing Cow cream cheese",
+    "amount": "2 triangles (garlic herb recommended)",
+    "cat": "dairy"
+   },
+   {
+    "name": "Fat-free American cheese slices",
+    "amount": "2–3 slices",
+    "itemId": "cheese-slices"
+   },
+   {
+    "name": "Fat-free cottage cheese",
+    "amount": "¼ cup",
+    "itemId": "cottage-cheese"
+   },
+   {
+    "name": "Fat-free Greek yogurt",
+    "amount": "3–4 tbsp",
+    "itemId": "greek-yogurt"
+   },
+   {
+    "name": "Mustard",
+    "amount": "2 tbsp (or ½ tsp mustard powder)",
+    "itemId": "mustard"
+   },
+   {
+    "name": "Hot sauce",
+    "amount": "1–2 tbsp",
+    "itemId": "hot-sauce"
+   },
+   {
+    "name": "Mac & cheese powder",
+    "amount": "2–3 tbsp",
+    "cat": "baking"
+   },
+   {
+    "name": "Garlic powder",
+    "amount": "1 tbsp",
+    "itemId": "garlic-powder"
+   },
+   {
+    "name": "Smoked paprika",
+    "amount": "1 tbsp",
+    "itemId": "smoked-paprika"
+   },
+   {
+    "name": "Salt",
+    "amount": "1 tbsp, plus more for the pasta water",
+    "have": true,
+    "status": "have"
+   },
+   {
+    "name": "Black pepper",
+    "amount": "½ tbsp (2–3 cracks)",
+    "itemId": "peppercorns"
+   },
+   {
+    "name": "Imperial spread",
+    "amount": "1 tbsp",
+    "itemId": "imperial-spread"
+   },
+   {
+    "name": "Fat-free milk",
+    "amount": "as needed",
+    "itemId": "milk"
+   },
+   {
+    "name": "Dry pasta",
+    "amount": "2 oz per person",
+    "cat": "grains"
+   }
+  ],
+  "steps": [
+   "Prepare the cheese base: in a microwave-safe bowl, combine the Laughing Cow triangles and cheese slices with a dash of milk. Microwave about 30 seconds to soften.",
+   "Build the sauce: add the cottage cheese, Greek yogurt, mustard, hot sauce, mac and cheese powder, garlic powder, smoked paprika, salt, pepper and butter.",
+   "Blend until smooth with an immersion blender, at least 30 seconds. If it looks grainy, add milk 1 tablespoon at a time and keep blending. Taste and adjust. Set aside.",
+   "Cook the pasta in a deep pan with just enough well-salted water to cover (less water makes starchier pasta water). Add a little water if it boils off too fast. Aim to have about ¼ cup starchy water left.",
+   "Combine: lower to medium-low, pour the sauce over the pasta and its water, and stir gently for about 5 minutes. The starchy water thickens the sauce and keeps it from splitting.",
+   "Adjust with more pasta water if needed and serve right away."
+  ],
+  "tips": [
+   "Per portion: about 600 calories and 50 g protein (from the Craft note)."
+  ],
+  "src": "own",
+  "craft": true,
+  "savedAt": 1797579820000,
+  "cooked": 0
+ },
+ {
+  "id": "craft-spicy-mayo",
+  "title": "Spicy Mayo",
+  "servings": 4,
+  "summary": "Light mayo and sriracha. Keeps a week in the fridge.",
+  "freq": "Weekly",
+  "stars": {
+   "health": 3,
+   "flavor": 5
+  },
+  "ingredients": [
+   {
+    "name": "Light mayo",
+    "amount": "½ cup",
+    "itemId": "mayo"
+   },
+   {
+    "name": "Sriracha",
+    "amount": "2–3 tbsp, to taste",
+    "itemId": "sriracha"
+   }
+  ],
+  "steps": [
+   "Combine the light mayo and sriracha in a small bowl.",
+   "Whisk until smooth.",
+   "Taste and adjust the sriracha.",
+   "Store airtight in the fridge for up to 1 week.",
+   "Use on sushi bowls, wraps, sandwiches, or as a dip."
+  ],
+  "src": "own",
+  "craft": true,
+  "savedAt": 1797579760000,
+  "cooked": 0
+ },
+ {
+  "id": "craft-butter-chicken",
+  "title": "Butter Chicken",
+  "servings": 4,
+  "summary": "Lightened butter chicken: tomato sauce, garam masala and Greek yogurt instead of cream.",
+  "freq": "Biweekly",
+  "stars": {
+   "health": 4,
+   "flavor": 5
+  },
+  "ingredients": [
+   {
+    "name": "Chicken breast",
+    "amount": "1.5 lb, bite-sized pieces",
+    "itemId": "chicken-breast"
+   },
+   {
+    "name": "Tomato sauce",
+    "amount": "1 can (15 oz)",
+    "itemId": "tomato-sauce",
+    "use": 1
+   },
+   {
+    "name": "Garlic",
+    "amount": "4 cloves, minced",
+    "itemId": "garlic"
+   },
+   {
+    "name": "Onions",
+    "amount": "1 medium, diced",
+    "itemId": "onions"
+   },
+   {
+    "name": "Turmeric",
+    "amount": "1 tsp",
+    "itemId": "turmeric"
+   },
+   {
+    "name": "Garam masala",
+    "amount": "2 tbsp",
+    "itemId": "garam-masala"
+   },
+   {
+    "name": "Garlic salt",
+    "amount": "1 tsp",
+    "cat": "spice"
+   },
+   {
+    "name": "Kosher salt",
+    "amount": "to taste",
+    "have": true,
+    "status": "have"
+   },
+   {
+    "name": "Onion powder",
+    "amount": "1 tsp",
+    "itemId": "onion-powder"
+   },
+   {
+    "name": "Fat-free Greek yogurt",
+    "amount": "½ cup",
+    "itemId": "greek-yogurt"
+   },
+   {
+    "name": "Olive oil",
+    "amount": "2 tbsp",
+    "itemId": "graza-green"
+   },
+   {
+    "name": "All-purpose flour",
+    "amount": "2 tbsp",
+    "itemId": "ap-flour"
+   }
+  ],
+  "steps": [
+   "Season the chicken with salt, pepper and garlic salt. Dust lightly with flour.",
+   "Heat the olive oil in a large skillet over medium-high heat. Brown the chicken, 5–6 minutes. Remove and set aside.",
+   "In the same pan, cook the onions until soft, about 5 minutes. Add the garlic and cook 1 minute.",
+   "Add the turmeric, garam masala and onion powder. Toast 30 seconds.",
+   "Pour in the tomato sauce and simmer 10 minutes.",
+   "Lower the heat. Stir in the Greek yogurt a little at a time so it doesn’t curdle.",
+   "Return the chicken and simmer 5–7 minutes until cooked through.",
+   "Serve over rice or with naan."
+  ],
+  "src": "own",
+  "craft": true,
+  "savedAt": 1797579700000,
+  "cooked": 0
+ },
+ {
+  "id": "craft-paella",
+  "title": "Paella",
+  "servings": 4,
+  "summary": "Chicken thigh paella with saffron, snow peas and butter beans.",
+  "freq": "Biweekly",
+  "stars": {
+   "health": 3,
+   "flavor": 4
+  },
+  "ingredients": [
+   {
+    "name": "Chicken thighs",
+    "amount": "1 lb, cut into pieces",
+    "cat": "protein"
+   },
+   {
+    "name": "Arborio rice",
+    "amount": "1½ cups",
+    "cat": "grains"
+   },
+   {
+    "name": "Saffron",
+    "amount": "a pinch of threads",
+    "itemId": "saffron"
+   },
+   {
+    "name": "Garlic",
+    "amount": "4 cloves, minced",
+    "itemId": "garlic"
+   },
+   {
+    "name": "Olive oil",
+    "amount": "3 tbsp",
+    "itemId": "graza-green"
+   },
+   {
+    "name": "Canned diced tomatoes",
+    "amount": "1 can (14.5 oz)",
+    "use": 1,
+    "cat": "beans"
+   },
+   {
+    "name": "Snow peas",
+    "amount": "1 cup",
+    "cat": "produce",
+    "fd": 4
+   },
+   {
+    "name": "Butter beans",
+    "amount": "1 can (15 oz), drained",
+    "itemId": "butter-beans",
+    "use": 1
+   },
+   {
+    "name": "Better Than Bouillon, chicken",
+    "amount": "for 2 cups stock",
+    "itemId": "btb-chicken"
+   },
+   {
+    "name": "Salt and pepper",
+    "amount": "to taste",
+    "have": true,
+    "status": "have"
+   }
+  ],
+  "steps": [
+   "Steep the saffron threads in ¼ cup warm chicken stock. Set aside.",
+   "Season the chicken thighs with salt and pepper. Heat the olive oil in a large paella pan or wide skillet over medium-high heat.",
+   "Brown the chicken on all sides, about 8 minutes. Remove and set aside.",
+   "In the same pan, cook the garlic for 1 minute.",
+   "Add the arborio rice and stir to coat with oil. Toast 2 minutes.",
+   "Add the diced tomatoes, the saffron with its liquid, and the rest of the stock. Stir once.",
+   "Return the chicken to the pan. Bring to a boil, then reduce the heat to low.",
+   "Cover and simmer 15 minutes without stirring.",
+   "Add the snow peas and butter beans on top. Cover and cook 5 more minutes.",
+   "Take off the heat and rest 5 minutes before serving."
+  ],
+  "src": "own",
+  "craft": true,
+  "savedAt": 1797579640000,
+  "cooked": 0
+ },
+ {
+  "id": "craft-chicken-tuna-patties",
+  "title": "Chicken/Tuna Patties",
+  "servings": 3,
+  "summary": "Canned chicken and tuna patties bound with Greek yogurt, protein powder and panko. Makes 4–6.",
+  "freq": "Biweekly",
+  "stars": {
+   "health": 5,
+   "flavor": 4
+  },
+  "ingredients": [
+   {
+    "name": "Canned chicken",
+    "amount": "1 can (12.5 oz), drained",
+    "itemId": "chunk-chicken",
+    "use": 1
+   },
+   {
+    "name": "Canned tuna",
+    "amount": "1 can (5 oz), drained",
+    "itemId": "tuna",
+    "use": 1
+   },
+   {
+    "name": "Fat-free Greek yogurt",
+    "amount": "½ cup",
+    "itemId": "greek-yogurt"
+   },
+   {
+    "name": "Unflavored protein powder",
+    "amount": "¼ cup",
+    "cat": "drink"
+   },
+   {
+    "name": "Garlic salt",
+    "amount": "1 tsp",
+    "cat": "spice"
+   },
+   {
+    "name": "Kosher salt",
+    "amount": "to taste",
+    "have": true,
+    "status": "have"
+   },
+   {
+    "name": "Panko",
+    "amount": "½ cup",
+    "itemId": "breadcrumbs"
+   },
+   {
+    "name": "Cooking spray",
+    "amount": "",
+    "have": true,
+    "status": "have"
+   }
+  ],
+  "steps": [
+   "In a large bowl, mix the chicken, tuna, Greek yogurt, protein powder, garlic salt and kosher salt.",
+   "Add the panko and mix until the mixture holds together.",
+   "Form 4–6 patties about ½ inch thick.",
+   "Heat a non-stick skillet over medium heat and spray it.",
+   "Cook 4–5 minutes per side until golden and heated through."
+  ],
+  "src": "own",
+  "craft": true,
+  "savedAt": 1797579580000,
+  "cooked": 0
+ },
+ {
+  "id": "craft-turkey-bolognese",
+  "title": "Turkey Bolognese",
+  "servings": 4,
+  "summary": "Ground turkey simmered with hand-crushed tomatoes, soffritto and white wine.",
+  "freq": "Monthly",
+  "stars": {
+   "health": 5,
+   "flavor": 4
+  },
+  "ingredients": [
+   {
+    "name": "Ground turkey",
+    "amount": "1 lb",
+    "itemId": "ground-turkey"
+   },
+   {
+    "name": "Peeled tomatoes",
+    "amount": "1 can (28 oz), crushed by hand",
+    "itemId": "san-marzano",
+    "use": 1
+   },
+   {
+    "name": "Garlic",
+    "amount": "4 cloves, minced",
+    "itemId": "garlic"
+   },
+   {
+    "name": "Onions",
+    "amount": "1 medium, diced",
+    "itemId": "onions"
+   },
+   {
+    "name": "Carrots",
+    "amount": "2, finely diced",
+    "cat": "produce"
+   },
+   {
+    "name": "Celery",
+    "amount": "2 stalks, finely diced",
+    "cat": "produce",
+    "fd": 7
+   },
+   {
+    "name": "White wine",
+    "amount": "½ cup",
+    "itemId": "white-wine"
+   },
+   {
+    "name": "Olive oil",
+    "amount": "3 tbsp",
+    "itemId": "graza-green"
+   },
+   {
+    "name": "Salt and pepper",
+    "amount": "to taste",
+    "have": true,
+    "status": "have"
+   }
+  ],
+  "steps": [
+   "Heat the olive oil in a large pot over medium heat. Add the onions, carrots and celery and cook until soft, 8–10 minutes.",
+   "Add the garlic and cook 1 minute until fragrant.",
+   "Raise to medium-high. Add the ground turkey, breaking it up, and brown it, 7–8 minutes.",
+   "Pour in the white wine and reduce by half, about 3 minutes.",
+   "Add the crushed tomatoes with their juices. Season with salt and pepper.",
+   "Bring to a simmer, then lower the heat. Cook 30–45 minutes, stirring now and then.",
+   "Serve over pasta with grated Parmesan."
+  ],
+  "src": "own",
+  "craft": true,
+  "savedAt": 1797579520000,
+  "cooked": 0
+ },
+ {
+  "id": "craft-protein-pancakes",
+  "title": "Protein Pancakes",
+  "servings": 2,
+  "summary": "Protein waffle mix boosted with unflavored protein powder.",
+  "freq": "Monthly",
+  "stars": {
+   "health": 3,
+   "flavor": 3
+  },
+  "ingredients": [
+   {
+    "name": "Protein waffle mix",
+    "amount": "1 cup",
+    "itemId": "protein-pancake-mix"
+   },
+   {
+    "name": "Unflavored protein powder",
+    "amount": "¼ cup",
+    "cat": "drink"
+   },
+   {
+    "name": "Water or milk",
+    "amount": "as needed (per package)",
+    "have": true,
+    "status": "have"
+   },
+   {
+    "name": "Sugar-free syrup",
+    "amount": "for serving",
+    "cat": "sauce"
+   },
+   {
+    "name": "Cooking spray",
+    "amount": "",
+    "have": true,
+    "status": "have"
+   }
+  ],
+  "steps": [
+   "Combine the protein waffle mix and unflavored protein powder in a bowl.",
+   "Add water or milk per the package directions. Mix until just combined; some lumps are fine.",
+   "Heat a non-stick griddle or skillet over medium heat and spray it.",
+   "Pour ¼ cup batter per pancake.",
+   "Cook until bubbles form and the edges look set, 2–3 minutes.",
+   "Flip and cook 2 minutes more until golden.",
+   "Serve warm with sugar-free syrup."
+  ],
+  "src": "own",
+  "craft": true,
+  "savedAt": 1797579460000,
+  "cooked": 0
+ },
+ {
+  "id": "craft-ronto-wrap",
+  "title": "Ronto Wrap",
+  "servings": 2,
+  "summary": "Sausage and sliced pork loin in a pita with a tangy yogurt slaw.",
+  "freq": "Monthly",
+  "stars": {
+   "health": 3,
+   "flavor": 4
+  },
+  "ingredients": [
+   {
+    "name": "Sausage links",
+    "amount": "2, cooked and sliced",
+    "itemId": "turkey-sausage"
+   },
+   {
+    "name": "Pork loin",
+    "amount": "8 oz, cooked and sliced",
+    "cat": "protein"
+   },
+   {
+    "name": "Joseph’s pitas",
+    "amount": "2",
+    "cat": "grains"
+   },
+   {
+    "name": "Coleslaw mix",
+    "amount": "2 cups",
+    "cat": "produce",
+    "fd": 4
+   },
+   {
+    "name": "Fat-free Greek yogurt",
+    "amount": "¼ cup",
+    "itemId": "greek-yogurt"
+   },
+   {
+    "name": "Rice vinegar",
+    "amount": "1 tbsp",
+    "itemId": "rice-vinegar"
+   },
+   {
+    "name": "Red wine vinegar",
+    "amount": "1 tbsp",
+    "itemId": "red-wine-vinegar"
+   },
+   {
+    "name": "Black pepper",
+    "amount": "to taste",
+    "itemId": "peppercorns"
+   }
+  ],
+  "steps": [
+   "Mix the coleslaw mix, Greek yogurt, rice vinegar, red wine vinegar and black pepper. Let it sit 10 minutes.",
+   "Cook the sausage links per the package. Slice on a diagonal.",
+   "Season and cook the pork loin to 145°F inside. Rest, then slice thin.",
+   "Warm the pitas in a dry skillet or the microwave.",
+   "Layer the slaw down the center of each pita.",
+   "Top with the sausage and pork.",
+   "Fold and wrap tightly. Serve right away."
+  ],
+  "src": "own",
+  "craft": true,
+  "savedAt": 1797579400000,
+  "cooked": 0
+ },
+ {
+  "id": "craft-fish-wraps",
+  "title": "Fish Wraps",
+  "servings": 4,
+  "summary": "Tilapia wraps with sweet chili sauce, feta and mozzarella.",
+  "freq": "Infrequently",
+  "stars": {
+   "health": 4,
+   "flavor": 3
+  },
+  "ingredients": [
+   {
+    "name": "Tilapia",
+    "amount": "4 fillets",
+    "cat": "protein"
+   },
+   {
+    "name": "Carb-control tortillas",
+    "amount": "4 (Don Pancho)",
+    "itemId": "tortillas"
+   },
+   {
+    "name": "Sweet chili sauce",
+    "amount": "4 tbsp",
+    "itemId": "mae-ploy"
+   },
+   {
+    "name": "Feta",
+    "amount": "¼ cup, crumbled",
+    "itemId": "feta"
+   },
+   {
+    "name": "Low-moisture mozzarella",
+    "amount": "½ cup, shredded",
+    "itemId": "mozzarella"
+   },
+   {
+    "name": "Salt and pepper",
+    "amount": "to taste",
+    "have": true,
+    "status": "have"
+   },
+   {
+    "name": "Cooking spray",
+    "amount": "",
+    "have": true,
+    "status": "have"
+   }
+  ],
+  "steps": [
+   "Season the tilapia with salt and pepper.",
+   "Heat a non-stick skillet over medium-high heat with cooking spray. Cook the tilapia 3–4 minutes per side until cooked through and flaky. Break into chunks.",
+   "Warm the tortillas in a dry skillet or the microwave.",
+   "Divide the fish among the tortillas.",
+   "Drizzle with sweet chili sauce.",
+   "Top with feta and mozzarella.",
+   "Optional: add shredded cabbage, lettuce or pico de gallo.",
+   "Fold and serve right away."
+  ],
+  "src": "own",
+  "craft": true,
+  "savedAt": 1797579340000,
+  "cooked": 0
+ },
+ {
+  "id": "craft-protein-oatmeal",
+  "title": "A Better Protein Oatmeal",
+  "servings": 1,
+  "summary": "Protein oatmeal with diced apple, monkfruit, molasses and cinnamon.",
+  "freq": "Infrequently",
+  "stars": {
+   "health": 3,
+   "flavor": 3
+  },
+  "ingredients": [
+   {
+    "name": "Protein oatmeal",
+    "amount": "1 packet",
+    "cat": "grains"
+   },
+   {
+    "name": "Apples",
+    "amount": "1, diced",
+    "itemId": "apples"
+   },
+   {
+    "name": "Monkfruit sweetener",
+    "amount": "1 tsp",
+    "itemId": "monkfruit"
+   },
+   {
+    "name": "Molasses",
+    "amount": "1 tsp",
+    "cat": "baking"
+   },
+   {
+    "name": "Cinnamon",
+    "amount": "½ tsp",
+    "itemId": "cinnamon"
+   }
+  ],
+  "steps": [
+   "Make the protein oatmeal per the package.",
+   "While it cooks, dice the apple small.",
+   "Stir in the apple, monkfruit, molasses and cinnamon.",
+   "Let it sit 1–2 minutes for the flavors to meld.",
+   "Serve warm. Optional: more cinnamon or a dollop of Greek yogurt on top."
+  ],
+  "src": "own",
+  "craft": true,
+  "savedAt": 1797579280000,
+  "cooked": 0
+ },
+ {
+  "id": "craft-tortilla-pizza",
+  "title": "Tortilla Pizza",
+  "servings": 2,
+  "summary": "Crispy tortilla pizzas with mozzarella, feta and turkey pepperoni.",
+  "freq": "Infrequently",
+  "stars": {
+   "health": 3,
+   "flavor": 3
+  },
+  "ingredients": [
+   {
+    "name": "Carb-control tortillas",
+    "amount": "2 (Don Pancho)",
+    "itemId": "tortillas"
+   },
+   {
+    "name": "Tomato sauce",
+    "amount": "½ cup",
+    "itemId": "tomato-sauce"
+   },
+   {
+    "name": "Oregano",
+    "amount": "1 tsp",
+    "itemId": "oregano"
+   },
+   {
+    "name": "Garlic salt",
+    "amount": "1 tsp",
+    "cat": "spice"
+   },
+   {
+    "name": "Low-moisture mozzarella",
+    "amount": "½ cup, shredded",
+    "itemId": "mozzarella"
+   },
+   {
+    "name": "Feta",
+    "amount": "¼ cup, crumbled",
+    "itemId": "feta"
+   },
+   {
+    "name": "Turkey pepperoni",
+    "amount": "slices",
+    "cat": "protein"
+   }
+  ],
+  "steps": [
+   "Heat the oven to 400°F.",
+   "Put the tortillas on a baking sheet.",
+   "Mix the tomato sauce with the oregano and garlic salt, and spread it over the tortillas.",
+   "Sprinkle with mozzarella and feta.",
+   "Top with turkey pepperoni.",
+   "Bake 8–10 minutes until the cheese melts and the edges crisp."
+  ],
+  "src": "own",
+  "craft": true,
+  "savedAt": 1797579220000,
+  "cooked": 0
+ }
 ];

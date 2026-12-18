@@ -286,6 +286,11 @@ body:not([data-tab=kitchen]) .band h1{font-size:clamp(26px,4vw,34px)}
 .sr{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;border-top:1px solid var(--line);padding:0 4px 0 14px}
 .sr:first-child{border-top:0}
 .tag{font-size:13px;font-weight:800;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-inline-start:6px}
+.vr{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.rq{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute);margin:6px 0 0}
+.rq .rst{color:var(--tomato);letter-spacing:1px}
+.vdel{margin-top:10px}
+.swc{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
 </style>
 <section id="v-recipes" class="wrap view" hidden>
   <div class="hero2">
@@ -1710,23 +1715,36 @@ function normRecipe(r){
     let id=x&&x.itemId&&items.has(String(x.itemId))?String(x.itemId):null;if(!id&&x?.itemId===undefined){const f=findItem(x?.name);if(f)id=f.id}
     const st=["have","low","need"].includes(x?.status)?x.status:"need";
     return clean({name:String(x?.name||""),amount:String(x?.amount||""),itemId:id,status:st,have:!!x?.have||(!id&&st==="have"),use:x?.use==null||x.use===""?null:(+x.use||null),estPrice:+x?.estPrice||0,store:x?.store==="Costco"?"Costco":"WinCo",cat:CM[x?.cat]?x.cat:undefined,fd:x?.freshDays!=null?(+x.freshDays||null):x?.fd!=null?(+x.fd||null):undefined})}).filter(x=>x.name);
-  return{title:String(r.title||"Recipe"),servings:+r.servings||ui.serv,timeMin:+r.timeMin||null,summary:String(r.summary||""),perServing:{kcal:Math.round(+ps.kcal||0),protein:Math.round(+ps.protein||0),carbs:Math.round(+ps.carbs||0),fat:Math.round(+ps.fat||0)},costPerServing:+r.costPerServing||0,ingredients:ing,steps:(Array.isArray(r.steps)?r.steps:[]).map(String).filter(Boolean),tips:(Array.isArray(r.tips)?r.tips:[]).map(String).filter(Boolean),src:r.src==="own"?"own":"claude"};
+  return{title:String(r.title||"Recipe"),servings:+r.servings||ui.serv,timeMin:+r.timeMin||null,summary:String(r.summary||""),perServing:{kcal:Math.round(+ps.kcal||0),protein:Math.round(+ps.protein||0),carbs:Math.round(+ps.carbs||0),fat:Math.round(+ps.fat||0)},costPerServing:+r.costPerServing||0,ingredients:ing,steps:(Array.isArray(r.steps)?r.steps:[]).map(String).filter(Boolean),tips:(Array.isArray(r.tips)?r.tips:[]).map(String).filter(Boolean),src:r.src==="own"?"own":"claude",vkey:r.vkey||undefined,vlist:Array.isArray(r.vlist)&&r.vlist.length?r.vlist:undefined,freq:FREQ_R[r.freq]?r.freq:undefined,stars:r.stars&&typeof r.stars==="object"?{health:Math.min(5,+r.stars.health||0),flavor:Math.min(5,+r.stars.flavor||0)}:undefined};
 }
-const recipeDoc=r=>clean({...r,ingredients:r.ingredients.map(i=>clean({...i,status:i.status}))});
+const cleanIngs=a=>Array.isArray(a)?a.map(i=>clean({...i,status:i.status})):undefined;
+const recipeDoc=r=>{const d=clean({...r,ingredients:cleanIngs(r.ingredients),variants:Array.isArray(r.variants)?r.variants.map(v=>clean({...v,ingredients:cleanIngs(v.ingredients)})):undefined});delete d.vlist;delete d.vkey;delete d.id;return d};
+/* Versions: one recipe can hold several versions (breakfast, beef, chicken…). Each version has its own ingredients, steps and macros. */
+const FREQ_R={Weekly:"We make it weekly",Biweekly:"Every other week",Monthly:"About monthly",Infrequently:"Now and then"};
+const FREQ_S={Weekly:"weekly",Biweekly:"every 2 weeks",Monthly:"monthly",Infrequently:"now and then"};
+const VF=["ingredients","steps","tips","perServing","servings","timeMin","costPerServing"];
+const recV=r=>Array.isArray(r?.variants)&&r.variants.length?r.variants:null;
+function pickV(r,k){const vs=recV(r);if(!vs)return r;const v=vs.find(x=>x.k===k)||vs.find(x=>x.k===r.vk)||vs[0];const o={...r,vkey:v.k,vlist:vs.map(x=>({k:x.k,label:x.label}))};for(const f of VF)if(v[f]!=null)o[f]=v[f];delete o.variants;return o}
+const recIngs=r=>recV(r)?r.variants.flatMap(v=>v.ingredients||[]):(r?.ingredients||[]);
+const vLabel=(r,k)=>recV(r)?.find(v=>v.k===k)?.label||"";
+const vTitle=(r,k)=>{const l=recV(r)&&r.variants.length>1?vLabel(r,k||r.vk||r.variants[0].k):"";return l?`${r.title} (${l})`:r.title};
+function foldV(prev,r){const k=r.vkey,o={...prev,title:r.title,summary:r.summary,variants:recV(prev).map(v=>v.k!==k?v:clean({...v,ingredients:r.ingredients,steps:r.steps,tips:r.tips,perServing:r.perServing,servings:r.servings,timeMin:r.timeMin}))};for(const f of ["ingredients","steps","tips","perServing","costPerServing"])delete o[f];delete o.id;return o}
+const starTxt=(l,n)=>n?`<span>${l} <span class="rst" aria-label="${n} of 5">${"★".repeat(n)}${"☆".repeat(5-n)}</span></span>`:"";
 function renderRecipe(){
   const r=ui.recipe,el=$("r-out");if(!r){el.innerHTML="";return}
   const ps=r.perServing,cal=ps.protein*4+ps.carbs*4+ps.fat*9||1;
   const sts=r.ingredients.map(i=>ingStatus(i)),need=r.ingredients.filter((i,k)=>sts[k]!=="have"),cost=need.reduce((s,i)=>s+(i.estPrice||items.get(i.itemId)?.p||0),0);
   const saved=ui.recipeId&&recipes.has(ui.recipeId);
   el.innerHTML=`<article class="rc">
-<h2>${esc(r.title)}${r.src==="own"?'<span class="tag">ours</span>':""}</h2><p class="rs">${esc(r.summary)}</p>
+<h2>${esc(r.title)}${r.src==="own"?'<span class="tag">ours</span>':""}</h2><p class="rs">${esc(r.summary)}</p>${r.freq||r.stars?`<p class="rq">${r.freq?`<span>${esc(FREQ_R[r.freq])}</span>`:""}${starTxt("Health",r.stars?.health)}${starTxt("Flavor",r.stars?.flavor)}</p>`:""}
+${r.vlist&&r.vlist.length>1?`<div class="vr" role="group" aria-label="Versions">${r.vlist.map(v=>`<button type="button" class="fc" data-act="r-var" data-k="${esc(v.k)}" aria-pressed="${v.k===r.vkey}">${esc(v.label)}</button>`).join("")}</div>`:""}
 <div class="rm"><span><b>${ps.kcal||"–"}</b>calories / serving</span><span><b>${ps.protein?ps.protein+" g":"–"}</b>protein</span><span><b>${r.timeMin||"–"}</b>minutes</span><span><b>${r.servings}</b>servings</span><span><b>${r.costPerServing?usd(r.costPerServing):"–"}</b>per serving</span></div>
 ${ps.kcal?`<div class="mac" role="img" aria-label="Calories from protein, carbs and fat"><span class="mp" style="width:${ps.protein*4/cal*100}%"></span><span class="mc" style="width:${ps.carbs*4/cal*100}%"></span><span class="mf" style="width:${ps.fat*9/cal*100}%"></span></div><p class="ml"><i class="mp"></i>Protein ${ps.protein} g<i class="mc"></i>Carbs ${ps.carbs} g<i class="mf"></i>Fat ${ps.fat} g</p>`:""}
-<div class="ra">${need.length?`<button class="btn pri" type="button" data-act="r-add">Add ${need.length} to the list${cost?", about "+usd(cost):""}</button>`:'<span class="okb">You have everything for this.</span>'}<button class="btn dk" type="button" data-act="r-plan">Add to plan</button><button class="btn" type="button" data-act="r-save"${saved?" disabled":""}>${saved?"Saved":"Save recipe"}</button><button class="btn" type="button" data-act="r-edit">Edit</button><button class="btn" type="button" data-act="r-cooked">We cooked it</button></div>
+<div class="ra">${need.length?`<button class="btn pri" type="button" data-act="r-add">Add ${need.length} to the list${cost?", about "+usd(cost):""}</button>`:'<span class="okb">You have everything for this.</span>'}<button class="btn dk" type="button" data-act="r-plan">Add to plan</button><button class="btn" type="button" data-act="r-save"${saved?" disabled":""}>${saved?"Saved":"Save recipe"}</button><button class="btn" type="button" data-act="r-edit">Edit</button>${r.ingredients.some(isProt)?'<button class="btn" type="button" data-act="r-swap">Swap protein</button>':""}<button class="btn" type="button" data-act="r-cooked">We cooked it</button></div>
 <h3>Ingredients</h3><ul class="ing">${r.ingredients.map((i,k)=>{const it=i.itemId&&items.get(i.itemId),s=sts[k];return `<li class="${s}"><span class="sb">${s==="have"?"Have":s==="low"?"Low":"Need"}</span><span class="in"><b>${esc(i.name)}</b><small>${esc([i.amount,it?amount(it).toLowerCase()+" on hand":"",it?.br].filter(Boolean).join(" · "))}</small></span><span class="ip">${s!=="have"&&i.estPrice?usd(i.estPrice):""}</span></li>`}).join("")}</ul>
 ${r.steps.length?`<h3>Steps</h3><ol class="steps">${r.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>`:""}
 ${r.tips.length?`<h3>Swaps and tips</h3><ul class="tips">${r.tips.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
-<p class="fine">${r.src==="own"?"Macros and prices are estimates.":"Macros, prices and matches are Claude’s estimates."}</p></article>`;
+<p class="fine">${r.src==="own"?"Macros and prices are estimates.":"Macros, prices and matches are Claude’s estimates."}</p>${saved&&r.vlist&&r.vlist.length>1?`<button class="btn sm vdel" type="button" data-act="r-vdel">Remove the ${esc(r.vlist.find(v=>v.k===r.vkey)?.label||"")} version</button>`:""}</article>`;
 }
 function renderIdeas(){
   const el=$("r-ideas-out");if(!ui.ideas){el.innerHTML="";return}
@@ -1734,15 +1752,16 @@ function renderIdeas(){
 }
 function renderOpts(){$("ropts").innerHTML=OPTS.map(([k,l])=>`<button type="button" class="fc" data-act="opt" data-k="${k}" aria-pressed="${!!ui.opts[k]}">${l}</button>`).join("");$("r-sv").textContent=ui.serv}
 function renderSaved(){
-  const q=ui.rfind.trim(),rf=r=>fuzzy(q,[[r.title,1],[(r.ingredients||[]).map(i=>i.name).join(" "),.5],[r.summary,.4]]);
+  const q=ui.rfind.trim(),rf=r=>fuzzy(q,[[r.title,1],[recIngs(r).map(i=>i.name).join(" "),.5],[r.summary,.4],[(recV(r)||[]).map(v=>v.label).join(" "),.7]]);
   const a=[...recipes.values()].filter(r=>!q||rf(r)>0).sort((x,y)=>q?rf(y)-rf(x):(y.savedAt||0)-(x.savedAt||0));
-  $("r-saved").innerHTML=a.length?a.map(r=>`<div class="sr" data-rid="${esc(r.id)}"><button class="nm" type="button" data-act="r-open"><b>${esc(r.title)}</b>${r.src==="own"?'<span class="tag">ours</span>':""}<small>${esc([r.perServing?.kcal?r.perServing.kcal+" kcal":"",r.perServing?.protein?r.perServing.protein+" g protein":"",r.timeMin?r.timeMin+" min":"",r.cooked?"cooked "+r.cooked+"×":""].filter(Boolean).join(" · "))}</small></button><button class="x" type="button" data-act="r-del" aria-label="Delete ${esc(r.title)}">×</button></div>`).join(""):`<p class="mt">${recipes.size?"No recipe matches that.":"Recipes you save or write show up here."}</p>`;
+  $("r-saved").innerHTML=a.length?a.map(r=>`<div class="sr" data-rid="${esc(r.id)}"><button class="nm" type="button" data-act="r-open"><b>${esc(r.title)}</b>${r.src==="own"?'<span class="tag">ours</span>':""}<small>${esc((e=>[recV(r)&&r.variants.length>1?r.variants.length+" versions":"",FREQ_S[r.freq]||"",e.perServing?.kcal?e.perServing.kcal+" kcal":"",e.perServing?.protein?e.perServing.protein+" g protein":"",e.timeMin?e.timeMin+" min":"",r.cooked?"cooked "+r.cooked+"×":""].filter(Boolean).join(" · "))(pickV(r)))}</small></button><button class="x" type="button" data-act="r-del" aria-label="Delete ${esc(r.title)}">×</button></div>`).join(""):`<p class="mt">${recipes.size?"No recipe matches that.":"Recipes you save or write show up here."}</p>`;
 }
-function showRecipe(id){const r=recipes.get(id);if(!r)return;try{ui.recipe=normRecipe(r);ui.recipeId=id;ui.ideas=null;renderIdeas();renderRecipe();if(location.hash!=="#recipes")location.hash="#recipes";setTimeout(()=>$("r-out").scrollIntoView({behavior:"smooth"}),50);snap()}catch{}}
+function showRecipe(id,k,stay){const r=recipes.get(id);if(!r)return;try{ui.vsel=ui.vsel||{};k=k??ui.vsel[id];ui.recipe=normRecipe(pickV(r,k));if(ui.recipe.vkey)ui.vsel[id]=ui.recipe.vkey;ui.recipeId=id;ui.ideas=null;renderIdeas();renderRecipe();if(location.hash!=="#recipes")location.hash="#recipes";if(!stay)setTimeout(()=>$("r-out").scrollIntoView({behavior:"smooth"}),50);snap()}catch{}}
 async function saveRecipe(r,id){
   if(!canWrite())return null;
   const nid=id||slug(r.title).slice(0,40)+"-"+rid().slice(-5);
   const prev=id&&recipes.get(id);
+  if(prev&&recV(prev)&&r.vkey)r=foldV(prev,r);
   const doc=recipeDoc({...r,savedAt:prev?.savedAt||Date.now(),cooked:prev?.cooked||0,lastCooked:prev?.lastCooked,updatedAt:Date.now()});
   recipes.set(nid,{...doc,id:nid});renderSaved();await put("recipes/"+nid,doc);schedulePlan();return nid;
 }
@@ -1751,7 +1770,7 @@ function openRecipeEditor(r,id){
   r=r||{title:"",servings:ui.serv,timeMin:null,summary:"",perServing:{kcal:0,protein:0,carbs:0,fat:0},ingredients:[],steps:[],tips:[],src:"own"};
   const ps=r.perServing||{};
   sheet(`<form id="re" data-id="${esc(id||"")}">
-<h2>${id?"Edit recipe":r.title?"Edit before saving":"Write a recipe"}</h2>
+<h2>${id?"Edit recipe":r.title?"Edit before saving":"Write a recipe"}</h2>${id&&r.vkey&&r.vlist?.length>1?`<p class="mt">You’re editing the ${esc(r.vlist.find(v=>v.k===r.vkey)?.label||"")} version. The name and description are shared by every version.</p>`:""}
 <label class="full">Name<input id="re-t" required maxlength="90" value="${esc(r.title)}"></label>
 <div class="fg"><label>Servings<input id="re-s" type="number" inputmode="numeric" min="1" value="${r.servings||4}"></label><label>Minutes<input id="re-m" type="number" inputmode="numeric" min="0" value="${r.timeMin||""}"></label></div>
 <label class="full" style="margin-top:12px">Short description<input id="re-d" maxlength="160" value="${esc(r.summary||"")}"></label>
@@ -1762,13 +1781,13 @@ function openRecipeEditor(r,id){
 <div class="sa"><button class="btn pri" type="submit">Save recipe</button><button class="btn" type="button" data-act="close">Cancel</button></div>
 </form>`);
   const f=$("re");f._orig=r;
-  f.onsubmit=async e=>{e.preventDefault();const nr=readRecipeForm();if(!nr.title){$("re-t").focus();return}const nid=await saveRecipe(nr,id||null);if(!nid)return;closeSheet();ui.recipe=normRecipe(recipes.get(nid));ui.recipeId=nid;if(location.hash!=="#recipes")location.hash="#recipes";renderRecipe();toast("Recipe saved");snap()};
+  f.onsubmit=async e=>{e.preventDefault();const nr=readRecipeForm();if(!nr.title){$("re-t").focus();return}const nid=await saveRecipe(nr,id||null);if(!nid)return;closeSheet();ui.recipe=normRecipe(pickV(recipes.get(nid),nr.vkey));ui.recipeId=nid;if(location.hash!=="#recipes")location.hash="#recipes";renderRecipe();toast("Recipe saved");snap()};
 }
 function readRecipeForm(){
   const f=$("re"),o=f._orig||{},old=new Map((o.ingredients||[]).map(i=>[String(i.name).toLowerCase(),i]));
   const ings=[...f.querySelectorAll(".ir")].map(row=>{
     const name=row.querySelector(".ir-n").value.trim();if(!name)return null;
-    const it=findItem(name),prev=old.get(name.toLowerCase())||{},u=row.querySelector(".ir-u").value;
+    const prev=old.get(name.toLowerCase())||{},it=(prev.itemId&&items.get(prev.itemId))||findItem(name),u=row.querySelector(".ir-u").value;
     return clean({...prev,name,cat:prev.cat||(it?undefined:guessCat(name)),amount:row.querySelector(".ir-a").value.trim(),itemId:it?it.id:null,use:u===""?null:+u,have:!it&&row.querySelector(".ir-h").checked,status:it?undefined:(row.querySelector(".ir-h").checked?"have":prev.status||"need")});
   }).filter(Boolean);
   const lines=id=>$(id).value.split("\n").map(s=>s.replace(/^\s*(\d+[.)]|[-*•])\s*/,"").trim()).filter(Boolean);
@@ -1792,8 +1811,79 @@ function openCooked(r,mult,mealId){
 }
 function markCooked(recipeId){const r=recipeId&&recipes.get(recipeId);if(r&&db){r.cooked=(r.cooked||0)+1;chain("recipes/"+recipeId,()=>db.doc("recipes/"+recipeId).update({cooked:r.cooked,lastCooked:today()})).catch(writeErr)}}
 
+/* ---------- swap the protein: makes a new version of the recipe ---------- */
+const PROT_RE=/\b(chicken|turkey|beef|steak|pork|tuna|tilapia|salmon|cod|fish|shrimp|prawns?|sausages?|tofu|tempeh|ham|bacon|lamb|bison|pepperoni|carnitas|brisket)\b/i;
+function isProt(i){const it=i?.itemId&&items.get(i.itemId);if(it)return it.c==="protein"||it.c==="prepped";return i?.cat==="protein"||i?.cat==="prepped"||PROT_RE.test(i?.name||"")}
+const SWAP_COMMON=["Chicken breast","Chicken thighs","Ground turkey","Ground beef","Steak","Pork shoulder","Shrimp","Salmon","Tofu","Black beans"];
+const capF=s=>s?s[0].toUpperCase()+s.slice(1):s;
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+const SWAP_GEN=new Set("ground breast breasts thigh thighs fillet fillets canned fresh frozen boneless skinless lean links shredded diced sliced cooked chunk light raw whole small large".split(" "));
+function swapTerms(name){const n=String(name).toLowerCase().replace(/\(.*?\)/g," ").replace(/[^a-z0-9&' -]/g," ").replace(/\s+/g," ").trim();return[...new Set([n,...n.split(" ").filter(w=>w.length>=4&&!SWAP_GEN.has(w))])].filter(Boolean).sort((a,b)=>b.length-a.length)}
+function quickSwap(r,idx,to){
+  const old=r.ingredients[idx],it=matchItem(to),rep=to.toLowerCase();
+  const re=new RegExp("\\b("+swapTerms(old.name).map(reEsc).join("|")+")\\b","gi");
+  const fix=t=>t.replace(re,m=>/[A-Z]/.test(m[0])?capF(rep):rep);
+  const ings=r.ingredients.map((x,i)=>i!==idx?x:clean({name:capF(to),amount:old.amount,itemId:it?it.id:null,status:"need",use:old.use!=null&&it?.t==="count"?old.use:null,cat:it?undefined:"protein"}));
+  return{...r,ingredients:ings,steps:r.steps.map(fix),tips:[`Swapped in ${rep} for ${old.name.toLowerCase()}. Cook times and doneness temperatures are still the originals, so check them. Macros weren’t recalculated.`,...r.tips.filter(t=>!/\bcalories?\b|\bkcal\b/i.test(t)).map(fix)],perServing:{kcal:0,protein:0,carbs:0,fat:0},costPerServing:0};
+}
+async function aiSwap(r,idx,to,signal){
+  const old=r.ingredients[idx];
+  const src={title:r.title,servings:r.servings,timeMin:r.timeMin,perServing:r.perServing,ingredients:r.ingredients.map(i=>({name:i.name,amount:i.amount,use:i.use})),steps:r.steps,tips:r.tips};
+  const prompt=`You are the cooking assistant in our shared home kitchen-inventory app. Here is one of our own recipes:\n${JSON.stringify(src)}\n\nMake a version that uses ${to} instead of ${old.name}. Keep everything else as close to ours as you can: the same servings, the same other ingredients and amounts, and the same steps where they still work. Change only what the swap needs: the new protein's amount and prep, the cooking method and times, the safe internal temperature, and any step or tip that no longer fits. Give exact amounts. Re-estimate perServing for the new version, and leave old calorie notes out of the tips. Name the new protein simply, like "flank steak" or "shrimp".\n\nReply with only JSON in this shape:\n{"timeMin":30,"perServing":{"kcal":0,"protein":0,"carbs":0,"fat":0},"ingredients":[{"name":"","amount":"","use":null}],"steps":["..."],"tips":["..."]}`;
+  const v=await runAI(prompt,{signal,what:"this swap"});
+  if(!v||!Array.isArray(v.ingredients)||!v.ingredients.length)throw{code:"invalid_json"};
+  const byName=new Map(r.ingredients.map(i=>[nkey(i.name),i]));
+  const ings=v.ingredients.map(x=>{const o=byName.get(nkey(x?.name));if(o&&o!==old)return{...o,amount:String(x.amount||o.amount||""),use:x.use==null||x.use===""?o.use:(+x.use||null)};const it=matchItem(String(x?.name||""));return{name:capF(String(x?.name||"")),amount:String(x?.amount||""),itemId:it?it.id:null,use:x?.use==null||x.use===""?null:(+x.use||null),status:"need",cat:it?undefined:(isProt(x)?"protein":guessCat(String(x?.name||"")))}});
+  return normRecipe({...r,timeMin:+v.timeMin||r.timeMin,perServing:v.perServing||{},ingredients:ings,steps:Array.isArray(v.steps)&&v.steps.length?v.steps:r.steps,tips:Array.isArray(v.tips)?v.tips:[],src:"own"});
+}
+async function applySwap(nr,label,fromName){
+  const id=ui.recipeId&&recipes.has(ui.recipeId)?ui.recipeId:null;
+  if(!id){ui.recipe={...nr,vkey:undefined,vlist:undefined};renderRecipe();toast(`Swapped in ${label.toLowerCase()}. Save the recipe to keep it.`);snap();return}
+  if(!canWrite())return;
+  const prev=recipes.get(id),base=pickV(prev);
+  const vs=recV(prev)?prev.variants.map(v=>({...v})):[clean({k:slug(fromName).slice(0,30)||"original",label:capF(fromName),ingredients:base.ingredients,steps:base.steps,tips:base.tips,perServing:base.perServing,servings:base.servings,timeMin:base.timeMin})];
+  let k=slug(label).slice(0,30)||"version",n=2;while(vs.some(v=>v.k===k))k=slug(label).slice(0,27)+"-"+n++;
+  vs.push(clean({k,label:capF(label),ingredients:nr.ingredients,steps:nr.steps,tips:nr.tips,perServing:nr.perServing,servings:nr.servings,timeMin:nr.timeMin}));
+  const doc={...prev,variants:vs,vk:recV(prev)?prev.vk||vs[0].k:vs[0].k,updatedAt:Date.now()};for(const f of ["ingredients","steps","tips","perServing","costPerServing"])delete doc[f];
+  const d=recipeDoc(doc);recipes.set(id,{...d,id});renderSaved();showRecipe(id,k,true);toast(`Saved the ${capF(label)} version of ${prev.title}`);await put("recipes/"+id,d);schedulePlan();
+}
+function openSwap(){
+  const r=ui.recipe;if(!r)return;
+  const idxs=r.ingredients.map((x,i)=>isProt(x)?i:-1).filter(i=>i>=0);if(!idxs.length)return;
+  const mine=[...items.values()].filter(i=>(i.c==="protein"||i.c==="prepped")&&!isOut(i)&&!/scraps?|bones?|\bstock\b/i.test(i.n)&&!r.ingredients.some(x=>x.itemId===i.id)).sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)||(b.used||0)-(a.used||0));
+  const opts=[...new Set([...mine.map(i=>i.n),...SWAP_COMMON])];
+  const stored=ui.recipeId&&recipes.get(ui.recipeId);
+  sheet(`<form id="sw"><h2>Swap the protein</h2>
+<p class="mt">${stored?"The swap is saved as a new version of this recipe, so the original stays as it is.":"The swap changes this recipe. Save it afterward to keep it."}</p>
+<label class="full">Swap out<select id="sw-from">${idxs.map(i=>`<option value="${i}">${esc(r.ingredients[i].name)}${r.ingredients[i].amount?" · "+esc(r.ingredients[i].amount):""}</option>`).join("")}</select></label>
+<label class="full" style="margin-top:12px">For<input id="sw-to" list="sw-list" required maxlength="60" placeholder="Steak, shrimp, ground beef…" autocomplete="off"></label>
+<datalist id="sw-list">${opts.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+${mine.length?`<div class="swc" role="group" aria-label="Proteins we have">${mine.slice(0,8).map(i=>`<button type="button" class="fc" data-sw="${esc(i.n)}">${esc(i.n)}</button>`).join("")}</div>`:""}
+<p class="hint">Claude adjusts the amount, cook time, doneness temperature and macros. A quick swap just changes the ingredient and the wording in the steps.</p>
+<div class="sa"><button class="btn pri" type="submit">Swap with Claude</button><button class="btn" type="button" id="sw-quick">Quick swap</button><button class="btn" type="button" data-act="close">Cancel</button></div><div id="sw-out"></div></form>`);
+  const f=$("sw");let ctl=null;
+  f.querySelector(".swc")?.addEventListener("click",e=>{const b=e.target.closest("[data-sw]");if(b){$("sw-to").value=b.dataset.sw;$("sw-to").focus()}});
+  const read=()=>{const to=$("sw-to").value.trim().replace(/\s+/g," "),idx=+$("sw-from").value;if(!to){$("sw-to").focus();return null}
+    if(fold(to)===fold(r.ingredients[idx].name)){$("sw-out").innerHTML='<p class="err">That’s already the protein in this one.</p>';return null}
+    const have=stored&&recV(stored)?.find(v=>fold(v.label)===fold(to));if(have){closeSheet();showRecipe(ui.recipeId,have.k,true);toast(`Switched to the ${have.label} version`);return null}
+    return{to,idx}};
+  $("sw-quick").onclick=()=>{const x=read();if(!x)return;const from=r.ingredients[x.idx].name;closeSheet();applySwap(quickSwap(r,x.idx,x.to),x.to,from)};
+  f.onsubmit=async e=>{e.preventDefault();const x=read();if(!x)return;const from=r.ingredients[x.idx].name;
+    ctl?.abort();ctl=new AbortController();const out=$("sw-out");busy(out,`Working out ${x.to.toLowerCase()}…`,ctl);
+    let nr;try{nr=await aiSwap(r,x.idx,x.to,ctl.signal)}catch(err){if(err?.code==="cancelled"){if(out.isConnected)out.innerHTML=""}else if(out.isConnected)aiErr(out,err);else toast("The swap didn’t work. Try again or use Quick swap.");return}
+    if($("sw"))closeSheet();applySwap(nr,x.to,from)};
+}
+function delVersion(){
+  const id=ui.recipeId,prev=id&&recipes.get(id),k=ui.recipe?.vkey;if(!prev||!recV(prev)||prev.variants.length<2||!k||!canWrite())return;
+  const v=prev.variants.find(x=>x.k===k);if(!v)return;
+  const old={...prev};delete old.id;
+  const vs=prev.variants.filter(x=>x.k!==k),doc={...old,variants:vs,vk:prev.vk===k?vs[0].k:prev.vk,updatedAt:Date.now()};
+  const d=recipeDoc(doc);recipes.set(id,{...d,id});ui.vsel&&(ui.vsel[id]=d.vk);renderSaved();showRecipe(id,d.vk,true);put("recipes/"+id,d);schedulePlan();
+  toast(`Removed the ${v.label} version`,()=>{recipes.set(id,{...old,id});renderSaved();showRecipe(id,k,true);put("recipes/"+id,old);schedulePlan()});
+}
+
 /* ---------- meal plan ---------- */
-function mealRecipe(m){return m.recipeId&&recipes.get(m.recipeId)}
+function mealRecipe(m){const r=m.recipeId&&recipes.get(m.recipeId);return r?pickV(r,m.vk):r}
 function mealIngs(m){
   const r=mealRecipe(m);
   if(r){const f=(+m.servings||+r.servings||1)/(+r.servings||1);return(r.ingredients||[]).map(i=>({...i,use:i.use!=null?Math.max(1,Math.ceil(i.use*f-1e-9)):null}))}
@@ -1863,35 +1953,39 @@ function renderPlan(){
   $("p-past").innerHTML=past.length?`<div class="ph"><h2>Did you make these?</h2></div>${past.map(m=>`<div class="pr" data-mid="${esc(m.id)}"><span><b>${esc(m.title)}</b><small>${esc(dShort(m.date))}</small></span><button class="btn sm dk" type="button" data-act="p-cooked">Cooked</button><button class="btn sm" type="button" data-act="p-skip">Skipped</button></div>`).join("")}`:"";
 }
 function slotSel(v){return `<select id="m-slot">${SLOTS.map(([k,l])=>`<option value="${k}"${k===(v||"dinner")?" selected":""}>${l}</option>`).join("")}</select>`}
-function openAddMeal(date,recipeId){
+function openAddMeal(date,recipeId,vk){
   const rs=[...recipes.values()].sort((a,b)=>String(a.title).localeCompare(String(b.title)));
   sheet(`<form id="am"><h2>Plan a meal</h2>
 <div class="fg"><label>Day<input id="m-date" type="date" value="${esc(date||today())}" required></label><label>Meal${slotSel("dinner")}</label></div>
 <label class="full" style="margin-top:12px">Servings<input id="m-serv" type="number" inputmode="numeric" min="1" value="${ui.serv}"></label>
-<fieldset><legend>Pick one of our recipes</legend><input id="m-find" type="search" placeholder="Search recipes" aria-label="Search recipes"><div class="rlist" id="m-list">${rs.length?"":'<p class="mt">No saved recipes yet.</p>'}</div></fieldset>
+<fieldset><legend>Pick one of our recipes</legend><input id="m-find" type="search" placeholder="Search recipes" aria-label="Search recipes"><div class="rlist" id="m-list">${rs.length?"":'<p class="mt">No saved recipes yet.</p>'}</div><div class="vr" id="m-vars" role="group" aria-label="Which version" hidden></div></fieldset>
 <label class="full">Or just name the meal<input id="m-title" maxlength="90" placeholder="Taco night, leftovers, eat out…"></label>
 <div class="sa"><button class="btn pri" type="submit">Add to plan</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
-  const f=$("am");let picked=recipeId||null;
-  const draw=()=>{const q=$("m-find").value.trim();$("m-list").innerHTML=rs.filter(r=>!q||fuzzy(q,[[r.title,1],[(r.ingredients||[]).map(i=>i.name).join(" "),.5]])>0).slice(0,30).map(r=>`<button type="button" class="rpick" data-rid="${esc(r.id)}" aria-pressed="${r.id===picked}">${esc(r.title)}</button>`).join("")||'<p class="mt">No recipe matches. Type the meal’s name below instead.</p>'};
+  const f=$("am");let picked=recipeId||null,pv=vk||null;
+  const drawV=()=>{const r=picked&&recipes.get(picked),vs=recV(r),el=$("m-vars");if(!vs||vs.length<2){el.hidden=true;el.innerHTML="";return}if(!vs.some(v=>v.k===pv))pv=r.vk||vs[0].k;el.hidden=false;el.innerHTML=vs.map(v=>`<button type="button" class="fc" data-vk="${esc(v.k)}" aria-pressed="${v.k===pv}">${esc(v.label)}</button>`).join("")};
+  $("m-vars").onclick=e=>{const b=e.target.closest("[data-vk]");if(!b)return;pv=b.dataset.vk;drawV();const r=picked&&recipes.get(picked);if(r&&!$("m-serv").dataset.touched)$("m-serv").value=pickV(r,pv).servings||ui.serv};
+  const draw=()=>{drawV();const q=$("m-find").value.trim();$("m-list").innerHTML=rs.filter(r=>!q||fuzzy(q,[[r.title,1],[recIngs(r).map(i=>i.name).join(" "),.5],[(recV(r)||[]).map(v=>v.label).join(" "),.6]])>0).slice(0,30).map(r=>`<button type="button" class="rpick" data-rid="${esc(r.id)}" aria-pressed="${r.id===picked}">${esc(r.title)}</button>`).join("")||'<p class="mt">No recipe matches. Type the meal’s name below instead.</p>'};
   if(rs.length)draw();
   $("m-find").oninput=draw;
-  $("m-list").onclick=e=>{const b=e.target.closest(".rpick");if(!b)return;picked=picked===b.dataset.rid?null:b.dataset.rid;const r=recipes.get(picked);if(r&&!$("m-serv").dataset.touched)$("m-serv").value=r.servings||ui.serv;draw()};
+  $("m-list").onclick=e=>{const b=e.target.closest(".rpick");if(!b)return;picked=picked===b.dataset.rid?null:b.dataset.rid;const r=recipes.get(picked);if(r&&!$("m-serv").dataset.touched)$("m-serv").value=pickV(r,pv).servings||ui.serv;draw()};
   $("m-serv").oninput=e=>{e.target.dataset.touched=1};
-  if(picked){const r=recipes.get(picked);if(r)$("m-serv").value=r.servings||ui.serv}
-  f.onsubmit=async e=>{e.preventDefault();if(!canWrite())return;const r=picked&&recipes.get(picked),title=r?r.title:$("m-title").value.trim();if(!title){$("m-title").focus();return}
-    const id="m-"+rid(),doc=clean({date:$("m-date").value||today(),slot:$("m-slot").value,title,recipeId:r?picked:null,servings:+$("m-serv").value||null,shop:{},cooked:false,at:Date.now()});
+  if(picked){const r=recipes.get(picked);if(r)$("m-serv").value=pickV(r,pv).servings||ui.serv;drawV()}
+  f.onsubmit=async e=>{e.preventDefault();if(!canWrite())return;const r=picked&&recipes.get(picked),v=r&&recV(r)?pickV(r,pv).vkey:undefined,title=r?vTitle(r,v):$("m-title").value.trim();if(!title){$("m-title").focus();return}
+    const id="m-"+rid(),doc=clean({date:$("m-date").value||today(),slot:$("m-slot").value,title,recipeId:r?picked:null,vk:v,servings:+$("m-serv").value||null,shop:{},cooked:false,at:Date.now()});
     meals.set(id,{...doc,id});closeSheet();renderPlan();refresh();await put("meals/"+id,doc);toast(`Planned ${title} for ${dShort(doc.date)}`);schedulePlan()};
 }
 function openMeal(mid){
-  const m=meals.get(mid);if(!m)return;const r=mealRecipe(m),st=analyzePlan().per.get(mid);
+  const m=meals.get(mid);if(!m)return;const r=mealRecipe(m),R=m.recipeId&&recipes.get(m.recipeId),vs=recV(R),st=analyzePlan().per.get(mid);
   const lab={have:"Have",listed:"On list",now:"On list now",later:"Buy later"};
   sheet(`<form id="mm"><h2>${esc(m.title)}</h2>
 <div class="fg"><label>Day<input id="m-date" type="date" value="${esc(m.date)}"></label><label>Meal${slotSel(m.slot)}</label></div>
 <label class="full" style="margin-top:12px">Servings<input id="m-serv" type="number" inputmode="numeric" min="1" value="${m.servings||r?.servings||""}"></label>
+${vs&&vs.length>1?`<label class="full" style="margin-top:12px">Version<select id="m-vk">${vs.map(v=>`<option value="${esc(v.k)}"${v.k===r.vkey?" selected":""}>${esc(v.label)}</option>`).join("")}</select></label>`:""}
 ${st&&st.ings.length?`<ul class="ing">${st.ings.map(x=>`<li class="${x.state}"><span class="sb">${x.state==="later"?esc(dMD(x.date)):lab[x.state]}</span><span class="in"><b>${esc(x.name)}</b>${x.state==="later"?"<small>goes on the list that day</small>":""}</span><span></span></li>`).join("")}</ul>`:r?"":'<p class="mt">No recipe linked, so nothing gets bought for this one.</p>'}
 <div class="sa"><button class="btn pri" type="submit">Save</button>${r?'<button class="btn" type="button" data-act="m-recipe">Open recipe</button>':'<button class="btn dk" type="button" data-act="m-get">Get a recipe for it</button>'}<button class="btn" type="button" data-act="m-cook">We cooked it</button><button class="btn warn" type="button" data-act="m-del">Remove</button><button class="btn" type="button" data-act="close">Close</button></div></form>`);
   $("mm").dataset.mid=mid;
-  $("mm").onsubmit=e=>{e.preventDefault();if(!canWrite())return;const f={date:$("m-date").value||m.date,slot:$("m-slot").value,servings:+$("m-serv").value||null};Object.assign(m,f);queue("meals/"+mid,f);closeSheet();renderPlan();toast("Meal updated");schedulePlan()};
+  $("mm").onsubmit=e=>{e.preventDefault();if(!canWrite())return;const f={date:$("m-date").value||m.date,slot:$("m-slot").value,servings:+$("m-serv").value||null};
+    if($("m-vk")&&$("m-vk").value!==r.vkey){f.vk=$("m-vk").value;if(m.title===vTitle(R,r.vkey)||m.title===R.title)f.title=vTitle(R,f.vk)}Object.assign(m,f);queue("meals/"+mid,f);closeSheet();renderPlan();toast("Meal updated");schedulePlan()};
 }
 
 /* ---------- Claude: built in, or copy to the Claude app ---------- */
@@ -2002,7 +2096,7 @@ async function autoPlan(o){
   for(const d of dates)for(const sl of slots)if(!(o.skip&&taken.has(d+"|"+sl)))want.push({date:d,slot:sl});
   if(!want.length){out.innerHTML='<p class="err">Every one of those meals is already planned.</p>';return}
   busy(out,want.length>9?`Planning ${want.length} meals. This can take a minute or two…`:"Planning the week…",ctl);out.scrollIntoView({behavior:"smooth",block:"nearest"});
-  const saved=[...recipes.values()].sort((a,b)=>(b.cooked||0)-(a.cooked||0)||(b.savedAt||0)-(a.savedAt||0)).slice(0,60).map(r=>`${r.title} [${r.id}] — cooked ${r.cooked||0} time${r.cooked===1?"":"s"}${r.timeMin?", "+r.timeMin+" min":""}`).join("\n")||"none yet";
+  const saved=[...recipes.values()].sort((a,b)=>(b.cooked||0)-(a.cooked||0)||(b.savedAt||0)-(a.savedAt||0)).slice(0,60).map(r=>`${r.title} [${r.id}] — cooked ${r.cooked||0} time${r.cooked===1?"":"s"}${FREQ_S[r.freq]?", we make it "+FREQ_S[r.freq]:""}${pickV(r).timeMin?", "+pickV(r).timeMin+" min":""}${recV(r)&&r.variants.length>1?"; versions: "+r.variants.map(v=>`${v.label} {${v.k}}`).join(", "):""}`).join("\n")||"none yet";
   const ate=[...new Set([...meals.values()].filter(m=>m.cooked||(m.date<today()&&!m.skipped)).sort((a,b)=>b.date.localeCompare(a.date)).map(m=>m.title))].slice(0,30).join("; ")||"no history yet";
   const around=[...meals.values()].filter(m=>!m.skipped&&m.date>=addDays(dates[0],-3)&&m.date<=addDays(dates[dates.length-1],3)).sort((a,b)=>a.date.localeCompare(b.date)).map(m=>`${m.date} ${m.slot}: ${m.title}`).join("\n")||"none";
   const gotos=[...items.values()].filter(i=>i.fav).map(i=>i.n).join(", ")||"none";
@@ -2016,14 +2110,14 @@ ${want.map(w=>`${w.date} (${dDay(w.date)}) ${w.slot}`).join("\n")}
 
 Meals already planned around then (don't repeat them): ${around}
 
-Our saved recipes (title [id] — how often we've cooked it):
+Our saved recipes (title [id] — how often we've cooked it here, how often we usually make it, and any versions with their {key}):
 ${saved}
 What we've eaten lately: ${ate}
 Our go-to items: ${gotos}
 Kitchen tools: ${toolsText()}
 
 How to plan:
-- Lean on familiar, everyday meals like the ones above. When one of our saved recipes fits, use it: put its id in recipeId and leave recipe out. Fill the rest with new recipes in the same spirit, not fancy ones.
+- Lean on familiar, everyday meals like the ones above. When one of our saved recipes fits, use it: put its id in recipeId and leave recipe out. If it has versions, put the version's key in version and pick the one that fits the meal (a breakfast version for breakfast). Match how often we usually make each one. Fill the rest with new recipes in the same spirit, not fancy ones.
 - Use up cooked & ready food first, and plan raw meat or produce with a cook-or-freeze or use-by date coming up before that date.
 - Cook from what we have first, especially things that spoil soon and things marked "we use it often". Keep the shopping short, and reuse what we do buy across the week (one bunch of cilantro for two meals, not two bunches).
 - Avoid things marked "rarely used" and anything we'd buy for just one recipe, unless a meal really needs it.
@@ -2036,7 +2130,7 @@ Our inventory (name [id] — amount):
 ${invText()}
 
 Reply with only JSON:
-{"meals":[{"date":"YYYY-MM-DD","slot":"dinner","recipeId":null,"key":"short-key","why":"a few words, like uses the spinach before it turns","recipe":${RECIPE_SHAPE}}]}`;
+{"meals":[{"date":"YYYY-MM-DD","slot":"dinner","recipeId":null,"version":null,"key":"short-key","why":"a few words, like uses the spinach before it turns","recipe":${RECIPE_SHAPE}}]}`;
   let v;
   try{v=await runAI(prompt,{tier:"long",signal:ctl.signal,what:"this meal plan"})}
   catch(e){if(e?.code==="cancelled")out.innerHTML="";else aiErr(out,e);return}
@@ -2046,14 +2140,15 @@ Reply with only JSON:
     let r=null,rid0=x.recipeId&&recipes.has(String(x.recipeId))?String(x.recipeId):null;
     if(!rid0){if(x.recipe){try{r=normRecipe({...x.recipe,servings:x.recipe.servings||o.serv})}catch{}}if(!r&&x.key&&byKey.has(x.key))r=byKey.get(x.key);if(r&&x.key&&!byKey.has(x.key))byKey.set(x.key,r)}
     if(!rid0&&!r)continue;
-    plan.push({date:x.date,slot:x.slot,recipeId:rid0,recipe:r,title:rid0?recipes.get(rid0).title:r.title,why:String(x.why||"").slice(0,120),on:true});
+    const R0=rid0&&recipes.get(rid0),vk0=recV(R0)?pickV(R0,String(x.version||"")).vkey:undefined;
+    plan.push({date:x.date,slot:x.slot,recipeId:rid0,vk:vk0,recipe:r,title:rid0?vTitle(R0,vk0):r.title,why:String(x.why||"").slice(0,120),on:true});
   }
   if(!plan.length){out.innerHTML='<p class="err">Claude’s plan came back empty. Try again.</p>';return}
   plan.sort((a,b)=>a.date.localeCompare(b.date)||(SM[a.slot]?.i??2)-(SM[b.slot]?.i??2));
   showAutoPlan(o,plan,want.length);
 }
 function showAutoPlan(o,plan,asked){
-  const ingsOf=x=>x.recipeId?(recipes.get(x.recipeId)?.ingredients||[]):x.recipe.ingredients;
+  const ingsOf=x=>x.recipeId?((r=>r?pickV(r,x.vk).ingredients||[]:[])(recipes.get(x.recipeId))):x.recipe.ingredients;
   const buys=x=>ingsOf(x).filter(i=>ingStatus(i)!=="have").map(i=>i.itemId?items.get(i.itemId)?.n||i.name:i.name);
   const draw=()=>{
     const sel=plan.filter(x=>x.on),shop=new Map();
@@ -2062,7 +2157,7 @@ function showAutoPlan(o,plan,asked){
     let h=`<p class="psum">${sel.length} meal${sel.length===1?"":"s"} · ${shop.size} thing${shop.size===1?"":"s"} to buy${tot?`, about ${usd(tot)}`:""}</p>${plan.length<asked?`<p class="mt">Claude planned ${plan.length} of the ${asked} meals.</p>`:""}`,cur=null;
     const first=new Map();
     plan.forEach((x,i)=>{
-      const rk=x.recipeId||x.recipe,rep0=first.get(rk);if(!rep0&&x.on)first.set(rk,x);
+      const rk=x.recipeId?x.recipeId+"|"+(x.vk||""):x.recipe,rep0=first.get(rk);if(!rep0&&x.on)first.set(rk,x);
       if(x.date!==cur){if(cur)h+="</div>";cur=x.date;h+=`<div class="apd"><h3>${esc(dShort(x.date))}</h3>`}
       const b=buys(x);
       h+=`<label class="bkr apr"><input type="checkbox" data-i="${i}"${x.on?" checked":""}><span><b>${esc(x.title)}</b><small>${esc((SM[x.slot]?.l||"")+(rep0?` · same as ${dDay(rep0.date)}`:(x.recipeId?" · one of our recipes":" · new recipe")+(x.why?" · "+x.why:"")))}</small>${rep0?"":`<small class="${b.length?"buy":"ok"}">${esc(b.length?"Buy: "+b.slice(0,5).join(", ")+(b.length>5?` and ${b.length-5} more`:""):"Nothing to buy")}</small>`}</span><span></span></label>`;
@@ -2083,7 +2178,7 @@ function showAutoPlan(o,plan,asked){
       let rid0=x.recipeId;
       if(!rid0){rid0=made.get(x.recipe);if(!rid0){rid0=await saveRecipe({...x.recipe,auto:true},null);made.set(x.recipe,rid0)}}
       if(!rid0)continue;
-      const id="m-"+rid(),doc=clean({date:x.date,slot:x.slot,title:x.title,recipeId:rid0,servings:o.serv,shop:{},cooked:false,auto:true,at:Date.now()});
+      const id="m-"+rid(),doc=clean({date:x.date,slot:x.slot,title:x.title,recipeId:rid0,vk:x.vk,servings:o.serv,shop:{},cooked:false,auto:true,at:Date.now()});
       meals.set(id,{...doc,id});await put("meals/"+id,doc);n++;
     }
     ui.pstart=monday(o.start);if(location.hash!=="#plan")location.hash="#plan";renderPlan();refresh();schedulePlan();
@@ -2178,7 +2273,10 @@ document.addEventListener("click",async e=>{
     case "r-add":if(ui.recipe)addMany(ui.recipe.ingredients.filter(i=>ingStatus(i)!=="have").map(i=>({n:i.itemId?items.get(i.itemId)?.n||i.name:i.name,itemId:i.itemId,p:i.estPrice||undefined,s:i.store,c:i.cat,src:"recipe"})));break;
     case "r-save":if(ui.recipe){const nid=await saveRecipe(ui.recipe,null);if(nid){ui.recipeId=nid;renderRecipe();toast("Recipe saved")}}break;
     case "r-edit":if(ui.recipe)openRecipeEditor(JSON.parse(JSON.stringify(ui.recipe)),ui.recipeId&&recipes.has(ui.recipeId)?ui.recipeId:null);break;
-    case "r-plan":if(ui.recipe){let nid=ui.recipeId&&recipes.has(ui.recipeId)?ui.recipeId:await saveRecipe(ui.recipe,null);if(nid){ui.recipeId=nid;renderRecipe();openAddMeal(today(),nid)}}break;
+    case "r-plan":if(ui.recipe){let nid=ui.recipeId&&recipes.has(ui.recipeId)?ui.recipeId:await saveRecipe(ui.recipe,null);if(nid){ui.recipeId=nid;renderRecipe();openAddMeal(today(),nid,ui.recipe.vkey)}}break;
+    case "r-var":if(ui.recipeId&&recipes.has(ui.recipeId))showRecipe(ui.recipeId,b.dataset.k,true);break;
+    case "r-swap":if(ui.recipe)openSwap();break;
+    case "r-vdel":delVersion();break;
     case "r-cooked":if(ui.recipe)openCooked(ui.recipe,1,null);break;
     case "r-open":showRecipe(b.closest("[data-rid]").dataset.rid);break;
     case "r-del":{const rk=b.closest("[data-rid]").dataset.rid,r=recipes.get(rk);if(r&&canWrite()){const prev={...r};delete prev.id;recipes.delete(rk);renderSaved();del("recipes/"+rk);toast(`Deleted ${r.title}`,()=>{recipes.set(rk,{...prev,id:rk});renderSaved();put("recipes/"+rk,prev)})}break}
@@ -2190,7 +2288,7 @@ document.addEventListener("click",async e=>{
     case "p-open":openMeal(mid);break;
     case "p-cooked":if(m){const r=mealRecipe(m);if(r)openCooked(normRecipe(r),(+m.servings||+r.servings||1)/(+r.servings||1),mid);else{m.cooked=true;queue("meals/"+mid,{cooked:true});renderPlan();refresh()}}break;
     case "p-skip":if(m&&canWrite()){m.skipped=true;queue("meals/"+mid,{skipped:true});renderPlan();refresh();schedulePlan()}break;
-    case "m-recipe":{const mm=meals.get($("mm").dataset.mid);closeSheet();if(mm?.recipeId)showRecipe(mm.recipeId);break}
+    case "m-recipe":{const mm=meals.get($("mm").dataset.mid);closeSheet();if(mm?.recipeId)showRecipe(mm.recipeId,mm.vk);break}
     case "m-cook":{const k=$("mm").dataset.mid,mm=meals.get(k);closeSheet();const r=mm&&mealRecipe(mm);if(r)openCooked(normRecipe(r),(+mm.servings||+r.servings||1)/(+r.servings||1),k);else if(mm&&canWrite()){mm.cooked=true;queue("meals/"+k,{cooked:true});renderPlan();refresh();toast("Marked as cooked")}break}
     case "m-get":{const k=$("mm").dataset.mid,mm=meals.get(k);closeSheet();if(mm){if(mm.servings)ui.serv=mm.servings;getRecipe(mm.title,"",async()=>{const nid=await saveRecipe(ui.recipe,null);if(nid){ui.recipeId=nid;mm.recipeId=nid;queue("meals/"+k,{recipeId:nid});renderRecipe();renderPlan();schedulePlan();toast("Recipe saved and linked to the plan")}})}break}
     case "m-del":{const k=$("mm").dataset.mid,mm=meals.get(k);if(!mm||!canWrite())break;if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Tap again to remove";break}const prev={...mm};delete prev.id;meals.delete(k);closeSheet();renderPlan();refresh();del("meals/"+k);toast(`Removed ${mm.title}`,()=>{meals.set(k,{...prev,id:k});renderPlan();put("meals/"+k,prev)});break}
