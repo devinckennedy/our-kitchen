@@ -17,6 +17,7 @@ body.lock{overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 input,select,textarea{font-size:16px;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:100%}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+input[type=checkbox]{accent-color:var(--band)}
 h2{font:700 24px/1.15 var(--h);margin:0}
 .wrap{max-width:1120px;margin:0 auto;padding:0 16px}
 .scroll{overflow-x:auto}
@@ -331,6 +332,7 @@ body:not([data-tab=kitchen]) .band h1{font-size:clamp(26px,4vw,34px)}
     <button class="btn dk" type="submit">Add</button>
   </form>
   <div class="gtools">
+    <button class="btn dk" type="button" data-act="bulk">Add several</button>
     <button class="btn" type="button" id="g-low">Add running-low items</button>
     <button class="btn pri" type="button" id="g-put" disabled>Put away checked</button>
     <button class="btn" type="button" id="g-clear" disabled>Clear checked</button>
@@ -357,6 +359,7 @@ details textarea{min-height:150px;margin:12px 0 10px}
   <h2 class="vh">At the store</h2>
   <p class="mt">Claude sees your stock, what’s low, what’s planned and what’s already on the list.</p>
   <div class="quick" id="s-quick">
+    <button class="btn dk" type="button" data-act="bulk">Add things to the list for me</button>
     <button class="btn" type="button" data-act="s-quick" data-q="We're at the store now. What should we grab today?">What should we grab today?</button>
     <button class="btn" type="button" data-act="s-quick" data-tier="default" data-q="Plan 3 high-protein dinners for this week using mostly what we have, and tell us the few things to buy.">Plan 3 dinners + what to buy</button>
     <button class="btn" type="button" data-act="s-quick" data-q="Which of our low items and list items are cheaper at Costco vs WinCo? Split the list by store.">WinCo or Costco for our list?</button>
@@ -369,8 +372,19 @@ details textarea{min-height:150px;margin:12px 0 10px}
   <div id="s-out"></div>
   <div id="s-adds" class="sadd"></div>
   <details class="panel">
-    <summary>What Claude knows about our kitchen</summary>
-    <p class="mt">Every recipe and store answer reads this. Edit it any time.</p>
+    <summary>Claude settings and what it knows about us</summary>
+    <div id="ai-set" hidden>
+      <label class="mt" for="ai-model" style="display:block;font-weight:700;margin-top:12px">Which Claude model answers</label>
+      <select id="ai-model" style="max-width:420px">
+        <option value="auto">Automatic: Sonnet 5.5 for recipes, Haiku 5.5 for quick questions</option>
+        <option value="sonnet">Always Sonnet 5.5 (about 1–2¢ a recipe)</option>
+        <option value="haiku">Always Haiku 5.5 (cheapest, simpler recipes)</option>
+        <option value="opus">Always Opus 5.5 (smartest, costs the most)</option>
+      </select>
+      <div class="sa" style="margin-top:10px"><button class="btn" type="button" id="ai-test">Test the connection</button></div>
+      <p class="mt" id="ai-test-out" role="status"></p>
+    </div>
+    <p class="mt" style="margin-top:14px">Every recipe and store answer reads these notes. Edit them any time.</p>
     <textarea id="notes" aria-label="Kitchen notes for Claude"></textarea>
     <button class="btn dk" type="button" id="n-save">Save notes</button>
   </details>
@@ -408,6 +422,10 @@ details textarea{min-height:150px;margin:12px 0 10px}
 .rpick{text-align:start;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;min-height:44px}
 .rpick[aria-pressed=true]{border-color:var(--band);background:color-mix(in srgb,var(--band) 14%,var(--card));font-weight:700}
 .bridge{padding-inline-start:1.3em;display:grid;gap:10px;margin:0 0 12px}
+.bkr{display:grid!important;grid-template-columns:24px minmax(0,1fr) 5em;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);color:var(--ink)!important}
+.bkr input[type=checkbox]{width:22px;height:22px;min-height:0}
+.bkr b{font-size:16px}.bkr small{display:block;font-weight:500;color:var(--mute)}
+.bkr small.on{color:var(--amber)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,160%);visibility:hidden;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:14px;z-index:60;width:max-content;max-width:min(480px,calc(100% - 24px));min-height:52px;transition:transform .2s,visibility .2s;box-shadow:0 8px 24px rgba(0,0,0,.25);font-weight:600;font-size:15px;line-height:1.35}
 .toast span{flex:1 1 auto}
 .toast.on{transform:translate(-50%,0);visibility:visible}
@@ -422,11 +440,11 @@ details textarea{min-height:150px;margin:12px 0 10px}
 <script>
 {
 /* ---------- constants & helpers ---------- */
-const CATS=[["produce","Produce","#3f9a43","Produce"],["protein","Meat & seafood","#cf3f2a","Meat"],["dairy","Dairy & eggs","#2f6fd6","Dairy"],["frozen","Frozen fruit & veg","#1386a3","Frozen"],["grains","Bread, grains & noodles","#a87a12","Grains"],["beans","Canned veg & beans","#5f7a17","Beans"],["fruit","Canned fruit & coconut","#d2660c","Fruit"],["soup","Soups, broth & bases","#8f5229","Soups"],["sauce","Sauces & condiments","#c2245c","Sauces"],["oil","Oils, vinegar & wine","#8f7000","Oils"],["spice","Spices & seasonings","#ad4b25","Spices"],["baking","Baking & desserts","#c2558f","Baking"],["snack","Snacks & treats","#7653c6","Snacks"],["drink","Drinks & supplements","#0f8a77","Drinks"],["clean","Cleaning & household","#667085","Cleaning"]];
+const CATS=[["produce","Produce","#3f9a43","Produce"],["protein","Meat & seafood","#cf3f2a","Meat"],["dairy","Dairy & eggs","#2f6fd6","Dairy"],["frozen","Frozen fruit & veg","#1386a3","Frozen"],["grains","Bread, grains & noodles","#a87a12","Grains"],["beans","Canned veg & beans","#5f7a17","Beans"],["fruit","Canned fruit & coconut","#d2660c","Fruit"],["soup","Soups, broth & bases","#8f5229","Soups"],["sauce","Sauces & condiments","#c2245c","Sauces"],["oil","Oils, vinegar & wine","#8f7000","Oils"],["spice","Spices & seasonings","#ad4b25","Spices"],["baking","Baking & desserts","#c2558f","Baking"],["snack","Snacks & treats","#7653c6","Snacks"],["drink","Drinks & supplements","#0f8a77","Drinks"],["clean","Cleaning & household","#667085","Cleaning"],["supplies","Disposables & wraps","#3f7896","Wraps"],["tools","Kitchen tools","#5b5f97","Tools"]];
 const CM=Object.fromEntries(CATS.map(([k,l,c,s],i)=>[k,{k,l,c,s,i}]));
 const OTHER={k:"other",l:"Other",c:"#7a7f73",s:"Other",i:99};
 const cat=k=>CM[k]||OTHER;
-const LOCS=[["fridge","Fridge"],["freezer","Freezer"],["pantry","Pantry rack"],["shelf","Wall shelves"],["spice","Spice cabinet"],["cupboard","Oil cupboard"],["counter","Counter"],["top","Top shelf"],["sink","Under the sink"]];
+const LOCS=[["fridge","Fridge"],["freezer","Freezer"],["pantry","Pantry rack"],["shelf","Wall shelves"],["spice","Spice cabinet"],["cupboard","Oil cupboard"],["counter","Counter"],["top","Top shelf"],["sink","Under the sink"],["drawer","Drawers"],["cabinet","Cabinets"]];
 const LM=Object.fromEntries(LOCS);
 const LEVELS=["Out","Low","Good","Full"];
 const STORES=["WinCo","Costco","Other"];
@@ -470,7 +488,7 @@ const onList=id=>grocery.has(id)&&!grocery.get(id).done;
 const amount=it=>!it?"":it.t==="level"?LEVELS[it.lv??2]:num(it.q)+" "+unit(it.u,+it.q);
 const meta=it=>[it.br,it.sz,LM[it.l],rule(it)==="plan"?"buy for planned meals":"",it.est?"estimate":""].filter(Boolean).join(" · ");
 const byCat=(a,b)=>cat(a.c).i-cat(b.c).i||String(a.n).localeCompare(String(b.n));
-const GUESS=[["produce",/lettuce|greens|spinach|kale|arugula|cilantro|parsley|basil|mint|herb|avocado|tomato|onion|garlic|bell pepper|jalape|cucumber|zucchini|mushroom|lemon|lime|apple|banana|berr|potato|carrot|celery|scallion|cabbage|corn on/i],["protein",/chicken|beef|pork|turkey|fish|salmon|tuna|shrimp|sausage|bacon|steak|tofu|ham\b/i],["dairy",/milk|cheese|yogurt|cream|butter|egg/i],["oil",/vinegar|oil\b|wine/i],["sauce",/sauce|caper|olive|pickle|ketchup|mustard|mayo|salsa|dressing|paste|jam/i],["grains",/rice|pasta|noodle|bread|tortilla|flour|oat|quinoa|bun|roll/i],["spice",/seasoning|spice|cumin|paprika|oregano|cinnamon|powder|salt/i],["beans",/bean|chickpea|lentil/i]];
+const GUESS=[["supplies",/plastic wrap|cling wrap|foil|parchment|wax paper|paper towel|napkin|ziploc|zip ?lock|sandwich bag|freezer bag|storage bag|trash bag|garbage bag|paper plate|plastic (cup|fork|spoon)|coffee filter|liner|gloves|toothpick|skewer/i],["produce",/lettuce|greens|spinach|kale|arugula|cilantro|parsley|basil|mint|herb|avocado|tomato|onion|garlic|bell pepper|jalape|cucumber|zucchini|mushroom|lemon|lime|apple|banana|berr|potato|carrot|celery|scallion|cabbage|corn on/i],["protein",/chicken|beef|pork|turkey|fish|salmon|tuna|shrimp|sausage|bacon|steak|tofu|ham\b/i],["dairy",/milk|cheese|yogurt|cream|butter|egg/i],["oil",/vinegar|oil\b|wine/i],["sauce",/sauce|caper|olive|pickle|ketchup|mustard|mayo|salsa|dressing|paste|jam/i],["grains",/rice|pasta|noodle|bread|tortilla|flour|oat|quinoa|bun|roll/i],["spice",/seasoning|spice|cumin|paprika|oregano|cinnamon|powder|salt/i],["beans",/bean|chickpea|lentil/i]];
 const guessCat=n=>{for(const[k,re]of GUESS)if(re.test(n))return k;return"other"};
 const findItem=n=>{const k=String(n||"").trim().toLowerCase();if(!k)return null;for(const i of items.values())if(i.n.toLowerCase()===k)return i;return null};
 const status=t=>{$("status").textContent=t};
@@ -780,6 +798,70 @@ async function trackGrocery(gid){
   const f={itemId:id,n,c:doc.c};Object.assign(g,f);queue("grocery/"+gid,f);renderList();
   openEditor(id);toast("Now tracked in the kitchen. Fill in the rest here.");
 }
+/* ---------- add several at once ---------- */
+const normW=s=>String(s).toLowerCase().replace(/[^a-z0-9 ]+/g," ").split(/\s+/).filter(Boolean).map(w=>w.length>3?w.replace(/(es|s)$/,""):w);
+function matchItem(name){
+  const ex=findItem(name);if(ex)return ex;
+  const t=normW(name),tj=t.join(" ");if(!tj)return null;let best=null,bs=0;
+  for(const it of items.values()){
+    const n=normW(it.n),nj=n.join(" ");let sc=0;
+    if(nj===tj)sc=100;else if(tj.length>=4&&nj.includes(tj))sc=55+tj.length;else if(nj.length>=4&&tj.includes(nj))sc=50+nj.length;
+    else{const ov=n.filter(w=>w.length>2&&t.includes(w)).length;if(ov)sc=ov*22-Math.abs(n.length-t.length)*4}
+    if(sc>bs){bs=sc;best=it}
+  }
+  return bs>=40?best:null;
+}
+function parseLines(txt){
+  return String(txt).split(/\n|,|;/).map(x=>x.replace(/^\s*\d+[.)]\s+/,"").replace(/^\s*[-*•]\s*/,"").replace(/^\s*\[[ x]?\]\s*/i,"").trim()).filter(Boolean).map(x=>{
+    let q=1,m;
+    if((m=x.match(/^(\d+(?:\.\d+)?)\s*x?\s+(.+)$/i))){q=+m[1];x=m[2]}
+    else if((m=x.match(/^(.+?)\s*(?:x\s*(\d+(?:\.\d+)?)|\((\d+(?:\.\d+)?)\))$/i))){x=m[1];q=+(m[2]||m[3])}
+    return{n:x.trim(),q:q||1};
+  });
+}
+function toRow(n,q,extra={}){
+  const it=(extra.itemId&&items.get(extra.itemId))||matchItem(n);
+  const name=it?it.n:String(n).trim().replace(/^./,c=>c.toUpperCase());
+  return{n:name,q:+q||1,itemId:it?.id||null,c:it?it.c:(CM[extra.c]?extra.c:guessCat(name)),s:extra.s||it?.s||"WinCo",p:+extra.p||it?.p||0,note:extra.note||"",on:it?onList(it.id):false};
+}
+function openBulk(text,rows){
+  sheet(`<h2>Add several things</h2>
+<p class="mt">Paste a list, one per line or with commas. Or tell Claude what you need, like “everything for tacos Friday and breakfasts for the week”.</p>
+<textarea id="bk-in" rows="5" placeholder="2 black beans&#10;paper towels&#10;Greek yogurt x2" aria-label="Things to add">${esc(text||"")}</textarea>
+<div class="sa"><button class="btn dk" type="button" id="bk-parse">Preview the list</button><button class="btn" type="button" id="bk-ai">Ask Claude to build it</button><button class="btn" type="button" data-act="close">Cancel</button></div>
+<div id="bk-out"></div>`);
+  let cur=rows||[];
+  const draw=()=>{
+    const out=$("bk-out");if(!cur.length){out.innerHTML="";return}
+    out.innerHTML=`<h3 class="grp" style="--c:#38491f"><span class="tape">Preview</span><small>${cur.length}</small></h3>${cur.map((r,i)=>{const it=r.itemId&&items.get(r.itemId);return `<label class="bkr"><input type="checkbox" data-i="${i}" checked><span><b>${esc(r.n)}</b><small${r.on?' class="on"':""}>${esc(r.on?"already on the list, will add to it":it?"in the kitchen: "+amount(it).toLowerCase()+(it.br?" · "+it.br:""):"new · "+cat(r.c).l)}${r.note?" · "+esc(r.note):""}</small></span><input type="number" inputmode="decimal" min="1" step="any" value="${num(r.q)}" data-q="${i}" aria-label="How many ${esc(r.n)}"></label>`}).join("")}<div class="sa"><button class="btn pri" type="button" id="bk-add">Add to the list</button></div>`;
+    $("bk-add").onclick=async()=>{
+      if(!canWrite())return;
+      const pick=cur.map((r,i)=>({...r,q:+sheetEl.querySelector(`[data-q="${i}"]`).value||1,ok:sheetEl.querySelector(`[data-i="${i}"]`).checked})).filter(r=>r.ok);
+      closeSheet();let added=0,bumped=0;
+      for(const r of pick){
+        if(r.itemId&&onList(r.itemId)){const g=grocery.get(r.itemId);gSet(r.itemId,{q:(+g.q||1)+r.q});bumped++;continue}
+        if(await addToList({n:r.n,itemId:r.itemId,q:r.q,c:r.c,s:r.s,p:r.p||undefined,src:"bulk"},true)){added++;if(r.note){const k=r.itemId||[...grocery.values()].find(g=>g.n===r.n&&!g.done&&!g.itemId)?.id;if(k&&grocery.get(k)){grocery.get(k).note=r.note;queue("grocery/"+k,{note:r.note})}}}
+      }
+      if(location.hash!=="#list")location.hash="#list";renderList();refresh();
+      toast([added?`Added ${added}`:"",bumped?`added more to ${bumped}`:""].filter(Boolean).join(", ")||"Nothing new to add");
+    };
+  };
+  const merge=rs=>{const m=new Map();for(const r of rs){const k=r.itemId||r.n.toLowerCase();if(m.has(k))m.get(k).q+=r.q;else m.set(k,r)}return[...m.values()]};
+  $("bk-parse").onclick=()=>{cur=merge(parseLines($("bk-in").value).map(x=>toRow(x.n,x.q)));if(!cur.length){$("bk-in").focus();return}draw()};
+  $("bk-ai").onclick=()=>bulkAI($("bk-in").value);
+  draw();
+}
+async function bulkAI(text){
+  text=String(text||"").trim();if(!text){$("bk-in")?.focus();return}
+  const ctl=new AbortController();if($("bk-out"))busy($("bk-out"),"Building the list…",ctl);
+  const open=[...grocery.values()].filter(g=>!g.done).map(g=>`${g.n} x${num(g.q||1)}`).join("; ")||"empty";
+  const prompt=`Turn this into grocery list items for our household. It may be a pasted list, or a request like "stuff for tacos Friday".\n\nWhat we wrote:\n"""\n${text}\n"""\n\nAbout our kitchen: ${notes()}\nAlready on our list: ${open}\nPlanned meals: ${planText()}\n\nOur inventory (name [id] — amount):\n${invText()}\n\nReply with only JSON: {"items":[{"name":"Black beans","qty":2,"itemId":"black-beans","cat":"beans","store":"WinCo","price":0.98,"note":""}]}\nUse our inventory's name and id whenever an item matches. For a pasted list, include every line. For a request, include only what we actually need to buy given what we have, and skip what's already on the list. qty is how many units (cans, packs, bottles or each) when matched, otherwise packages. cat is one of: ${CATS.map(c=>c[0]).join(", ")}. note is optional and short (size, brand, which meal). Prices are rough WinCo or Costco estimates in Washington State. Respect our preferred brands.`;
+  try{
+    const v=await runAI(prompt,{tier:"quick",signal:ctl.signal,what:"this list"});
+    const rows=(Array.isArray(v?.items)?v.items:Array.isArray(v)?v:[]).slice(0,60).map(x=>toRow(String(x?.name||""),+x?.qty||1,{itemId:x?.itemId&&items.has(String(x.itemId))?String(x.itemId):null,c:x?.cat,s:x?.store==="Costco"?"Costco":x?.store==="WinCo"?"WinCo":undefined,p:x?.price,note:String(x?.note||"").slice(0,80)})).filter(r=>r.n);
+    openBulk(text,rows);
+  }catch(e){if(e?.code==="cancelled"){if(!$("bk-in"))openBulk(text)}else{openBulk(text);$("bk-out").innerHTML=`<p class="err">${esc(errText(e?.code))}</p>`}}
+}
 async function putAway(){
   if(!canWrite())return;
   const done=[...grocery.values()].filter(g=>g.done);let n=0,made=0;
@@ -1001,19 +1083,25 @@ ${st&&st.ings.length?`<ul class="ing">${st.ings.map(x=>`<li class="${x.state}"><
 /* ---------- Claude: built in, or copy to the Claude app ---------- */
 const notes=()=>prefs.notes||"No notes yet.";
 const prefLine=()=>[ui.opts.hp&&"high-protein, lower-calorie version",ui.opts.quick&&"30 minutes or less",ui.opts.pantry&&"only use what we already have (no shopping)",ui.opts.batch&&"good for batch cooking and reheating"].filter(Boolean).join("; ")||"none";
-const invText=()=>[...items.values()].sort(byCat).map(i=>`${i.n} [${i.id}] — ${i.t==="level"?LEVELS[i.lv??2].toLowerCase():num(i.q)+" "+unit(i.u,+i.q)+(i.sz?" of "+i.sz:"")}${isLow(i)?" (LOW)":""}${i.br?" (we buy "+i.br+")":""}`).join("\n");
+const toolsText=()=>[...items.values()].filter(i=>i.c==="tools"&&!isOut(i)).map(i=>i.n).join(", ")||"basic pots, pans and utensils";
+const invText=()=>[...items.values()].filter(i=>i.c!=="tools").sort(byCat).map(i=>`${i.n} [${i.id}] — ${i.t==="level"?LEVELS[i.lv??2].toLowerCase():num(i.q)+" "+unit(i.u,+i.q)+(i.sz?" of "+i.sz:"")}${isLow(i)?" (LOW)":""}${i.br?" (we buy "+i.br+")":""}`).join("\n");
 const planText=()=>{const t=today();const a=[...meals.values()].filter(m=>!m.cooked&&!m.skipped&&m.date>=t).sort((x,y)=>x.date.localeCompare(y.date)).slice(0,20);return a.length?a.map(m=>`${dShort(m.date)} ${SM[m.slot]?.l||""}: ${m.title}`).join("\n"):"nothing planned"};
-const errText=c=>c==="daily_limit"?"That’s today’s limit of Claude requests. It resets tomorrow.":c==="bad_key"?"The Anthropic API key didn’t work. Check the secret in Cloudflare.":c==="no_credit"?"The Anthropic account is out of credit. Add some in the Console.":c==="not_granted"?"Claude wasn’t allowed for this page. Reload and allow it to use this.":c==="rate_limited"?"Too many requests right now. Try again in a little bit.":c==="invalid_json"?"That answer couldn’t be read. Try again.":c==="session_expired"?"Please sign in to Claude again.":c==="refused"?"Claude couldn’t help with that one. Try rewording it.":"Couldn’t reach Claude. Try again.";
+const errText=c=>c==="upstream"?"Couldn’t reach Claude from the site. Try again in a minute.":c==="daily_limit"?"That’s today’s limit of Claude requests. It resets tomorrow.":c==="bad_key"?"The Anthropic API key didn’t work. Check the secret in Cloudflare.":c==="no_credit"?"The Anthropic account is out of credit. Add some in the Console.":c==="not_granted"?"Claude wasn’t allowed for this page. Reload and allow it to use this.":c==="rate_limited"?"Too many requests right now. Try again in a little bit.":c==="invalid_json"?"That answer couldn’t be read. Try again.":c==="session_expired"?"Please sign in to Claude again.":c==="refused"?"Claude couldn’t help with that one. Try rewording it.":"Couldn’t reach Claude. Try again.";
 function aiErr(el,e){const c=e&&e.code;if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(c)){sample=null;aiMode="copy";applyAi()}el.innerHTML=c==="cancelled"?"":`<p class="err">${esc(errText(c))}</p>`}
-function applyAi(){$("ai-note").textContent=aiMode==="copy"?"Claude isn’t built into this site, so these buttons hand the question to the Claude app and you paste its answer back.":""}
+function applyAi(){$("ai-set").hidden=aiMode!=="server";$("ai-note").textContent=aiMode==="copy"?"Claude isn’t built into this site, so these buttons hand the question to the Claude app and you paste its answer back.":""}
 function busy(el,label,ctl){el.innerHTML=`<div class="think"><span class="spin" aria-hidden="true"></span><span>${esc(label)}</span><button class="btn sm" type="button">Stop</button></div>`;el.querySelector("button").onclick=()=>ctl.abort()}
 function parseLoose(t){t=String(t||"").trim();try{return JSON.parse(t)}catch{}const f=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(f){try{return JSON.parse(f[1])}catch{}}const a=Math.min(...["{","["].map(c=>{const i=t.indexOf(c);return i<0?Infinity:i})),b=Math.max(t.lastIndexOf("}"),t.lastIndexOf("]"));if(a<b){try{return JSON.parse(t.slice(a,b+1))}catch{}}return undefined}
+let lastAI=null,quietAI=false;
+const PRICE={"claude-sonnet-5-5":[2,10],"claude-haiku-5-5":[0.1,0.5]};
+const MNAME=m=>/opus/.test(m)?"Opus 5.5":/haiku/.test(m)?"Haiku 5.5":/sonnet/.test(m)?"Sonnet 5.5":String(m||"Claude");
+function usageLine(u){const k=Object.keys(PRICE).find(x=>String(u.model||"").startsWith(x)),pr=k&&PRICE[k],tok=(u.in||0)+(u.out||0),cost=pr?((u.in||0)*pr[0]+(u.out||0)*pr[1])/1e6:null;return `${MNAME(u.model)} · ${tok.toLocaleString()} tokens${cost!=null?" · about "+(cost<0.01?"under 1¢":Math.round(cost*100)+"¢"):""}`}
 async function serverAI(prompt,tier,signal){
   let r;
-  try{r=await fetch("/api/ai",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt,tier:tier==="quick"?"quick":"default"}),signal})}
+  try{r=await fetch("/api/ai",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt,tier:tier==="quick"?"quick":"default",model:prefs.aiModel||"auto"}),signal})}
   catch{throw{code:signal?.aborted?"cancelled":"upstream_error"}}
   const j=await r.json().catch(()=>({}));
   if(!r.ok){if(j.error==="no_key"){aiMode="copy";applyAi()}throw{code:j.error||"upstream_error"}}
+  lastAI={model:j.model,...(j.usage||{})};if(!quietAI)setTimeout(()=>toast(usageLine(lastAI)),400);
   const v=parseLoose(j.text);if(v===undefined)throw{code:"invalid_json"};return v;
 }
 function runAI(prompt,{tier,signal,what}={}){
@@ -1035,13 +1123,13 @@ const RECIPE_RULES=`Match each ingredient to our inventory and put its id (the t
 async function getRecipe(dish,extra="",then){
   dish=String(dish||"").trim();if(!dish){$("rq").focus();return}
   rCtl?.abort();rCtl=new AbortController();const out=$("r-out");if(location.hash!=="#recipes")location.hash="#recipes";busy(out,`Working out ${dish}…`,rCtl);
-  const prompt=`You are the cooking assistant in our shared home kitchen-inventory app.\n\nAbout our kitchen: ${notes()}\n\nMake a recipe for: "${dish}". ${extra}\nServings: ${ui.serv}. Preferences: ${prefLine()}.\n\n${RECIPE_RULES}\n\nOur inventory (name [id] — amount):\n${invText()}\n\nReply with only JSON in this shape:\n${RECIPE_SHAPE}`;
+  const prompt=`You are the cooking assistant in our shared home kitchen-inventory app.\n\nAbout our kitchen: ${notes()}\n\nMake a recipe for: "${dish}". ${extra}\nKitchen tools we have: ${toolsText()}.\nServings: ${ui.serv}. Preferences: ${prefLine()}.\n\n${RECIPE_RULES}\n\nOur inventory (name [id] — amount):\n${invText()}\n\nReply with only JSON in this shape:\n${RECIPE_SHAPE}`;
   try{const r=await runAI(prompt,{signal:rCtl.signal,what:"this recipe request"});ui.recipe=normRecipe(r);ui.recipeId=null;renderRecipe();out.scrollIntoView({behavior:"smooth",block:"start"});snap();if(then)then()}
   catch(e){aiErr(out,e)}
 }
 async function getIdeas(){
   rCtl?.abort();rCtl=new AbortController();const out=$("r-ideas-out");$("r-out").innerHTML="";ui.recipe=null;busy(out,"Looking through the kitchen…",rCtl);
-  const prompt=`You are the cooking assistant in our shared home kitchen-inventory app.\n\nAbout our kitchen: ${notes()}\nPreferences: ${prefLine()}. Servings: ${ui.serv}.\nAlready planned: ${planText()}\n\nSuggest 5 meals we could make mostly from what we already have. Prefer dishes that need little or no shopping and avoid leaning on items marked LOW.\n\nOur inventory (name [id] — amount):\n${invText()}\n\nReply with only a JSON array, like:\n[{"title":"Chicken tortilla soup","why":"one short sentence","timeMin":30,"kcal":420,"protein":38,"uses":["chunk-chicken","black-beans"],"missing":["cilantro"]}]`;
+  const prompt=`You are the cooking assistant in our shared home kitchen-inventory app.\n\nAbout our kitchen: ${notes()}\nPreferences: ${prefLine()}. Servings: ${ui.serv}.\nAlready planned: ${planText()}\n\nKitchen tools we have: ${toolsText()}.\n\nSuggest 5 meals we could make mostly from what we already have. Prefer dishes that need little or no shopping and avoid leaning on items marked LOW.\n\nOur inventory (name [id] — amount):\n${invText()}\n\nReply with only a JSON array, like:\n[{"title":"Chicken tortilla soup","why":"one short sentence","timeMin":30,"kcal":420,"protein":38,"uses":["chunk-chicken","black-beans"],"missing":["cilantro"]}]`;
   try{const a=await runAI(prompt,{signal:rCtl.signal,what:"this request for meal ideas"});ui.ideas=(Array.isArray(a)?a:[]).slice(0,6).map(x=>({title:String(x?.title||""),why:String(x?.why||""),timeMin:+x?.timeMin||null,kcal:+x?.kcal||null,protein:+x?.protein||null,uses:(Array.isArray(x?.uses)?x.uses:[]).map(String).filter(id=>items.has(id)),missing:(Array.isArray(x?.missing)?x.missing:[]).map(String)})).filter(x=>x.title);renderIdeas();snap()}
   catch(e){aiErr(out,e)}
 }
@@ -1095,6 +1183,7 @@ document.addEventListener("click",async e=>{
     case "e-list":{const eid=$("ed").dataset.id;closeSheet();addToList({itemId:eid});break}
     case "e-del":if(b.dataset.arm)delItem($("ed").dataset.id);else{b.dataset.arm="1";b.textContent="Tap again to delete"}break;
     case "gby":ui.gby=b.dataset.k;renderList();snap();break;
+    case "bulk":openBulk("");break;
     case "g-open":if(g){const gi=g.itemId&&items.get(g.itemId);if(gi)openEditor(gi.id);else openGrocery(gid)}break;
     case "g-track":trackGrocery($("ge").dataset.gid);break;
     case "g-rm":{const k=$("ge").dataset.gid,gg=grocery.get(k);closeSheet();if(gg&&canWrite()){const prev={...gg};delete prev.id;grocery.delete(k);renderList();refresh();del("grocery/"+k);toast(`Removed ${gg.n}`,()=>{grocery.set(k,{...prev,id:k});renderList();refresh();put("grocery/"+k,prev)})}break}
@@ -1148,6 +1237,13 @@ $("r-sp").onclick=()=>{ui.serv=Math.min(16,ui.serv+1);renderOpts();snap()};
 $("p-prev").onclick=()=>{ui.pstart=addDays(ui.pstart||monday(today()),-7);renderPlan();snap()};
 $("p-next").onclick=()=>{ui.pstart=addDays(ui.pstart||monday(today()),7);renderPlan();snap()};
 $("s-form").addEventListener("submit",e=>{e.preventDefault();ask($("sq").value)});
+$("ai-model").onchange=async e=>{if(!canWrite())return;prefs={...prefs,aiModel:e.target.value};await put("meta/prefs",{...prefs,at:Date.now()});toast("Model saved")};
+$("ai-test").onclick=async()=>{
+  const out=$("ai-test-out"),b=$("ai-test");b.disabled=true;out.textContent="Asking Claude…";quietAI=true;
+  try{const v=await serverAI('Reply with only this JSON: {"ok":true}',prefs.aiModel&&prefs.aiModel!=="auto"?"default":"quick");out.textContent=v?.ok?`It works. ${usageLine(lastAI)}. Anthropic’s usage page can take a few minutes to show it.`:"Claude answered, but not as expected. Try again."}
+  catch(e){out.textContent=errText(e?.code)}
+  finally{quietAI=false;b.disabled=false}
+};
 $("n-save").onclick=async()=>{if(!canWrite())return;const nt=$("notes").value.trim();prefs={...prefs,notes:nt};await put("meta/prefs",{...prefs,notes:nt,at:Date.now()});toast("Notes saved")};
 for(const id of["rq","sq","g-n"])$(id).addEventListener("input",snap);
 addEventListener("claude:export",e=>{
@@ -1212,7 +1308,7 @@ async function connect(){
   },err=>console.warn(err));
   db.collection("recipes").onSnapshot(sn=>{for(const ch of sn.docChanges()){if(ch.type==="removed")recipes.delete(ch.doc.id);else recipes.set(ch.doc.id,{...ch.doc.data(),id:ch.doc.id})}if(!sn.metadata.fromCache)seen("recipes");renderSaved();if(ui.tab==="plan")renderPlan()},err=>console.warn(err));
   db.collection("meals").onSnapshot(sn=>{for(const ch of sn.docChanges()){const id=ch.doc.id;if(ch.type==="removed"){meals.delete(id);continue}const d={...ch.doc.data(),id},p=pend.get("meals/"+id);if(p)Object.assign(d,p.f);meals.set(id,d)}if(!sn.metadata.fromCache)seen("meals");refresh();if(ui.tab==="plan")renderPlan();if(ui.tab==="list")renderSoon()},err=>console.warn(err));
-  db.doc("meta/prefs").onSnapshot(s=>{prefs=s.exists?{...s.data()}:{notes:""};if(document.activeElement!==$("notes"))$("notes").value=prefs.notes||""},err=>console.warn(err));
+  db.doc("meta/prefs").onSnapshot(s=>{prefs=s.exists?{...s.data()}:{notes:""};if(document.activeElement!==$("notes"))$("notes").value=prefs.notes||"";$("ai-model").value=prefs.aiModel||"auto"},err=>console.warn(err));
 }
 
 function start(d){

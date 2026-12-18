@@ -8,6 +8,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import seed from "./seed.json";
+import migrations from "./migrations.js";
 
 const SEG = /^[A-Za-z0-9_.~:@+-]{1,200}$/;
 const MAX_BODY = 256 * 1024;
@@ -63,8 +64,27 @@ export class Kitchen extends DurableObject {
         }
         this.sql.exec(`INSERT INTO meta(k, v) VALUES ('seeded', ?)`, new Date().toISOString());
       }
+      this.migrate();
     });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+  }
+
+  migrate() {
+    for (const m of migrations) {
+      if (this.sql.exec(`SELECT 1 FROM meta WHERE k = ?`, "mig:" + m.id).toArray().length) continue;
+      for (const [path, data] of Object.entries(m.add || {})) {
+        if (!validPath(path)) continue;
+        if (this.sql.exec(`SELECT 1 FROM docs WHERE path = ?`, path).toArray().length) continue;
+        this.sql.exec(`INSERT INTO docs(path, coll, data, updated, deleted) VALUES (?, ?, ?, ?, 0)`,
+          path, path.slice(0, path.lastIndexOf("/")), JSON.stringify(data), this.tick());
+      }
+      for (const [path, { when, set }] of Object.entries(m.patch || {})) {
+        const cur = this.read(path);
+        if (!cur || !Object.entries(when || {}).every(([k, v]) => cur[k] === v)) continue;
+        this.sql.exec(`UPDATE docs SET data = ?, updated = ? WHERE path = ?`, JSON.stringify({ ...cur, ...set }), this.tick(), path);
+      }
+      this.sql.exec(`INSERT INTO meta(k, v) VALUES (?, ?)`, "mig:" + m.id, new Date().toISOString());
+    }
   }
 
   // A clock that never repeats or goes backwards, so "changed since" is exact.
@@ -106,7 +126,8 @@ export class Kitchen extends DurableObject {
     }
 
     if (p === "/api/ai/status" && request.method === "GET") {
-      return json({ enabled: !!this.apiKey(), limit: this.aiLimit(), used: this.aiUsed() });
+      const last = this.sql.exec(`SELECT v FROM meta WHERE k = 'ai-last'`).toArray();
+      return json({ enabled: !!this.apiKey(), limit: this.aiLimit(), used: this.aiUsed(), last: last.length ? JSON.parse(last[0].v) : null });
     }
 
     if (p === "/api/ai" && request.method === "POST") return this.ai(request);
@@ -183,27 +204,35 @@ export class Kitchen extends DurableObject {
     const prompt = typeof body?.prompt === "string" ? body.prompt : "";
     if (!prompt || prompt.length > 80000) return json({ error: "bad prompt" }, 400);
     const quick = body.tier === "quick";
+    const MODELS = { haiku: "claude-haiku-5-5", sonnet: "claude-sonnet-5-5", opus: "claude-opus-5-5" };
+    const model = MODELS[body.model] || (quick ? MODELS.haiku : MODELS.sonnet);
+    const note = (o) => this.sql.exec(`INSERT INTO meta(k, v) VALUES ('ai-last', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v`,
+      JSON.stringify({ at: new Date().toISOString(), model, ...o }));
     let r;
     try {
       r = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
         body: JSON.stringify({
-          model: quick ? "claude-haiku-5-5" : "claude-sonnet-5-5",
+          model,
           max_tokens: quick ? 1500 : 4000,
           messages: [{ role: "user", content: prompt }],
         }),
       });
     } catch {
+      note({ ok: false, error: "could not reach Anthropic" });
       return json({ error: "upstream" }, 502);
     }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) {
       const t = j?.error?.type || "upstream";
+      note({ ok: false, status: r.status, error: t, message: String(j?.error?.message || "").slice(0, 200) });
       return json({ error: t === "rate_limit_error" ? "rate_limited" : t === "authentication_error" ? "bad_key" : t === "invalid_request_error" && /credit/i.test(j?.error?.message || "") ? "no_credit" : "upstream" }, r.status === 429 ? 429 : 502);
     }
     const text = (j.content || []).filter((c) => c.type === "text").map((c) => c.text).join("");
-    return json({ text, truncated: j.stop_reason === "max_tokens" });
+    const usage = { in: j.usage?.input_tokens || 0, out: j.usage?.output_tokens || 0 };
+    note({ ok: true, ...usage });
+    return json({ text, truncated: j.stop_reason === "max_tokens", model: j.model || model, usage });
   }
 
   webSocketClose(ws, code) {
