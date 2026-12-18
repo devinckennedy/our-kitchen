@@ -2057,13 +2057,19 @@ ${content}
 
 Reply with only JSON in this shape:
 ${RECIPE_SHAPE}`;
-  let v;
-  try{v=await runAI(prompt,{signal:ctl.signal,what:"this recipe",images:imgs||undefined})}
+  let v,used=null;
+  try{lastAI=null;quietAI=true;v=await runAI(prompt,{signal:ctl.signal,what:"this recipe",images:imgs||undefined});used=lastAI}
   catch(e){if(out.isConnected)aiErr(out,e);else if(e?.code!=="cancelled")toast(errText(e?.code));return}
+  finally{quietAI=false}
   if(v?.error||!Array.isArray(v?.ingredients)||!v.ingredients.length){const m="Claude couldn’t find a recipe there. If the page needs a sign-in or the recipe is in a video, try a screenshot of it instead.";if(out.isConnected)out.innerHTML=`<p class="err">${m}</p>`;else toast(m);return}
   const r=fromClaude(normRecipe({...v,src:"own",srcUrl:meta.srcUrl,srcName:meta.srcName}));
   if(sheetEl.contains(out))closeSheet();
-  ui.recipe=r;ui.recipeId=null;if(location.hash!=="#recipes")location.hash="#recipes";renderRecipe();setTimeout(()=>$("r-out").scrollIntoView({behavior:"smooth",block:"start"}),60);snap();toast("Here it is. Save it to keep it.");
+  // Imported recipes are saved right away (Undo takes it back out).
+  const nid=canWrite()?await saveRecipe(r,null):null;
+  ui.recipe=nid?normRecipe(pickV(recipes.get(nid))):r;ui.recipeId=nid;if(location.hash!=="#recipes")location.hash="#recipes";renderRecipe();setTimeout(()=>$("r-out").scrollIntoView({behavior:"smooth",block:"start"}),60);snap();
+  if(!nid){toast("Here it is. Save it to keep it.");return}
+  const ln=linkNote&&Date.now()-linkNote.at<5000?linkNote:null;
+  toast(`Saved ${r.title} to our recipes${ln?". "+ln.msg:""}${used?` (${usageLine(used)})`:""}`,()=>{ln?.undo?.();recipes.delete(nid);del("recipes/"+nid);renderSaved();if(ui.recipeId===nid){ui.recipeId=null;renderRecipe()}toast("Removed it. It’s still shown below if you want to save it after all.")});
 }
 
 /* ---------- quick amount change from the recipe view ---------- */
