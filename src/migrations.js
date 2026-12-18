@@ -12,6 +12,114 @@ const sup = (n, lv, p, s, extra = {}) =>
 const tool = (n, l, extra = {}) =>
   ({ n, c: "tools", l, t: "count", q: 1, u: "each", min: 0, p: 0, s: "Other", rs: "remind", est: true, note: SEEN, used: 0, ...extra });
 
+// ---- 2026-12-17 shopping: WinCo (all ours) and Costco (our lines only), from the receipts and photos ----
+const DAY = "2026-12-17";
+const r2 = (n) => Math.round(n * 100) / 100;
+const nk = (s) => String(s || "").toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9]+/g, " ").trim()
+  .split(" ").map((w) => (w.length > 3 ? w.replace(/(es|s)$/, "") : w)).join(" ");
+const lvl = (n, c, l, extra = {}) => ({ n, c, l, t: "level", lv: 3, used: 0, ...extra });
+const cnt = (n, c, l, q, u, extra = {}) => ({ n, c, l, t: "count", q, u, min: 0, used: 0, ...extra });
+
+const WINCO = [
+  { text: "B/FOOD MAYO", id: "mayo", match: ["mayo", "mayonnaise"], q: 1, paid: 6.52, fill: { br: "Best Foods" }, add: lvl("Mayo", "sauce", "fridge", { br: "Best Foods", s: "WinCo" }) },
+  { text: "G/COOK DISPENSR (6 @ 0.97)", id: "good-cook-dispensers", q: 6, paid: 5.82, add: cnt("Dispensers", "tools", "cabinet", 6, "each", { br: "Good Cook", s: "WinCo", rs: "remind", note: "From the WinCo receipt (G/COOK DISPENSR, 6 at $0.97). Fix the name if they're something else." }) },
+  { text: "IMPERIAL SPREAD", id: "imperial-spread", match: ["margarine", "margarine spread", "imperial spread"], q: 1, paid: 3.72, add: lvl("Margarine spread", "dairy", "fridge", { br: "Imperial", s: "WinCo" }) },
+  { text: "WINCO GRK YOG", id: "greek-yogurt", match: ["greek yogurt"], q: 1, paid: 3.28, note: "WinCo brand" },
+  { text: "B/C CAKE MIX", id: "cake-mix", match: ["cake mix"], q: 1, paid: 1.38, add: cnt("Cake mix", "baking", "pantry", 1, "box", { br: "Betty Crocker", s: "WinCo" }) },
+  { text: "WINCO TOMATO SC (4 @ 0.95)", id: "tomato-sauce", match: ["tomato sauce"], q: 4, paid: 3.80, add: cnt("Tomato sauce", "beans", "pantry", 4, "can", { br: "WinCo", sz: "15 oz", s: "WinCo" }) },
+  { text: "R/RITA BEANS (2 @ 1.58)", id: "refried-beans", match: ["refried beans"], q: 2, paid: 3.16 },
+  { text: "B/BUNNY ICE CREAM", id: "ice-cream", match: ["ice cream"], q: 1, paid: 3.87, add: lvl("Ice cream", "snack", "freezer", { br: "Blue Bunny", s: "WinCo" }) },
+  { text: "G/MEDAL FLOUR", id: "self-rising-flour", match: ["self rising flour", "self-rising flour"], q: 1, paid: 4.97, add: lvl("Self-rising flour", "baking", "pantry", { br: "Gold Medal", sz: "5 lb", s: "WinCo" }) },
+  { text: "WINCO SHRED CHS", id: "mexican-cheese", match: ["mexican cheese blend"], q: 1, paid: 6.88, fill: { br: "WinCo", sz: "32 oz" } },
+  { text: "LETT,ICEBERG", id: "iceberg", match: ["iceberg lettuce"], q: 1, paid: 1.98, lot: {} },
+  { text: "ONIONS,YLW 3#", id: "onions", match: ["onions", "yellow onions"], q: 1, paid: 1.84, fill: { sz: "3 lb bag" } },
+  { text: "D/PANCHO WRAP", id: "tortillas", match: ["carb-control tortillas"], q: 1, paid: 4.48 },
+  { text: "FLOUR,WHOLE WHEAT 1.63 lb @ 0.48/lb", id: "whole-wheat-flour", match: ["whole wheat flour"], q: 1, paid: 0.78, note: "1.63 lb from the bulk bins", add: lvl("Whole wheat flour", "baking", "pantry", { sz: "about 1.6 lb, bulk", s: "WinCo" }) },
+  { text: "REFILLABLE LIGHTE", id: "lighter", match: ["lighter", "refillable lighter"], q: 1, paid: 2.22, add: cnt("Refillable lighter", "tools", "drawer", 1, "each", { s: "WinCo", rs: "remind" }) },
+  { text: "WINCO PRCHMNT PAPE", id: "parchment", match: ["parchment paper"], q: 1, paid: 2.38, fill: { br: "WinCo" } },
+  { text: "WINCO MARSHMALLOW", id: "marshmallows", match: ["marshmallows"], q: 1, paid: 1.58, add: lvl("Marshmallows", "baking", "pantry", { br: "WinCo", s: "WinCo" }) },
+  { text: "FLOUR,UNBLEACHED ENR 3.46 lb @ 0.58/lb", id: "ap-flour", match: ["all-purpose flour"], q: 1, paid: 2.01, note: "3.46 lb from the bulk bins" },
+  { text: "WINCO BREAD", id: "bread", match: ["bread"], q: 1, paid: 1.48, fill: { br: "WinCo", sz: "20 oz, round top white" } },
+  { x: true, n: "Medicine (2 items)", q: 2, paid: 7.31 },
+  { x: true, n: "Personal care", q: 1, paid: 8.21 },
+  { text: "CENTO TOMTO PST (2 @ 2.35)", id: "tomato-paste", match: ["tomato paste"], q: 2, paid: 4.70, add: cnt("Tomato paste (tube)", "sauce", "pantry", 2, "tube", { br: "Cento", sz: "4.56 oz, double concentrated", s: "WinCo" }) },
+  { text: "WINCO T/TISS", id: "toilet-paper", match: ["toilet paper"], q: 1, paid: 4.98, add: lvl("Toilet paper", "supplies", "house", { br: "WinCo", s: "WinCo" }) },
+  { text: "ALANI ENERGY (2 @ 2.28)", id: "energy-drinks", match: ["energy drinks"], q: 2, paid: 4.56, add: cnt("Energy drinks", "drink", "fridge", 2, "can", { br: "Alani Nu", s: "WinCo" }) },
+  { text: "ONIONS,GREEN (2 @ 0.98)", id: "green-onions", match: ["green onions", "scallions"], q: 2, paid: 1.96, lot: {}, add: cnt("Green onions", "produce", "fridge", 2, "bunch", { fd: 5, s: "WinCo" }) },
+  { text: "DR PEPPER (2 @ 6.68)", id: "dr-pepper", match: ["dr pepper"], q: 2, paid: 13.36, note: "Zero Sugar Cream Soda 12-packs", fill: { sz: "12-pack" } },
+];
+const COSTCO = [
+  { text: "KS EGG WHITE", id: "egg-whites", match: ["liquid egg whites", "egg whites"], q: 6, paid: 10.99, recount: { t: "count", q: 6, u: "carton", min: 1, lv: null }, set: { br: "Kirkland", sz: "16 oz carton", s: "Costco" }, note: "6 cartons" },
+  { x: true, n: "Throw blanket", q: 1, paid: 21.99 },
+  { text: "TIDE AP +OXI", id: "laundry-detergent", match: ["laundry detergent"], q: 1, paid: 15.99, add: lvl("Laundry detergent", "clean", "house", { br: "Tide", s: "Costco" }) },
+  { text: "KS LBC", id: "breaded-chicken-chunks", match: ["breaded chicken chunks"], q: 1, paid: 14.99, add: lvl("Breaded chicken chunks", "protein", "freezer", { br: "Kirkland", sz: "lightly breaded, fully cooked", s: "Costco" }) },
+  { text: "ROMA TOMATO", id: "roma-tomatoes", match: ["roma tomatoes"], q: 1, paid: 7.49, lot: {}, add: lvl("Roma tomatoes", "produce", "counter", { sz: "3 lb", fd: 7, s: "Costco" }) },
+  { text: "ROSEMARY PRM", id: "rosemary-parmesan-bread", match: ["rosemary parmesan bread"], q: 1, paid: 7.99, add: lvl("Rosemary parmesan bread", "grains", "counter", { s: "Costco", note: "From the Costco receipt (ROSEMARY PRM). Fix the name if it's something else." }) },
+  { text: "GND CHKN", id: "ground-chicken", match: ["ground chicken"], q: 4, paid: 25.99, lot: { ub: "2026-12-24" }, add: cnt("Ground chicken", "protein", "fridge", 4, "pack", { br: "Fulton Valley Farms", sz: "2 lb, 93% lean", s: "Costco", note: "Package says use or freeze by Dec 24." }) },
+  { text: "BEEF BROTH", id: "beef-broth", match: ["beef broth", "beef bone broth"], q: 6, paid: 21.99, note: "count assumed", add: cnt("Beef broth", "soup", "pantry", 6, "carton", { br: "Kirkland", sz: "32 oz", s: "Costco", note: "From the Costco receipt. I assumed a 6-pack of 32 oz cartons; fix the count if not." }) },
+  { text: "ZIPLOC GAL", id: "ziploc-gallon", match: ["gallon storage bags"], q: 1, paid: 14.99 },
+  { text: "CHUNK LTTUNA", id: "tuna", match: ["chunk light tuna in water"], q: 8, paid: 17.59, note: "8 cans assumed" },
+  { text: "BTB CHICKEN", id: "btb-chicken", match: ["better than bouillon, chicken"], q: 1, paid: 9.69, fill: { sz: "21 oz, organic reduced sodium" } },
+  { text: "CASCADE GEL", id: "cascade", match: ["cascade dishwasher pods"], q: 1, paid: 12.49, note: "gel this time" },
+  { text: "ORG BELLAS", id: "baby-bella-mushrooms", match: ["baby bella mushrooms", "mushrooms"], q: 1, paid: 5.99, lot: {}, add: lvl("Baby bella mushrooms", "produce", "fridge", { br: "Champs organic", sz: "24 oz", fd: 5, s: "Costco" }) },
+  { text: "PORKSHOULDER (separate receipt)", id: "pork-shoulder", match: ["pork shoulder"], q: 15.98, paid: 39.79, lot: {}, add: cnt("Pork shoulder", "protein", "fridge", 15.98, "lb", { br: "Swift", sz: "2 boneless roasts, saddle pack", s: "Costco", note: "Sell-by Dec 22 on the pack." }) },
+];
+
+function loadTrip(db, specs, store) {
+  const all = db.list("items"), grocery = db.list("grocery"), out = [];
+  for (const L of specs) {
+    if (L.x) { out.push({ n: L.n, q: L.q, price: L.paid, x: true }); continue; }
+    let path = "items/" + L.id, it = db.get(path);
+    if (!it && L.match) {
+      const want = L.match.map(nk);
+      const hit = all.find((x) => want.includes(nk(x.data.n)) || want.includes(nk(String(x.data.n).split(",")[0])));
+      if (hit) { path = hit.path; it = hit.data; }
+    }
+    const q = L.q, unit = r2(L.paid / q);
+    const lot = (doc) => {
+      const l = { st: L.lot.st || (doc.l === "freezer" ? "frozen" : "fresh"), d: DAY };
+      if (doc.t !== "level") l.q = q;
+      if (L.lot.ub) l.ub = L.lot.ub;
+      return l;
+    };
+    if (!it) {
+      if (!L.add) continue;
+      it = { ...L.add, p: unit };
+      if (L.lot) it.lots = [lot(it)];
+    } else {
+      const f = { ig: false, p: unit };
+      if (L.recount) Object.assign(f, L.recount);
+      else if (it.t === "level") f.lv = 3;
+      else f.q = r2((+it.q || 0) + q);
+      for (const [k, v] of Object.entries(L.fill || {})) if (it[k] == null || it[k] === "") f[k] = v;
+      Object.assign(f, L.set || {});
+      if (it.est) f.est = false;
+      if (typeof it.note === "string" && it.note.startsWith("Added as a common item")) f.note = null;
+      if (it.fl) f.fl = false;
+      const next = { ...it, ...f };
+      if (L.lot) {
+        if (next.t === "level") f.lots = [lot(next)];
+        else {
+          const prevQ = +it.q || 0, had = Array.isArray(it.lots) ? it.lots : prevQ > 0 ? [{ q: prevQ, st: it.l === "freezer" ? "frozen" : "fresh" }] : [];
+          f.lots = [...had, lot(next)];
+        }
+      }
+      it = { ...it, ...f };
+      for (const k of Object.keys(it)) if (it[k] === null) delete it[k];
+    }
+    db.set(path, it);
+    const id = path.slice(6);
+    for (const g of grocery) {
+      if (g.data.done) continue;
+      if (g.id === id || g.data.itemId === id || (!g.data.itemId && nk(g.data.n) === nk(it.n))) db.del(g.path);
+    }
+    const line = { n: it.n, itemId: id, q, price: L.paid, unit, text: L.text };
+    if (L.note) line.note = L.note;
+    out.push(line);
+  }
+  return out;
+}
+
 export default [
   {
     id: "2026-12-17-tools-and-disposables",
@@ -36,6 +144,21 @@ export default [
     patch: {
       "items/napkins": { when: { c: "clean" }, set: { c: "supplies" } },
       "items/hefty-bags": { when: { c: "clean" }, set: { c: "supplies" } },
+    },
+  },
+{
+    id: "2026-12-17-winco-costco-shopping",
+    run(db) {
+      const now = Date.now();
+      const w = loadTrip(db, WINCO, "WinCo");
+      db.set("trips/2026-12-17-winco", {
+        date: DAY, store: "WinCo", lines: w, spent: r2(w.reduce((a, l) => a + (l.price || 0), 0)), tax: 3.90, total: 111.13, src: "receipt", at: now,
+      });
+      const c = loadTrip(db, COSTCO, "Costco");
+      db.set("trips/2026-12-17-costco", {
+        date: DAY, store: "Costco", lines: c, spent: r2(c.reduce((a, l) => a + (l.price || 0), 0)), tax: 6.28, total: 234.24, src: "receipt", at: now + 1,
+        note: "Shared receipt: only our lines are here (the hand-checked lines were family's). The pork shoulder was rung up separately. Total is our share with tax.",
+      });
     },
   },
 ];

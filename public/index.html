@@ -175,6 +175,7 @@ body:not([data-tab=kitchen]) .band h1{font-size:clamp(26px,4vw,34px)}
 <main>
 <section id="v-kitchen" class="wrap view">
   <p class="status" id="status" role="status">Loading your kitchen…</p>
+  <div class="panel usesoon" id="usesoon" hidden></div>
   <div class="panel">
     <div class="ph"><h2>Go-tos</h2><span class="mt">Pinned staples</span></div>
     <div id="gotos"><p class="mt">Pin staples from any item’s edit screen.</p></div>
@@ -347,7 +348,7 @@ body:not([data-tab=kitchen]) .band h1{font-size:clamp(26px,4vw,34px)}
   </form>
   <div class="gtools">
     <button class="btn dk" type="button" data-act="bulk">Add several</button>
-    <button class="btn pri" type="button" id="g-put" disabled>Put away checked</button>
+    <button class="btn pri" type="button" id="g-put" disabled>Put away checked…</button>
     <button class="btn" type="button" id="g-clear" disabled>Clear checked</button>
     <button class="btn" type="button" id="g-copy">Copy list</button>
   </div>
@@ -359,6 +360,10 @@ body:not([data-tab=kitchen]) .band h1{font-size:clamp(26px,4vw,34px)}
   </details>
   <div id="glist"></div>
   <div id="gsoon"></div>
+  <details class="lowbox" id="tripsbox">
+    <summary><span class="lt">Past trips</span><span class="ls" id="trips-s"></span></summary>
+    <div id="trips"></div>
+  </details>
 </section>
 
 <style>
@@ -450,6 +455,32 @@ details textarea{min-height:150px;margin:12px 0 10px}
 .bkr b{font-size:16px}.bkr small{display:block;font-weight:500;color:var(--mute)}
 .bkr small.on{color:var(--amber)}
 .bkw{border-top:1px solid var(--line)}.bkw .bkr{border-top:0}.bkx{display:block;margin:-6px 0 6px 34px;font-size:14px;text-align:left}
+.nm .fz{display:block;font-style:normal;font-size:13px;font-weight:700;line-height:1.3;color:var(--ok)}.nm .fz:empty{display:none}
+.fz.soon{color:var(--amber)}.fz.past{color:var(--tomato)}.fz.frz{color:#1386a3}
+.usesoon{margin-bottom:16px;border-color:color-mix(in srgb,var(--amber) 45%,var(--line))}
+.us{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.us .nm small{color:var(--amber);font-weight:700}.us.past .nm small{color:var(--tomato)}
+.usb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:560px){.us{grid-template-columns:1fr}.usb{justify-content:flex-start}}
+.subh{font:700 17px/1.2 var(--h);margin:14px 0 6px}
+.lot,.ckr{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px 10px;align-items:end;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;position:relative}
+.lot .lotdue{grid-column:1/-1;color:var(--mute);font-weight:700}
+.ckr .ck-n{grid-column:1/-1}
+.lot .x,.ckr .x{position:absolute;top:4px;right:4px;width:36px;height:36px;border:0;background:none;font-size:20px;color:var(--mute);cursor:pointer}
+.ebx{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+.phs{display:grid;gap:4px;margin-bottom:8px}.phs span{font-size:14px}
+.phl div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.phl small{color:var(--mute)}
+.trr{display:grid;grid-template-columns:28px minmax(0,1fr) 64px 92px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.trr.off{opacity:.55}
+.trr input[type=checkbox]{width:22px;height:22px;accent-color:var(--band)}
+.trn b{display:block;font-size:15px;line-height:1.25}.trn small{display:block;color:var(--mute);font-size:12.5px;line-height:1.3}
+.trn input{width:100%}
+.trr .trq,.trp input{width:100%;min-height:40px;text-align:right}
+.trp{display:flex;align-items:center;gap:2px}.trp i{font-style:normal;color:var(--mute)}
+.trow{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 2px;font:inherit;color:var(--ink);cursor:pointer;min-height:52px}
+.trow small{display:block;color:var(--mute);font-size:13px}.trow>span:last-child{font-weight:800}
+#tripsbox{margin-top:22px}
 details.rare{margin-top:22px;border-top:2px dashed var(--line);padding-top:6px}
 details.rare summary{display:flex;align-items:center;gap:12px;min-height:52px;cursor:pointer;list-style:none;--c:#6b705f}
 details.rare summary::-webkit-details-marker{display:none}
@@ -510,11 +541,11 @@ details.rare summary small{color:var(--mute);font-weight:600}details.rare .tape{
 <script>
 {
 /* ---------- constants & helpers ---------- */
-const CATS=[["produce","Produce","#3f9a43","Produce"],["protein","Meat & seafood","#cf3f2a","Meat"],["dairy","Dairy & eggs","#2f6fd6","Dairy"],["frozen","Frozen fruit & veg","#1386a3","Frozen"],["grains","Bread, grains & noodles","#a87a12","Grains"],["beans","Canned veg & beans","#5f7a17","Beans"],["fruit","Canned fruit & coconut","#d2660c","Fruit"],["soup","Soups, broth & bases","#8f5229","Soups"],["sauce","Sauces & condiments","#c2245c","Sauces"],["oil","Oils, vinegar & wine","#8f7000","Oils"],["spice","Spices & seasonings","#ad4b25","Spices"],["baking","Baking & desserts","#c2558f","Baking"],["snack","Snacks & treats","#7653c6","Snacks"],["drink","Drinks & supplements","#0f8a77","Drinks"],["clean","Cleaning & household","#667085","Cleaning"],["supplies","Disposables & wraps","#3f7896","Wraps"],["tools","Kitchen tools","#5b5f97","Tools"]];
+const CATS=[["prepped","Cooked & ready","#c7612f","Cooked"],["produce","Produce","#3f9a43","Produce"],["protein","Meat & seafood","#cf3f2a","Meat"],["dairy","Dairy & eggs","#2f6fd6","Dairy"],["frozen","Frozen fruit & veg","#1386a3","Frozen"],["grains","Bread, grains & noodles","#a87a12","Grains"],["beans","Canned veg & beans","#5f7a17","Beans"],["fruit","Canned fruit & coconut","#d2660c","Fruit"],["soup","Soups, broth & bases","#8f5229","Soups"],["sauce","Sauces & condiments","#c2245c","Sauces"],["oil","Oils, vinegar & wine","#8f7000","Oils"],["spice","Spices & seasonings","#ad4b25","Spices"],["baking","Baking & desserts","#c2558f","Baking"],["snack","Snacks & treats","#7653c6","Snacks"],["drink","Drinks & supplements","#0f8a77","Drinks"],["clean","Cleaning & household","#667085","Cleaning"],["supplies","Disposables & wraps","#3f7896","Wraps"],["tools","Kitchen tools","#5b5f97","Tools"]];
 const CM=Object.fromEntries(CATS.map(([k,l,c,s],i)=>[k,{k,l,c,s,i}]));
 const OTHER={k:"other",l:"Other",c:"#7a7f73",s:"Other",i:99};
 const cat=k=>CM[k]||OTHER;
-const LOCS=[["fridge","Fridge"],["freezer","Freezer"],["pantry","Pantry rack"],["shelf","Wall shelves"],["spice","Spice cabinet"],["cupboard","Oil cupboard"],["counter","Counter"],["top","Top shelf"],["sink","Under the sink"],["drawer","Drawers"],["cabinet","Cabinets"]];
+const LOCS=[["fridge","Fridge"],["freezer","Freezer"],["pantry","Pantry rack"],["shelf","Wall shelves"],["spice","Spice cabinet"],["cupboard","Oil cupboard"],["counter","Counter"],["top","Top shelf"],["sink","Under the sink"],["drawer","Drawers"],["cabinet","Cabinets"],["house","Around the house"]];
 const LM=Object.fromEntries(LOCS);
 const LEVELS=["Out","Low","Good","Full"];
 const STORES=["WinCo","Costco","Other"];
@@ -558,11 +589,11 @@ const alerting=it=>isLow(it)&&!it.ig&&rule(it)!=="plan"&&!it.fl;
 function listEntry(id){const g=grocery.get(id);if(g&&!g.done)return g;for(const x of grocery.values())if(!x.done&&x.itemId===id)return x;return null}
 const onList=id=>!!listEntry(id);
 const amount=it=>!it?"":it.t==="level"?LEVELS[it.lv??2]:num(it.q)+" "+unit(it.u,+it.q);
-const meta=it=>[it.br,it.sz,LM[it.l],it.fq==="rare"?(ui.q.trim()?"rarely used":""):rule(it)==="plan"?"buy for planned meals":"",it.est?"estimate":"",it.nd?"details to add":""].filter(Boolean).join(" · ");
+const meta=it=>it.comp?[LM[it.l],"made "+dMD(it.comp.made||today())+(it.comp.from?.length&&items.get(it.comp.from[0])?" from "+items.get(it.comp.from[0]).n.toLowerCase():"")].join(" · "):[it.br,it.sz,LM[it.l],it.fq==="rare"?(ui.q.trim()?"rarely used":""):rule(it)==="plan"?"buy for planned meals":"",it.est?"estimate":"",it.nd?"details to add":""].filter(Boolean).join(" · ");
 const byCat=(a,b)=>cat(a.c).i-cat(b.c).i||String(a.n).localeCompare(String(b.n));
 const GUESS=[["supplies",/plastic wrap|cling wrap|foil|parchment|wax paper|paper towel|napkin|ziploc|zip ?lock|sandwich bag|freezer bag|storage bag|trash bag|garbage bag|paper plate|plastic (cup|fork|spoon)|coffee filter|liner|gloves|toothpick|skewer/i],["tools",/\b(pan|pot|skillet|knife|knives|spatula|whisk|ladle|tongs|peeler|grater|colander|strainer|cutting board|mixer|blender|air fryer|instant pot|slow cooker|rice cooker|thermometer|measuring|sheet pan|baking dish|kettle)\b/i],["soup",/soup|broth|stock|bouillon|curry (mix|roux|block)|ramen/i],["baking",/sugar|flour|baking|yeast|vanilla|cocoa|chocolate chip|sprinkles|gelatin|pudding mix|cornstarch|molasses|sweetener/i],["drink",/juice|soda|coffee|\btea\b|sparkling|water\b|shake|electrolyte|lemonade|kombucha|protein powder|creatine|collagen/i],["frozen",/frozen|ice cream/i],["clean",/soap|detergent|cleaner|bleach|sponge|dishwasher|scrub/i],["oil",/vinegar|\boil\b|cooking wine/i],["sauce",/peanut butter|sauce|caper|olive|pickle|ketchup|mustard|mayo|salsa|dressing|paste|jam|jelly|syrup|honey|hummus/i],["spice",/seasoning|spice|cumin|paprika|oregano|cinnamon|powder|\bsalt\b|pepper(corns| flakes)|thyme|rosemary|nutmeg|chili flakes/i],["snack",/chips|crackers|cookies|popcorn|pretzel|\bbars?\b|nuts|almonds|cashews|jerky|granola|candy|gummies/i],["produce",/lettuce|greens|spinach|kale|arugula|cilantro|parsley|basil|mint|herb|avocado|tomato|onion|garlic|bell pepper|jalape|cucumber|zucchini|mushroom|lemon|lime|apple|banana|berr|potato|carrot|celery|scallion|cabbage|corn on/i],["protein",/chicken|beef|pork|turkey|fish|salmon|tuna|shrimp|sausage|bacon|steak|tofu|ham\b/i],["dairy",/milk|cheese|yogurt|cream|butter|egg/i],["oil",/vinegar|oil\b|wine/i],["sauce",/sauce|caper|olive|pickle|ketchup|mustard|mayo|salsa|dressing|paste|jam/i],["grains",/rice|pasta|noodle|bread|tortilla|flour|oat|quinoa|bun|roll/i],["spice",/seasoning|spice|cumin|paprika|oregano|cinnamon|powder|salt/i],["beans",/bean|chickpea|lentil/i]];
 const guessCat=n=>{for(const[k,re]of GUESS)if(re.test(n))return k;return"other"};
-const CAT_DEF={produce:{l:"counter",t:"level",fd:5},protein:{l:"freezer",t:"level"},dairy:{l:"fridge",t:"level",fd:7},frozen:{l:"freezer",t:"level"},grains:{l:"pantry",t:"level"},beans:{l:"pantry",t:"count",u:"can"},fruit:{l:"pantry",t:"count",u:"can"},soup:{l:"pantry",t:"count",u:"can"},sauce:{l:"fridge",t:"level"},oil:{l:"cupboard",t:"level"},spice:{l:"spice",t:"level"},baking:{l:"shelf",t:"level"},snack:{l:"pantry",t:"level"},drink:{l:"fridge",t:"count",u:"bottle"},clean:{l:"sink",t:"level"},supplies:{l:"drawer",t:"level"},tools:{l:"cabinet",t:"count",u:"each"}};
+const CAT_DEF={prepped:{l:"fridge",t:"count",u:"serving"},produce:{l:"counter",t:"level",fd:5},protein:{l:"freezer",t:"level"},dairy:{l:"fridge",t:"level",fd:7},frozen:{l:"freezer",t:"level"},grains:{l:"pantry",t:"level"},beans:{l:"pantry",t:"count",u:"can"},fruit:{l:"pantry",t:"count",u:"can"},soup:{l:"pantry",t:"count",u:"can"},sauce:{l:"fridge",t:"level"},oil:{l:"cupboard",t:"level"},spice:{l:"spice",t:"level"},baking:{l:"shelf",t:"level"},snack:{l:"pantry",t:"level"},drink:{l:"fridge",t:"count",u:"bottle"},clean:{l:"sink",t:"level"},supplies:{l:"drawer",t:"level"},tools:{l:"cabinet",t:"count",u:"each"}};
 function localGuess(name){
   const c=guessCat(name);if(c==="other")return null;const d={c,...CAT_DEF[c]};
   const u=/\bcans?\b|canned/i.test(name)?"can":/\bbox(es)?\b/i.test(name)?"box":/\bbottles?\b/i.test(name)?"bottle":/\bjars?\b/i.test(name)?"jar":null;
@@ -676,9 +707,17 @@ function toast(msg,undo){const t=$("toast");t.innerHTML="<span></span>"+(undo?'<
 
 function patchItem(id,fields,label,undoable=true){
   const it=items.get(id);if(!it||!canWrite())return;
+  if(safeKind(it)&&!("lots" in fields)){
+    if(it.t!=="level"&&"q" in fields&&Array.isArray(it.lots)&&it.lots.length)fields={...fields,lots:lotsOf({...it,q:fields.q})};
+    else if(it.t==="level"&&"lv" in fields&&(fields.lv===0||(it.lv??2)===0)&&it.lots)fields={...fields,lots:[]};
+  }
   const wasLow=isLow(it),prev={};for(const k in fields)prev[k]=it[k]===undefined?null:it[k];
   Object.assign(it,fields);updateRows(id);refresh();
   queue("items/"+id,fields);
+  if((it.comp||it.c==="prepped")&&it.t!=="level"&&isOut(it)){
+    const keepDoc={...it,...prev};delete keepDoc.id;items.delete(id);del("items/"+id);renderKitchen();refresh();
+    toast(`Finished the ${it.n}`,()=>{items.set(id,{...keepDoc,id});put("items/"+id,keepDoc);renderKitchen();refresh()});return;
+  }
   if(!wasLow&&isLow(it)&&rule(it)==="auto"&&!onList(id)){addToList({itemId:id,src:"auto"},true);label=`${it.n} is low, so it’s on the list now`}
   if(undoable&&label){let b=bursts.get(id);if(!b||Date.now()-b.t>5000)b={prev:{...prev}};else for(const k in prev)if(!(k in b.prev))b.prev[k]=prev[k];b.t=Date.now();bursts.set(id,b);toast(label,()=>{bursts.delete(id);patchItem(id,b.prev,null,false)})}
   schedulePlan();
@@ -690,12 +729,13 @@ function ctlHTML(it){
   return `<div class="stp"><button type="button" data-act="dec" aria-label="Used one">−</button><span class="q">${num(it.q)}<i>${esc(unit(it.u,+it.q))}</i></span><button type="button" data-act="inc" aria-label="Add one">+</button></div>`;
 }
 const rowCls=it=>"row"+(isLow(it)?" low":"")+(isOut(it)?" out":"")+(rule(it)==="plan"?" plan":"");
-function rowHTML(it){return `<div class="${rowCls(it)}" data-id="${esc(it.id)}" style="--c:${cat(it.c).c}"><span class="dot"></span><button class="nm" type="button" data-act="edit"><b>${esc(it.n)}</b><span class="bad lo">low</span><span class="bad ou">out</span><small>${esc(meta(it))}</small></button>${ctlHTML(it)}</div>`}
+function rowHTML(it){return `<div class="${rowCls(it)}" data-id="${esc(it.id)}" style="--c:${cat(it.c).c}"><span class="dot"></span><button class="nm" type="button" data-act="edit"><b>${esc(it.n)}</b><span class="bad lo">low</span><span class="bad ou">out</span><small>${esc(meta(it))}</small>${(()=>{const z=fzLine(it);return `<em class="fz ${z.c}">${esc(z.t)}</em>`})()}</button>${ctlHTML(it)}</div>`}
 function updateRows(id){
   const it=items.get(id);if(!it)return;
   document.querySelectorAll(`.row[data-id="${CSS.escape(id)}"]`).forEach(el=>{
     el.className=rowCls(it);
     el.querySelector(".nm b").textContent=it.n;el.querySelector(".nm small").textContent=meta(it);
+    const fz=el.querySelector(".nm .fz");if(fz){const z=fzLine(it);fz.textContent=z.t;fz.className="fz "+z.c}
     const lv=el.querySelector(".lv"),q=el.querySelector(".q");
     if(it.t==="level"&&lv){const v=it.lv??2,o=lv.querySelector(".b0");lv.dataset.v=v;lv.querySelector(".lvw").textContent=LEVELS[v];if(o){o.setAttribute("aria-pressed",v===0);o.setAttribute("aria-label",v===0?"Out. Tap to set back to low":"Mark it out")}}
     else if(it.t!=="level"&&q){q.firstChild.textContent=num(it.q);q.querySelector("i").textContent=unit(it.u,+it.q)}
@@ -764,7 +804,7 @@ function refresh(){
   $("f-low").textContent=low;$("f-val").textContent=usd0(val);$("f-meals").textContent=up;
   $("f-list").textContent=usd0(gt);$("f-list-n").textContent=`grocery list, ${gn} item${gn===1?"":"s"}`;
   $("tb-list").textContent=gn?String(gn):"";
-  renderAlerts();renderShelf();renderUsed();
+  renderAlerts();renderShelf();renderUsed();renderUseSoon();
 }
 
 /* ---------- sheets ---------- */
@@ -810,6 +850,7 @@ ${aiMode!=="copy"?`<div class="af"><button class="btn sm dk" type="button" data-
 <label class="full">Note<input id="e-note" maxlength="140" value="${esc(d.note||"")}"></label>
 <label class="sw"><input type="checkbox" id="e-fav"${d.fav?" checked":""}> Pin to go-tos</label>
 ${it?`<p class="mt">Used ${it.used||0} time${it.used===1?"":"s"}${it.lu?", last on "+esc(it.lu):""}.${onList(id)?` On the grocery list (${num(listEntry(id).q||1)} at ${esc(listEntry(id).s||"WinCo")}${listEntry(id).forMeal?", for "+esc(listEntry(id).forMeal):""}).`:""}</p>`:""}
+${it?`<div class="ebx">${safeKind(it)||["fridge","freezer"].includes(it.l)?'<button class="btn sm" type="button" data-act="e-store">Storage and dates</button>':""}${!["tools","supplies","clean","prepped"].includes(it.c)?'<button class="btn sm" type="button" data-act="e-cook">Cook it into…</button>':""}</div>${priceHTML(id)}`:""}
 <div class="sa"><button class="btn pri" type="submit">${it?"Save":"Add item"}</button>${it?`<button class="btn" type="button" data-act="e-list"${onList(id)?" disabled":""}>${onList(id)?"On the list":"Add to list"}</button><button class="btn warn" type="button" data-act="e-del">Delete</button>`:""}<button class="btn" type="button" data-act="close">Cancel</button></div>
 </form>`);
   const f=$("ed"),sync=()=>f.classList.toggle("is-level",$("e-t").value==="level");
@@ -906,15 +947,17 @@ Our kitchen inventory (name [id] — amount):
 ${invText()}${tools?"\nKitchen tools: "+tools:""}
 
 Reply with only JSON:
-{"kind":"products","items":[{"itemId":null,"name":"Chicken broth","brand":"Kirkland","qty":1,"left":"low","category":"soup","location":"pantry","track":"count","unit":"box","size":"32 oz","price":2.49,"store":"Costco","serving":"1 cup","kcal":10,"protein":1,"carbs":1,"fat":0,"freshDays":null,"note":""}]}
+{"kind":"products","store":"","date":"","tax":0,"total":0,"items":[{"itemId":null,"name":"Chicken broth","brand":"Kirkland","qty":1,"left":"low","category":"soup","location":"pantry","track":"count","unit":"box","size":"32 oz","price":2.49,"paid":0,"kitchen":true,"marked":false,"store":"Costco","serving":"1 cup","kcal":10,"protein":1,"carbs":1,"fat":0,"freshDays":null,"note":""}]}
 itemId: when an item is something we already keep, put its id from the inventory (the same kind of thing, even if the brand or size differs); otherwise null. name is a short plain name without the brand. qty is how many are in the photo, on the list line, or on the receipt line.
-left: for products, how much seems to be left: "empty", "low" (nearly out), "some", "full" (or unopened), or "unknown" if you can't tell. For lists and receipts use "unknown", and only name, itemId, qty, category, price, store and note are needed. On a receipt, price is what we paid for one.
-${FIELD_RULES()}`;
+left: for products, how much seems to be left: "empty", "low" (nearly out), "some", "full" (or unopened), or "unknown" if you can't tell. For lists and receipts use "unknown", and only name, itemId, qty, category, paid, kitchen, marked and note are needed. store, date, tax and total are only for receipts.
+${FIELD_RULES()}
+${RECEIPT_RULES}`;
   let v;
   try{v=await runAI(prompt,{tier:"default",signal:ctl.signal,images:[img],what:"the photo"})}
   catch(e){if(e?.code==="cancelled")closeSheet();else if($("pk-out"))$("pk-out").innerHTML=`<p class="err">${esc(errText(e?.code))}</p>`;return}
   const kind=["list","receipt"].includes(v?.kind)?v.kind:"products",raw=(Array.isArray(v?.items)?v.items:Array.isArray(v)?v:v?.name?[v]:[]).filter(x=>x&&String(x.name||"").trim()).slice(0,40);
   if(!raw.length){$("pk-out").innerHTML=`<p class="err">Claude couldn’t make out anything in that photo. A closer shot of the label usually works.</p>`;return}
+  if(kind==="receipt"){openTrip({title:"Save this receipt",store:String(v.store||"").slice(0,40)||undefined,date:/^\d{4}-\d\d-\d\d$/.test(v.date)?v.date:undefined,total:+v.total||0,tax:+v.tax||0,lines:receiptLines(v),src:"receipt"});return}
   if(kind==="list"){openBulk("",raw.map(x=>toRow(String(x.name),+x.qty||1,{itemId:x.itemId&&items.has(String(x.itemId))?String(x.itemId):null,c:x.category,s:x.store==="Costco"?"Costco":x.store==="WinCo"?"WinCo":undefined,p:x.price,note:String(x.note||"").slice(0,80),ai:true})));$("bk-out").insertAdjacentHTML("afterbegin",'<p class="mt">Read as a shopping list.</p>');return}
   const byId=new Map(),list=[];
   for(const x of raw){
@@ -1290,6 +1333,316 @@ function copyList(){
   copyText(txt,"List copied");
 }
 
+/* ---------- freshness & food safety ---------- */
+// Fridge limits from the FoodSafety.gov cold storage chart: warn from lo days, use by hi days.
+const SAFE={
+  ground:{l:"Raw ground meat or poultry",lo:1,hi:2,frz:"3–4 months"},
+  poultry:{l:"Raw poultry",lo:1,hi:2,frz:"9–12 months"},
+  seafood:{l:"Raw fish or seafood",lo:1,hi:2,frz:"a few months"},
+  red:{l:"Raw roasts, steaks or chops",lo:3,hi:5,frz:"4–12 months"},
+  cooked:{l:"Cooked food and leftovers",lo:3,hi:4,frz:"2–3 months"},
+  produce:{l:"Fresh produce",fresh:true}
+};
+const SAFE_OPTS=[["ground","Raw ground meat or poultry (1–2 days)"],["poultry","Raw poultry (1–2 days)"],["seafood","Raw fish or seafood (1–2 days)"],["red","Raw roasts, steaks or chops (3–5 days)"],["cooked","Cooked food (3–4 days)"],["produce","Fresh produce (its fresh days)"],["none","Don’t time this one"]];
+const NOT_RAW=/canned|chunk|cooked|breaded|nugget|jerky|\bballs?\b|tuna|deli|lunch|bacon|scraps|hot ?dog|frank|smoked|cured|broth|bouillon|soup/i;
+function safeKind(it){
+  if(!it)return null;
+  if(it.sf)return SAFE[it.sf]?it.sf:null;
+  if(it.comp||it.c==="prepped")return"cooked";
+  if(it.c==="protein"&&it.l!=="pantry"&&!NOT_RAW.test(it.n)){
+    if(/\bground\b|burger|sausage/i.test(it.n))return"ground";
+    if(/salmon|fish|shrimp|prawn|\bcod\b|tilapia|halibut|scallop|crab|lobster|seafood|mahi|trout/i.test(it.n))return"seafood";
+    if(/pork|beef|steak|roast|\bchops?\b|lamb|shoulder|brisket|\bribs?\b|loin|veal|venison/i.test(it.n))return"red";
+    if(/chicken|turkey|duck|poultry|thigh|wing|drumstick|breast/i.test(it.n))return"poultry";
+  }
+  if(it.c==="produce"&&(+it.fd>0||FRESH.test(it.n)))return"produce";
+  return null;
+}
+const daysBetween=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const relDay=s=>{const n=daysBetween(today(),s);return n===0?"today":n===1?"tomorrow":n===-1?"yesterday":n>1&&n<7?dDay(s):dMD(s)};
+function lotEnd(it,l){
+  const K=SAFE[safeKind(it)];if(!K||!l||l.st==="frozen")return null;
+  if(l.ub)return{end:l.ub,warn:addDays(l.ub,-1),pkg:true};
+  if(!l.d)return null;
+  if(K.fresh){const f=Math.max(1,+it.fd||5);return{end:addDays(l.d,f),warn:addDays(l.d,f-1),fresh:true}}
+  return{end:addDays(l.d,K.hi),warn:addDays(l.d,K.lo)};
+}
+// Soonest first: thawed, then fresh by deadline, frozen last.
+const urgency=(it,l)=>{if(l.st==="frozen")return"9"+(l.d||"");const e=lotEnd(it,l);return(l.st==="thawed"?"0":"1")+(e?e.end:"8")};
+function takeLots(it,a,n){
+  const order=[...a].sort((x,y)=>urgency(it,x).localeCompare(urgency(it,y)));let left=n;
+  for(const l of order){if(left<=0)break;const t=Math.min(+l.q||0,left);l.q=round2((+l.q||0)-t);left=round2(left-t)}
+  return a.filter(l=>(+l.q||0)>0);
+}
+// Batches of one item: [{q, st: fresh|frozen|thawed, d: since, ub: date on the package}]. Level items have one, without q.
+function lotsOf(it){
+  if(!safeKind(it)||isOut(it))return[];
+  const def=it.l==="freezer"?"frozen":"fresh";
+  let a=Array.isArray(it.lots)?it.lots.filter(l=>l&&typeof l==="object").map(l=>({...l})):[];
+  if(it.t==="level"){a=a.slice(0,1);if(!a.length)a=[{st:def,d:null}];delete a[0].q;return a}
+  const q=+it.q||0;if(!a.length)return[{q,st:def,d:null}];
+  for(const l of a)l.q=Math.max(0,+l.q||0);
+  const s=round2(a.reduce((x,l)=>x+l.q,0));
+  if(s>q)a=takeLots(it,a,round2(s-q));
+  else if(s<q){if(a.length)a[a.length-1].q=round2(a[a.length-1].q+q-s);else a=[{q,st:def,d:null}]}
+  return a.filter(l=>l.q>0);
+}
+function itemDue(it){
+  let best=null;for(const l of lotsOf(it)){const e=lotEnd(it,l);if(e&&(!best||e.end<best.end))best={...e,lot:l}}
+  if(!best)return null;const t=today();best.state=t>best.end?"past":t>=best.warn?"soon":"ok";return best;
+}
+const dueWord=it=>{const k=safeKind(it);return k==="produce"?"use by":k==="cooked"?"eat or freeze by":"cook or freeze by"};
+function fzLine(it){
+  const k=safeKind(it),a=k?lotsOf(it):[];if(!a.length)return{t:"",c:""};
+  const lv=it.t==="level",due=itemDue(it),frozen=a.filter(l=>l.st==="frozen"),cold=a.filter(l=>l.st!=="frozen"),parts=[];
+  const amt=n=>num(n)+" "+unit(it.u,n);
+  if(cold.length){
+    const n=round2(cold.reduce((s,l)=>s+(+l.q||0),0)),th=cold.some(l=>l.st==="thawed");
+    const what=[lv||cold.length===a.length?"":amt(n),th?"thawed":""].filter(Boolean).join(" ");
+    if(due){const when=due.pkg||due.fresh||due.warn===due.end?relDay(due.end):today()>=due.warn?relDay(due.end)+" at the latest":relDay(due.warn)+"–"+relDay(due.end);
+      parts.push(due.state==="past"?`${what?what+": ":""}past its ${dueWord(it).replace(/ by$/,"")} date (${dMD(due.end)})`:`${what?what+", ":""}${dueWord(it)} ${when}`)}
+    else if(what)parts.push(what);
+  }
+  if(frozen.length){const n=round2(frozen.reduce((s,l)=>s+(+l.q||0),0));parts.push(lv||!cold.length?"frozen"+(frozen[0].d?" "+dMD(frozen[0].d):""):amt(n)+" frozen")}
+  return{t:parts.join(" · "),c:due?due.state:frozen.length&&!cold.length?"frz":""};
+}
+function renderUseSoon(){
+  const el=$("usesoon");if(!el)return;
+  const a=[];for(const it of items.values()){const d=itemDue(it);if(d&&d.state!=="ok")a.push([it,d])}
+  a.sort((x,y)=>x[1].end.localeCompare(y[1].end));
+  const key=today()+a.map(([it])=>it.id+fzLine(it).t).join("|");if(key===el.dataset.k)return;el.dataset.k=key;
+  el.hidden=!a.length;
+  el.innerHTML=a.length?`<div class="ph"><h2>Use soon</h2><span class="mt">Fridge times from FoodSafety.gov, or the package date</span></div>${a.map(([it,d])=>{const k=safeKind(it),raw=k!=="produce"&&k!=="cooked";return `<div class="us ${d.state}" data-id="${esc(it.id)}"><button class="nm" type="button" data-act="store"><b>${esc(it.n)}</b><small>${esc(fzLine(it).t)}</small></button><span class="usb">${k!=="produce"?'<button class="btn sm" type="button" data-act="fz-freeze">Froze it</button>':""}${raw?'<button class="btn sm dk" type="button" data-act="cook">Cooked it</button>':""}<button class="btn sm" type="button" data-act="fz-used">${k==="produce"?"Used or tossed":"Used it"}</button></span></div>`}).join("")}`:"";
+}
+// Freeze everything that isn't frozen yet.
+function freezeAll(it){
+  const a=lotsOf(it);if(!a.length)return;const t=today();
+  patchItem(it.id,{lots:a.map(l=>l.st==="frozen"?l:clean({...l,st:"frozen",d:t,ub:undefined})),l:"freezer"},`${it.n}: frozen`);
+}
+// The soonest batch is gone (eaten or tossed).
+function useSoonest(it){
+  const a=lotsOf(it);if(!a.length)return;
+  if(it.t==="level"){patchItem(it.id,{lv:0,lots:[],used:(it.used||0)+1,lu:today()},`${it.n}: out`);return}
+  const order=[...a].sort((x,y)=>urgency(it,x).localeCompare(urgency(it,y))),first=order[0],rest=a.filter(l=>l!==first),nq=round2(Math.max(0,(+it.q||0)-(+first.q||0)));
+  patchItem(it.id,{q:nq,lots:rest,used:(it.used||0)+1,lu:today()},`${it.n}: ${num(nq)} ${unit(it.u,nq)} left`);
+}
+function openStore(id){
+  const it=items.get(id);if(!it)return;const lv=it.t==="level",k=safeKind(it),K=SAFE[k];
+  let lots=lotsOf(it).map(l=>({...l}));if(!lots.length)lots=[lv?{st:it.l==="freezer"?"frozen":"fresh",d:today()}:{q:+it.q||1,st:it.l==="freezer"?"frozen":"fresh",d:today()}];
+  const info=!K?"We don’t time this one. Pick a kind of food below if it should be.":K.fresh?`Fresh produce: we count on it keeping about ${+it.fd||5} days (change Fresh days in the item to adjust).`:`${K.l}: cook or freeze within ${K.lo===K.hi?K.lo:K.lo+"–"+K.hi} days in the fridge (FoodSafety.gov). Frozen, it stays safe; it’s best within ${K.frz}. A use-by or use-or-freeze-by date on the package wins.`;
+  sheet(`<form id="sto" data-id="${esc(id)}"><h2>${esc(it.n)}</h2><p class="mt">${esc(info)}</p>
+<label class="full">Kind of food<select id="sto-k"><option value="">${esc(k?"Work it out ("+SAFE[k].l.toLowerCase()+")":"Work it out (not timed)")}</option>${SAFE_OPTS.map(([v,l])=>`<option value="${v}"${it.sf===v?" selected":""}>${esc(l)}</option>`).join("")}</select></label>
+<h3 class="subh">${lv?"Where it is":"Batches"}</h3><div id="sto-rows"></div>
+${lv?"":'<button class="btn sm" type="button" id="sto-add">+ Split off a batch</button><p class="hint">Froze some of it? Split off a batch, set how many, and set it to Frozen.</p>'}
+<div class="sa"><button class="btn pri" type="submit">Save</button>${k!=="cooked"?'<button class="btn dk" type="button" data-act="sto-cook">Cook it into…</button>':""}<button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
+  const keep=()=>sheetEl.querySelectorAll(".lot").forEach(r=>{const l=lots[+r.dataset.i];r.querySelectorAll("[data-f]").forEach(f=>{l[f.dataset.f]=f.dataset.f==="q"?Math.max(0,+f.value||0):f.value||null})});
+  const draw=()=>{
+    $("sto-rows").innerHTML=lots.map((l,i)=>{const e=lotEnd({...it,sf:$("sto-k").value||it.sf},l);return `<div class="lot" data-i="${i}">
+${lv?"":`<label>How many<input type="number" inputmode="decimal" step="any" min="0" data-f="q" value="${num(l.q)}"></label>`}
+<label>Where<select data-f="st">${[["fresh","In the fridge"],["frozen","Frozen"],["thawed","Thawed in the fridge"]].map(([v,t])=>`<option value="${v}"${l.st===v?" selected":""}>${t}</option>`).join("")}</select></label>
+<label>${l.st==="frozen"?"Frozen on":l.st==="thawed"?"Thawed on":"Bought or opened"}<input type="date" data-f="d" value="${esc(l.d||"")}"></label>
+<label>Date on the package<input type="date" data-f="ub" value="${esc(l.ub||"")}"></label>
+<small class="lotdue">${l.st==="frozen"?"Safe while frozen.":e?`${esc(dueWord(it).replace(/^./,c=>c.toUpperCase()))} ${esc(dShort(e.end))}${e.pkg?" (package date)":""}`:K?"Add a date to get a reminder.":""}</small>
+${lots.length>1?`<button type="button" class="x" data-rm="${i}" aria-label="Remove this batch">×</button>`:""}</div>`}).join("");
+  };
+  draw();
+  const touch=()=>{keep();const kk={...it,sf:$("sto-k").value||it.sf};sheetEl.querySelectorAll(".lot").forEach(r=>{const l=lots[+r.dataset.i],e=lotEnd(kk,l);r.querySelector(".lotdue").textContent=l.st==="frozen"?"Safe while frozen.":e?`${dueWord(kk).replace(/^./,c=>c.toUpperCase())} ${dShort(e.end)}${e.pkg?" (package date)":""}`:SAFE[safeKind(kk)]?"Add a date to get a reminder.":"";const dl=r.querySelector('[data-f="d"]').closest("label");dl.firstChild.textContent=l.st==="frozen"?"Frozen on":l.st==="thawed"?"Thawed on":"Bought or opened"})};
+  $("sto-rows").addEventListener("change",touch);
+  $("sto-rows").addEventListener("click",e=>{const r=e.target.closest("[data-rm]");if(r){keep();lots.splice(+r.dataset.rm,1);draw()}});
+  $("sto-k").onchange=touch;
+  $("sto-add")?.addEventListener("click",()=>{keep();const src=lots[0];const n=Math.min(1,+src.q||1);if((+src.q||0)>n)src.q=round2(src.q-n);lots.push({q:n,st:"frozen",d:today()});draw()});
+  $("sto").onsubmit=e=>{
+    e.preventDefault();keep();
+    const out=lots.filter(l=>lv||(+l.q||0)>0).map(l=>clean({q:lv?undefined:+l.q,st:l.st||"fresh",d:l.d||undefined,ub:l.ub||undefined}));
+    const f={lots:out};
+    if(!lv)f.q=round2(out.reduce((s,l)=>s+l.q,0));
+    if(out.length&&out.every(l=>l.st==="frozen"))f.l="freezer";else if(it.l==="freezer"&&out.some(l=>l.st!=="frozen"))f.l="fridge";
+    f.sf=$("sto-k").value||null;
+    closeSheet();patchItem(id,f,`Saved ${it.n}`);renderKitchen();
+  };
+}
+
+/* ---------- cooking raw ingredients into ready-to-eat components ---------- */
+const CUNITS=["serving","cup","quart","lb","container","portion"];
+function openCook(id){
+  const it=items.get(id);if(!it)return;const lv=it.t==="level",outs=[{n:"",a:"",u:"serving",w:"fridge"}];
+  const comps=[...items.values()].filter(i=>i.comp||i.c==="prepped").map(i=>i.n);
+  sheet(`<form id="ck"><h2>Cook ${esc(it.n)} into…</h2>
+<p class="mt">Turn some or all of it into ready-to-eat parts, like a ragu and pulled pork. Whatever you don’t use stays raw and can go into anything.</p>
+${lv?`<label class="full">How much did you use?<select id="ck-use"><option value="0">All of it</option><option value="1">Most of it, a little is left</option><option value="h">About half</option></select></label>`
+:`<label class="full">How much did you use? (${esc(unit(it.u,2))}, you have ${esc(num(it.q))})<input id="ck-use" type="number" inputmode="decimal" step="any" min="0" value="${num(it.q)}"></label>`}
+<h3 class="subh">What did you make?</h3><div id="ck-rows"></div>
+<button class="btn sm" type="button" id="ck-add">+ Another</button>
+<datalist id="ck-names">${comps.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+<p class="hint">Cooked food keeps 3–4 days in the fridge, or 2–3 months frozen for best quality. You’ll get a Use soon reminder.</p>
+<div class="sa"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
+  const keep=()=>sheetEl.querySelectorAll(".ckr").forEach(r=>{const o=outs[+r.dataset.i];r.querySelectorAll("[data-f]").forEach(f=>o[f.dataset.f]=f.value)});
+  const draw=()=>{$("ck-rows").innerHTML=outs.map((o,i)=>`<div class="ckr" data-i="${i}">
+<label class="ck-n">Name<input data-f="n" list="ck-names" maxlength="60" placeholder="${i?"Pork ragu":"Pulled pork"}" value="${esc(o.n)}"></label>
+<label>Amount<input data-f="a" type="number" inputmode="decimal" step="any" min="0" value="${esc(o.a)}"></label>
+<label>Unit<select data-f="u">${CUNITS.map(u=>`<option value="${u}"${o.u===u?" selected":""}>${unit(u,2)}</option>`).join("")}</select></label>
+<label>Where<select data-f="w"><option value="fridge"${o.w==="fridge"?" selected":""}>Fridge</option><option value="freezer"${o.w==="freezer"?" selected":""}>Freezer</option></select></label>
+${outs.length>1?`<button type="button" class="x" data-rm="${i}" aria-label="Remove">×</button>`:""}</div>`).join("")};
+  draw();
+  $("ck-add").onclick=()=>{keep();outs.push({n:"",a:"",u:"serving",w:"fridge"});draw();sheetEl.querySelector(`.ckr[data-i="${outs.length-1}"] input`).focus()};
+  $("ck-rows").addEventListener("click",e=>{const r=e.target.closest("[data-rm]");if(r){keep();outs.splice(+r.dataset.rm,1);draw()}});
+  $("ck").onsubmit=async e=>{
+    e.preventDefault();keep();if(!canWrite())return;
+    const made=outs.map(o=>({n:String(o.n||"").trim().replace(/^./,c=>c.toUpperCase()),a:+o.a||0,u:o.u,w:o.w})).filter(o=>o.n&&o.a>0);
+    if(!made.length){toast("Add what you made, with an amount");return}
+    closeSheet();const t=today();
+    // The raw ingredient: take what was used, soonest batches first.
+    const f={used:(it.used||0)+1,lu:t};
+    if(lv){const sel=sheetUse;f.lv=sel==="0"?0:sel==="1"?1:Math.max(1,(it.lv??2)-1);if(f.lv===0)f.lots=[]}
+    else{const used=Math.min(+it.q||0,Math.max(0,sheetUse));f.q=round2((+it.q||0)-used);if(safeKind(it))f.lots=takeLots(it,lotsOf(it),used)}
+    Object.assign(it,f);updateRows(it.id);drop("items/"+it.id);await chain("items/"+it.id,()=>db.doc("items/"+it.id).update(f)).catch(writeErr);
+    for(const o of made){
+      const lot={q:o.a,st:o.w==="freezer"?"frozen":"fresh",d:t};
+      const ex=[...items.values()].find(i=>(i.comp||i.c==="prepped")&&nkey(i.n)===nkey(o.n)&&nkey(i.u||"")===nkey(o.u));
+      if(ex){const g={q:round2((+ex.q||0)+o.a),lots:[...lotsOf(ex),lot],comp:{...(ex.comp||{}),from:[...new Set([...(ex.comp?.from||[]),it.id])],made:t}};Object.assign(ex,g);drop("items/"+ex.id);await chain("items/"+ex.id,()=>db.doc("items/"+ex.id).update(g)).catch(writeErr);continue}
+      const nid=uniqueId(o.n),doc={n:o.n,c:"prepped",l:o.w==="freezer"?"freezer":"fridge",t:"count",q:o.a,u:o.u,min:0,p:0,s:"Other",rs:"plan",comp:{from:[it.id],made:t},lots:[lot],used:0,note:`Made from ${it.n} on ${dMD(t)}.`};
+      items.set(nid,{...doc,id:nid});await put("items/"+nid,doc);
+    }
+    renderKitchen();refresh();schedulePlan();
+    toast(`Made ${made.map(o=>o.n).join(" and ")}.${it.t==="level"?"":` ${num(it.q)} ${unit(it.u,+it.q)} of ${it.n} left raw.`}`);
+  };
+  let sheetUse=lv?"0":+it.q||0;
+  $("ck-use").addEventListener("input",e=>{sheetUse=lv?e.target.value:+e.target.value||0});
+  $("ck-use").addEventListener("change",e=>{sheetUse=lv?e.target.value:+e.target.value||0});
+}
+
+/* ---------- shopping trips & price history ---------- */
+const trips=new Map();
+const KNOWN_STORES=["WinCo","Costco","Walmart","Safeway","Fred Meyer","Target","Trader Joe’s","Grocery Outlet","QFC"];
+function priceHist(id){
+  const a=[];for(const t of trips.values())for(const l of t.lines||[])if(l.itemId===id&&+l.price>0){const q=+l.q||1;a.push({date:t.date,store:t.store,q,price:+l.price,unit:+l.unit||round2(l.price/q)})}
+  return a.sort((x,y)=>y.date.localeCompare(x.date));
+}
+function priceHTML(id){
+  const h=priceHist(id);if(!h.length)return"";const by=new Map();
+  for(const x of h){if(!by.has(x.store))by.set(x.store,[]);by.get(x.store).push(x)}
+  return `<fieldset><legend>Prices we’ve paid</legend><div class="phs">${[...by].map(([s,a])=>`<span><b>${esc(s)}</b> ${usd(a[0].unit)} each last time${a.length>1?`, lowest ${usd(Math.min(...a.map(x=>x.unit)))}`:""}</span>`).join("")}</div><div class="phl">${h.slice(0,10).map(x=>`<div><span>${esc(dMD(x.date))} · ${esc(x.store)}</span><span>${esc(num(x.q))} for ${usd(x.price)}${x.q!==1?` <small>(${usd(x.unit)} each)</small>`:""}</span></div>`).join("")}</div></fieldset>`;
+}
+const RECEIPT_RULES=`Receipt rules:
+- One entry per product. Fold quantity lines ("6 @ 0.97 EACH") and weight lines ("1.63 lb @ 0.48/lb") into the product they belong to. On many receipts that line is printed just above its product, so check that quantity × unit price equals the product's price.
+- paid is the line total after any instant discount printed under it (a line like "0000403555 /1901588 6.00-" takes $6.00 off item 1901588). For sold-by-weight things, qty is 1 and the weight goes in note.
+- kitchen is false for things that aren't food, drinks, kitchen supplies or cleaning (medicine, personal care, clothing, blankets, decor, gift cards).
+- marked is true when a line is checked off, ticked or crossed out by hand.
+- Use the store name and date printed on the receipt, and its tax and total.`;
+function receiptLines(v){
+  return (Array.isArray(v?.items)?v.items:Array.isArray(v?.lines)?v.lines:[]).filter(x=>x&&String(x.name||"").trim()).slice(0,80).map(x=>{
+    const it=(x.itemId&&items.get(String(x.itemId)))||findByName(x.name)||sameish(x.name)||null;
+    const kitchen=x.kitchen!==false;
+    return{n:String(x.name).trim().replace(/^./,c=>c.toUpperCase()).slice(0,80),itemId:kitchen&&it?it.id:null,q:Math.max(1,+x.qty||1),price:+x.paid>0?round2(+x.paid):+x.price>0?round2(+x.price*Math.max(1,+x.qty||1)):null,c:x.category,x:!kitchen,marked:!!x.marked,on:!x.marked,text:String(x.text||"").slice(0,60),note:String(x.note||"").slice(0,60)};
+  });
+}
+async function readReceipt(img,signal){
+  const prompt=`Read this store receipt for our household kitchen app.
+
+Our kitchen inventory (name [id] — amount):
+${invText()}
+
+Reply with only JSON:
+{"store":"WinCo","date":"YYYY-MM-DD","tax":0,"total":0,"items":[{"text":"B/FOOD MAYO","name":"Mayo","brand":"Best Foods","itemId":null,"qty":1,"paid":6.52,"category":"sauce","kitchen":true,"marked":false,"note":""}]}
+itemId: when the product is something we already keep, put its id from the inventory (the same kind of thing, even if the brand or size differs); otherwise null. name is a short plain name without the brand. category is one of: ${CATS.map(c=>c[0]).join(", ")}.
+${RECEIPT_RULES}`;
+  const v=await runAI(prompt,{tier:"default",signal,images:[img],what:"the receipt"});
+  return{store:String(v?.store||"").slice(0,40),date:/^\d{4}-\d\d-\d\d$/.test(v?.date)?v.date:null,tax:+v?.tax||0,total:+v?.total||0,lines:receiptLines(v)};
+}
+function mostCommon(a){const m=new Map();for(const x of a)if(x)m.set(x,(m.get(x)||0)+1);return[...m].sort((x,y)=>y[1]-x[1])[0]?.[0]}
+function restockFields(it,q,date,unitP){
+  const f={ig:false};
+  if(it.t==="level")f.lv=3;else f.q=round2((+it.q||0)+q);
+  if(it.fl)f.fl=false;
+  if(unitP>0)f.p=round2(unitP);
+  if(safeKind(it)){const st=it.l==="freezer"?"frozen":"fresh";f.lots=it.t==="level"?[{st,d:date}]:[...lotsOf(it),{q,st,d:date}]}
+  return f;
+}
+function openTrip(o){
+  o=o||{};let lines=(o.lines||[]).map(x=>({on:x.on!==false,...x}));
+  const store0=o.store||mostCommon(lines.map(x=>x.s))||"WinCo",date0=o.date||today();
+  const marked=lines.filter(x=>x.marked).length;
+  sheet(`<form id="tr"><h2>${esc(o.title||"Put away and save the trip")}</h2>
+<div class="fg"><label>Store<input id="tr-store" list="tr-stores" maxlength="40" value="${esc(store0)}" required></label><label>Date<input id="tr-date" type="date" value="${esc(date0)}" required></label></div>
+<datalist id="tr-stores">${[...new Set([...KNOWN_STORES,...[...trips.values()].map(t=>t.store)])].map(s=>`<option value="${esc(s)}">`).join("")}</datalist>
+${aiMode==="server"||aiMode==="direct"?'<div class="af"><label class="btn sm dk" for="tr-photo">Read the receipt</label><input type="file" id="tr-photo" accept="image/*" hidden></div>':""}
+<p class="hint" id="tr-msg">${esc(o.msg||(marked?`${marked} line${marked===1?" was":"s were"} marked by hand on the receipt, so ${marked===1?"it’s":"they’re"} unchecked. Check any that were yours.`:"Set how many you got and what you paid for each. Leave a price blank if you don’t know it."))}</p>
+<div id="tr-rows"></div>
+<button class="btn sm" type="button" id="tr-addl">+ Something else</button>
+<p class="psum" id="tr-sum"></p>
+<div class="sa"><button class="btn pri" type="submit">Save and put away</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
+  let total=o.total||0,tax=o.tax||0;
+  const sub=x=>{
+    if(x.x)return"not a kitchen item, only counted in the trip";
+    const it=x.itemId&&items.get(x.itemId);if(!it)return x.n?"new to the kitchen":"";
+    const h=priceHist(it.id)[0],q=+x.q||1;
+    return[(it.t==="level"?`${LEVELS[it.lv??2].toLowerCase()} → full`:`${num(it.q)} → ${num(round2((+it.q||0)+q))} ${unit(it.u,(+it.q||0)+q)}`),onList(it.id)?"comes off the list":"",x.marked?"marked on the receipt":"",h?`last ${usd(h.unit)} at ${h.store}`:it.p?`usually ~${usd(it.p)}`:""].filter(Boolean).join(" · ");
+  };
+  const keep=()=>sheetEl.querySelectorAll(".trr").forEach(r=>{const x=lines[+r.dataset.i];r.querySelectorAll("[data-f]").forEach(f=>{const k=f.dataset.f;x[k]=k==="on"?f.checked:k==="n"?f.value:f.value===""?null:+f.value})});
+  const sum=()=>{const s=round2(lines.filter(x=>x.on).reduce((a,x)=>a+(+x.price||0),0));$("tr-sum").textContent=`${lines.filter(x=>x.on).length} things · ${usd(s)}`+(total?` · receipt total ${usd(total)}${tax?` with ${usd(tax)} tax`:""}`:"")};
+  const draw=()=>{
+    $("tr-rows").innerHTML=lines.length?lines.map((x,i)=>{const it=x.itemId&&items.get(x.itemId);return `<div class="trr${x.on?"":" off"}" data-i="${i}">
+<input type="checkbox" data-f="on"${x.on?" checked":""} aria-label="Include ${esc(it?it.n:x.n||"this")}">
+<span class="trn">${it||x.x||!x.edit?`<b>${esc(it?it.n:x.n)}</b>`:`<input data-f="n" maxlength="80" placeholder="What was it?" value="${esc(x.n||"")}" aria-label="What was it?">`}<small>${esc(sub(x))}</small></span>
+<input class="trq" type="number" inputmode="decimal" step="any" min="0" data-f="q" value="${esc(num(x.q||1))}" aria-label="How many">
+<span class="trp"><i>$</i><input type="number" inputmode="decimal" step="0.01" min="0" data-f="price" value="${x.price!=null?esc((+x.price).toFixed(2)):""}" placeholder="${x.est?esc((+x.est).toFixed(2)):"0.00"}" aria-label="Paid for ${esc(it?it.n:x.n||"this")}"></span></div>`}).join(""):'<p class="mt">Nothing here yet. Read a receipt, or add things below.</p>';
+    sum();
+  };
+  draw();
+  $("tr-rows").addEventListener("input",e=>{keep();if(e.target.dataset.f==="price"||e.target.dataset.f==="on"){const r=e.target.closest(".trr");r.classList.toggle("off",!lines[+r.dataset.i].on);sum()}else if(e.target.dataset.f==="q"){const r=e.target.closest(".trr");r.querySelector("small").textContent=sub(lines[+r.dataset.i])}});
+  $("tr-rows").addEventListener("change",e=>{if(e.target.dataset.f==="n"){keep();const x=lines[+e.target.closest(".trr").dataset.i],it=matchItem(x.n);if(it){x.itemId=it.id;draw()}}});
+  $("tr-addl").onclick=()=>{keep();lines.push({n:"",edit:true,q:1,on:true});draw();sheetEl.querySelector(`.trr[data-i="${lines.length-1}"] input[data-f="n"]`)?.focus()};
+  $("tr-photo")?.addEventListener("change",async e=>{
+    const file=e.target.files?.[0];e.target.value="";if(!file)return;keep();
+    const msg=$("tr-msg"),ctl=new AbortController();msg.textContent="Reading the receipt…";
+    try{
+      const r=await readReceipt(await prepImage(file),ctl.signal);if(!$("tr"))return;
+      if(r.store)$("tr-store").value=r.store;if(r.date)$("tr-date").value=r.date;total=r.total;tax=r.tax;
+      let n=0;for(const x of r.lines){const same=x.itemId&&lines.find(y=>y.itemId===x.itemId);if(same){Object.assign(same,{q:x.q,price:x.price,on:x.on,marked:x.marked})}else lines.push(x);n++}
+      const mk=r.lines.filter(x=>x.marked).length;
+      msg.textContent=`Read ${n} lines.${mk?` ${mk} marked by hand are unchecked; check any that were yours.`:""} Check the numbers, then save.`;draw();
+    }catch(err){if($("tr-msg"))msg.textContent=errText(err?.code||"bad_image")}
+  });
+  $("tr").onsubmit=async e=>{
+    e.preventDefault();keep();if(!canWrite())return;
+    const store=$("tr-store").value.trim()||"Other",date=$("tr-date").value||today();
+    const pick=lines.filter(x=>x.on&&(x.itemId||String(x.n||"").trim()));if(!pick.length){toast("Nothing checked");return}
+    closeSheet();const rec=[];let n=0,made=0;
+    for(const x of pick){
+      const q=Math.max(0,+x.q||1),price=x.price!=null&&+x.price>0?round2(+x.price):null,unitP=price&&q?price/q:0;
+      if(x.x){rec.push(clean({n:x.n,q,price:price??undefined,x:true}));continue}
+      let it=x.itemId&&items.get(x.itemId),isNew=false;
+      if(!it){[it,isNew]=await ensureItem(x.n,{c:x.c,p:unitP,s:store});if(!it)continue;if(isNew)made++}
+      const f=restockFields(it,q,date,unitP);if(!it.s)f.s=store;
+      Object.assign(it,f);updateRows(it.id);drop("items/"+it.id);await chain("items/"+it.id,()=>db.doc("items/"+it.id).update(f)).catch(writeErr);
+      const ge=(x.gid&&grocery.get(x.gid))||listEntry(it.id);if(ge){grocery.delete(ge.id);del("grocery/"+ge.id)}
+      rec.push(clean({n:it.n,itemId:it.id,q,price:price??undefined,unit:unitP?round2(unitP):undefined,note:x.note||undefined}));n++;
+    }
+    const spent=round2(rec.reduce((a,l)=>a+(+l.price||0),0));
+    const tid=date+"-"+slug(store)+"-"+rid().slice(-4),doc=clean({date,store,lines:rec,spent,total:total||undefined,tax:tax||undefined,src:o.src||"list",at:Date.now()});
+    trips.set(tid,{...doc,id:tid});await put("trips/"+tid,doc);
+    renderList();renderKitchen();refresh();schedulePlan();renderTrips();
+    toast(`Put away ${n} thing${n===1?"":"s"}${made?`, ${made} new`:""}${spent?` · ${usd(spent)} at ${store}`:""}`);
+  };
+}
+function tripFromList(){
+  const done=[...grocery.values()].filter(g=>g.done);
+  openTrip({lines:done.map(g=>({n:g.n,itemId:g.itemId&&items.has(g.itemId)?g.itemId:null,gid:g.id,q:+g.q||1,est:(+g.p||0)*(+g.q||1)||null,s:g.s,c:g.c,on:true})),src:"list"});
+}
+function renderTrips(){
+  const el=$("trips");if(!el)return;
+  const a=[...trips.values()].sort((x,y)=>y.date.localeCompare(x.date)||(y.at||0)-(x.at||0));
+  $("trips-s").textContent=a.length?`${a.length} saved`:"none yet";
+  el.innerHTML=`<div class="sa" style="margin-top:0"><button class="btn sm dk" type="button" data-act="trip-new">Record a trip</button></div>`+(a.length?`<div class="rows">${a.slice(0,30).map(t=>`<button class="trow" type="button" data-act="trip" data-tid="${esc(t.id)}"><span><b>${esc(dShort(t.date))} · ${esc(t.store)}</b><small>${(t.lines||[]).length} things</small></span><span>${usd(t.total||t.spent)}</span></button>`).join("")}</div>`:'<p class="mt">Trips you save after shopping show up here, with what you paid.</p>');
+}
+function openTripView(tid){
+  const t=trips.get(tid);if(!t)return;
+  sheet(`<h2>${esc(t.store)}, ${esc(dShort(t.date))}</h2><p class="psum">${usd(t.total||t.spent)}${t.tax?` · ${usd(t.tax)} tax`:""}${t.total&&t.spent&&Math.abs(t.total-t.spent-(t.tax||0))>0.05?` · our items ${usd(t.spent)}`:""}</p>${t.note?`<p class="mt">${esc(t.note)}</p>`:""}
+<div class="phl">${(t.lines||[]).map(l=>`<div><span>${esc(l.n)}${l.x?' <small>(not tracked)</small>':""}</span><span>${esc(num(l.q||1))}${+l.price?` for ${usd(l.price)}`:""}</span></div>`).join("")}</div>
+<div class="sa"><button class="btn" type="button" data-act="close">Done</button><button class="btn warn" type="button" data-act="trip-del" data-tid="${esc(tid)}">Delete this record</button></div>
+<p class="hint">Deleting the record keeps your stock as it is.</p>`);
+}
+
 /* ---------- recipes ---------- */
 function ingStatus(i,mult=1){
   if(i.have&&!i.itemId)return"have";
@@ -1492,7 +1845,7 @@ ${st&&st.ings.length?`<ul class="ing">${st.ings.map(x=>`<li class="${x.state}"><
 const notes=()=>prefs.notes||"No notes yet.";
 const prefLine=(o=ui.opts)=>[o.hp&&"high-protein, lower-calorie version",o.quick&&"30 minutes or less",o.pantry&&"only use what we already have (no shopping)",o.batch&&"good for batch cooking and reheating"].filter(Boolean).join("; ")||"none";
 const toolsText=()=>[...items.values()].filter(i=>i.c==="tools"&&!isOut(i)).map(i=>i.n).join(", ")||"basic pots, pans and utensils";
-const invText=()=>[...items.values()].filter(i=>i.c!=="tools").sort(byCat).map(i=>`${i.n} [${i.id}] — ${i.t==="level"?LEVELS[i.lv??2].toLowerCase():num(i.q)+" "+unit(i.u,+i.q)+(i.sz?" of "+i.sz:"")}${isLow(i)?" (LOW)":""}${i.br?" (we buy "+i.br+")":""}${i.fq==="often"?" (we use it often)":i.fq==="rare"?" (rarely used)":""}`).join("\n");
+const invText=()=>[...items.values()].filter(i=>i.c!=="tools").sort(byCat).map(i=>`${i.n} [${i.id}] — ${i.t==="level"?LEVELS[i.lv??2].toLowerCase():num(i.q)+" "+unit(i.u,+i.q)+(i.sz?" of "+i.sz:"")}${isLow(i)?" (LOW)":""}${i.br?" (we buy "+i.br+")":""}${i.fq==="often"?" (we use it often)":i.fq==="rare"?" (rarely used)":""}${i.comp||i.c==="prepped"?" (already cooked, ready to eat)":""}${(()=>{const d=itemDue(i);return d?` (${dueWord(i)} ${dMD(d.end)})`:""})()}`).join("\n");
 const planText=()=>{const t=today();const a=[...meals.values()].filter(m=>!m.cooked&&!m.skipped&&m.date>=t).sort((x,y)=>x.date.localeCompare(y.date)).slice(0,20);return a.length?a.map(m=>`${dShort(m.date)} ${SM[m.slot]?.l||""}: ${m.title}`).join("\n"):"nothing planned"};
 const errText=c=>c==="truncated"?"Claude’s answer ran long and got cut off. Try asking for less at once.":c==="no_images"?"Reading photos needs Claude connected on the site (your API key).":c==="bad_image"?"That photo couldn’t be opened. Try a JPEG or PNG.":c==="upstream"?"Couldn’t reach Claude from the site. Try again in a minute.":c==="daily_limit"?"That’s today’s limit of Claude requests. It resets tomorrow.":c==="bad_key"?"The Anthropic API key didn’t work. Check the secret in Cloudflare.":c==="no_credit"?"The Anthropic account is out of credit. Add some in the Console.":c==="not_granted"?"Claude wasn’t allowed for this page. Reload and allow it to use this.":c==="rate_limited"?"Too many requests right now. Try again in a little bit.":c==="invalid_json"?"That answer couldn’t be read. Try again.":c==="session_expired"?"Please sign in to Claude again.":c==="refused"?"Claude couldn’t help with that one. Try rewording it.":"Couldn’t reach Claude. Try again.";
 function aiErr(el,e){const c=e&&e.code;if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(c)){sample=null;aiMode="copy";applyAi()}el.innerHTML=c==="cancelled"?"":`<p class="err">${esc(errText(c))}</p>`}
@@ -1561,7 +1914,7 @@ async function runAI(prompt,{tier,signal,what,images}={}){
 function snap(){window.claude?.hot?.snapshot?.(()=>({...ui,rq:$("rq").value,sq:$("sq").value,gname:$("g-n").value}))}
 
 const RECIPE_SHAPE=`{"title":"Chicken piccata","servings":4,"timeMin":35,"summary":"one sentence","perServing":{"kcal":420,"protein":45,"carbs":20,"fat":15},"costPerServing":2.75,"ingredients":[{"name":"chicken breast","amount":"1.5 lb","itemId":"chicken-breast","status":"have","use":null,"estPrice":0,"store":"Costco","cat":"protein","freshDays":null}],"steps":["..."],"tips":["..."]}`;
-const RECIPE_RULES=`Match each ingredient to our inventory and put its id (the text in brackets) in itemId when it matches; otherwise itemId is null. status is "have" when we have enough, "low" when we have it but it is marked LOW or there may not be enough, "need" when it isn't in the inventory or is out. Treat salt, black pepper and water as always on hand ("have", itemId null). For inventory items counted in cans, packs, pouches, bottles, shells, nests, eggs or each, set use to how many of those units the recipe uses; otherwise use is null. estPrice is the US-dollar cost to buy it (WinCo or Costco, Washington State) when status is "need" or "low", else 0; store is where we'd most likely buy it. cat is one of: ${CATS.map(c=>c[0]).join(", ")}. freshDays is, for fresh things that spoil (lettuce, herbs, fish, dairy), how many days ahead of cooking it is still fine to buy; null for things that keep. Respect our preferred brands where they matter. perServing is estimated macros per serving. costPerServing is the estimated total cost per serving including what we already have. Keep steps short and practical, 4 to 9 steps. tips: up to 3 high-protein or lower-calorie swaps that fit what we have.`;
+const RECIPE_RULES=`Things in the "Cooked & ready" category are already cooked (like pulled pork or a ragu): use them as they are when they fit, and count them in the units listed. Prefer things marked with a cook-or-freeze or use-by date that is coming up. Match each ingredient to our inventory and put its id (the text in brackets) in itemId when it matches; otherwise itemId is null. status is "have" when we have enough, "low" when we have it but it is marked LOW or there may not be enough, "need" when it isn't in the inventory or is out. Treat salt, black pepper and water as always on hand ("have", itemId null). For inventory items counted in cans, packs, pouches, bottles, shells, nests, eggs or each, set use to how many of those units the recipe uses; otherwise use is null. estPrice is the US-dollar cost to buy it (WinCo or Costco, Washington State) when status is "need" or "low", else 0; store is where we'd most likely buy it. cat is one of: ${CATS.map(c=>c[0]).join(", ")}. freshDays is, for fresh things that spoil (lettuce, herbs, fish, dairy), how many days ahead of cooking it is still fine to buy; null for things that keep. Respect our preferred brands where they matter. perServing is estimated macros per serving. costPerServing is the estimated total cost per serving including what we already have. Keep steps short and practical, 4 to 9 steps. tips: up to 3 high-protein or lower-calorie swaps that fit what we have.`;
 async function getRecipe(dish,extra="",then){
   dish=String(dish||"").trim();if(!dish){$("rq").focus();return}
   rCtl?.abort();rCtl=new AbortController();const out=$("r-out");if(location.hash!=="#recipes")location.hash="#recipes";busy(out,`Working out ${dish}…`,rCtl);
@@ -1618,6 +1971,7 @@ Kitchen tools: ${toolsText()}
 
 How to plan:
 - Lean on familiar, everyday meals like the ones above. When one of our saved recipes fits, use it: put its id in recipeId and leave recipe out. Fill the rest with new recipes in the same spirit, not fancy ones.
+- Use up cooked & ready food first, and plan raw meat or produce with a cook-or-freeze or use-by date coming up before that date.
 - Cook from what we have first, especially things that spoil soon and things marked "we use it often". Keep the shopping short, and reuse what we do buy across the week (one bunch of cilantro for two meals, not two bunches).
 - Avoid things marked "rarely used" and anything we'd buy for just one recipe, unless a meal really needs it.
 - Don't put the same main protein on two days in a row. Breakfasts and lunches should be quick and can repeat: give a new recipe a short key the first time, and on later days use the same key with recipe left out.
@@ -1726,6 +2080,16 @@ document.addEventListener("click",async e=>{
   const mid=b.closest("[data-mid]")?.dataset.mid,m=mid&&meals.get(mid);
   switch(act){
     case "edit":if(it)openEditor(id);break;
+    case "store":if(it)openStore(id);break;
+    case "cook":if(it)openCook(id);break;
+    case "fz-freeze":if(it)freezeAll(it);break;
+    case "fz-used":if(it)useSoonest(it);break;
+    case "sto-cook":{const k=$("sto")?.dataset.id;if(k)openCook(k);break}
+    case "e-store":{const k=$("ed")?.dataset.id;if(k)openStore(k);break}
+    case "e-cook":{const k=$("ed")?.dataset.id;if(k)openCook(k);break}
+    case "trip":openTripView(b.dataset.tid);break;
+    case "trip-new":openTrip({title:"Record a shopping trip",src:"manual"});break;
+    case "trip-del":{const tid=b.dataset.tid,t=trips.get(tid);if(!t||!canWrite())break;closeSheet();const keepDoc={...t};delete keepDoc.id;trips.delete(tid);del("trips/"+tid);renderTrips();toast("Trip record deleted",()=>{trips.set(tid,{...keepDoc,id:tid});put("trips/"+tid,keepDoc);renderTrips()});break}
     case "inc":if(it){const s=+it.stp||1,nq=round2((+it.q||0)+s);patchItem(id,{q:nq,ig:false},`${it.n}: ${num(nq)} ${unit(it.u,nq)}`)}break;
     case "dec":if(it&&(+it.q||0)>0){const s=+it.stp||1,nq=Math.max(0,round2((+it.q||0)-s));patchItem(id,{q:nq,used:(it.used||0)+1,lu:today()},`Used one. ${num(nq)} ${unit(it.u,nq)} left`)}break;
     case "lv":if(it){const v=+b.dataset.v,cur=it.lv??2,nv=v===0?(cur===0?1:0):v===1&&cur===1?0:v;if(nv===cur)break;const f={lv:nv};if(nv<cur){f.used=(it.used||0)+1;f.lu=today()}else f.ig=false;patchItem(id,f,`${it.n}: ${LEVELS[nv].toLowerCase()}`)}break;
@@ -1798,7 +2162,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("fabm").hidden){
 $("fab-photo").addEventListener("change",e=>{const f=e.target.files?.[0];e.target.value="";fabMenu(false);if(f)photoAny(f)});
 $("add-low").onclick=e=>{e.preventDefault();e.stopPropagation();addMany([...items.values()].filter(i=>alerting(i)&&!onList(i.id)).sort(byCat).map(i=>({itemId:i.id,src:"low"})))};
 $("lowbox").ontoggle=()=>{ui.lowOpen=$("lowbox").open};
-$("g-put").onclick=putAway;$("g-clear").onclick=clearDone;$("g-copy").onclick=copyList;
+$("g-put").onclick=tripFromList;$("g-clear").onclick=clearDone;$("g-copy").onclick=copyList;
 $("g-form").addEventListener("submit",async e=>{e.preventDefault();const n=$("g-n").value.trim();if(!n)return;if(await addToList({n,q:+$("g-q").value||1})){$("g-n").value="";$("g-q").value="1";snap()}});
 $("r-form").addEventListener("submit",e=>{e.preventDefault();ui.ideas=null;renderIdeas();getRecipe($("rq").value);snap()});
 $("r-ideas").onclick=getIdeas;
@@ -1878,6 +2242,7 @@ async function connect(){
   },err=>console.warn(err));
   db.collection("recipes").onSnapshot(sn=>{for(const ch of sn.docChanges()){if(ch.type==="removed")recipes.delete(ch.doc.id);else recipes.set(ch.doc.id,{...ch.doc.data(),id:ch.doc.id})}if(!sn.metadata.fromCache)seen("recipes");renderSaved();if(ui.tab==="plan")renderPlan()},err=>console.warn(err));
   db.collection("meals").onSnapshot(sn=>{for(const ch of sn.docChanges()){const id=ch.doc.id;if(ch.type==="removed"){meals.delete(id);continue}const d={...ch.doc.data(),id},p=pend.get("meals/"+id);if(p)Object.assign(d,p.f);meals.set(id,d)}if(!sn.metadata.fromCache)seen("meals");refresh();if(ui.tab==="plan")renderPlan();if(ui.tab==="list")renderSoon()},err=>console.warn(err));
+  db.collection("trips").onSnapshot(sn=>{for(const ch of sn.docChanges()){if(ch.type==="removed")trips.delete(ch.doc.id);else trips.set(ch.doc.id,{...ch.doc.data(),id:ch.doc.id})}renderTrips()},err=>console.warn(err));
   db.doc("meta/prefs").onSnapshot(s=>{prefs=s.exists?{...s.data()}:{notes:""};if(document.activeElement!==$("notes"))$("notes").value=prefs.notes||"";$("ai-model").value=prefs.aiModel||"auto"},err=>console.warn(err));
 }
 

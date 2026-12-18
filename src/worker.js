@@ -83,6 +83,22 @@ export class Kitchen extends DurableObject {
         if (!cur || !Object.entries(when || {}).every(([k, v]) => cur[k] === v)) continue;
         this.sql.exec(`UPDATE docs SET data = ?, updated = ? WHERE path = ?`, JSON.stringify({ ...cur, ...set }), this.tick(), path);
       }
+      // A migration can also run code against the data (used to load a shopping trip).
+      if (typeof m.run === "function") {
+        const docs = this;
+        // All or nothing: if anything goes wrong, nothing from this one is kept and the site still starts.
+        try { this.ctx.storage.transactionSync(() => m.run({
+          get: (path) => docs.read(path),
+          set: (path, data) => { if (validPath(path)) docs.write(path, data); },
+          del: (path) => { if (validPath(path) && docs.read(path)) docs.write(path, null); },
+          list: (coll) => this.sql.exec(`SELECT path, data FROM docs WHERE coll = ? AND deleted = 0`, coll).toArray()
+            .map((r) => ({ path: r.path, id: r.path.slice(coll.length + 1), data: JSON.parse(r.data) })),
+        })); } catch (e) {
+          console.error("migration failed", m.id, e);
+          this.sql.exec(`INSERT INTO meta(k, v) VALUES (?, ?)`, "mig:" + m.id, "failed: " + String(e && e.message || e));
+          continue;
+        }
+      }
       this.sql.exec(`INSERT INTO meta(k, v) VALUES (?, ?)`, "mig:" + m.id, new Date().toISOString());
     }
   }
