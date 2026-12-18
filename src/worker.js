@@ -203,6 +203,16 @@ export class Kitchen extends DurableObject {
     try { body = await request.json(); } catch { return json({ error: "bad json" }, 400); }
     const prompt = typeof body?.prompt === "string" ? body.prompt : "";
     if (!prompt || prompt.length > 80000) return json({ error: "bad prompt" }, 400);
+    // Photos (labels, lists, receipts) arrive as base64 JPEG/PNG, already shrunk by the page.
+    const images = Array.isArray(body.images) ? body.images.slice(0, 3) : [];
+    for (const im of images) {
+      if (!/^image\/(jpeg|png|webp|gif)$/.test(im?.type || "") || typeof im.data !== "string" || im.data.length > 6000000) {
+        return json({ error: "bad_image" }, 400);
+      }
+    }
+    const content = images.length
+      ? [...images.map((im) => ({ type: "image", source: { type: "base64", media_type: im.type, data: im.data } })), { type: "text", text: prompt }]
+      : prompt;
     const quick = body.tier === "quick";
     const MODELS = { haiku: "claude-haiku-5-5", sonnet: "claude-sonnet-5-5", opus: "claude-opus-5-5" };
     const model = MODELS[body.model] || (quick ? MODELS.haiku : MODELS.sonnet);
@@ -210,13 +220,13 @@ export class Kitchen extends DurableObject {
       JSON.stringify({ at: new Date().toISOString(), model, ...o }));
     let r;
     try {
-      r = await fetch("https://api.anthropic.com/v1/messages", {
+      r = await fetch((this.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com") + "/v1/messages", {
         method: "POST",
         headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
         body: JSON.stringify({
           model,
           max_tokens: quick ? 1500 : 4000,
-          messages: [{ role: "user", content: prompt }],
+          messages: [{ role: "user", content }],
         }),
       });
     } catch {
