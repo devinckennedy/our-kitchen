@@ -896,7 +896,7 @@ ${aiMode!=="copy"?`<div class="af"><button class="btn sm dk" type="button" data-
 <label>Buy it no more than this many days before a planned meal<input id="e-fd" type="number" inputmode="numeric" min="0" step="1" value="${d.fd??""}" placeholder="Any time (keeps well)"></label>
 <span class="hint">Use this for things that go bad: lettuce 3, milk 7.</span>
 </fieldset>
-<fieldset><legend>Macros per serving (optional)</legend><div class="fg f5"><label>Serving<input id="e-sv" value="${esc(d.sv||"")}" placeholder="1/2 cup"></label>${mi("e-m0",0,"Calories")}${mi("e-m1",1,"Protein g")}${mi("e-m2",2,"Carbs g")}${mi("e-m3",3,"Fat g")}</div></fieldset>
+<fieldset><legend>Macros per serving (optional)</legend>${aiMode!=="copy"?'<div class="af" style="margin:0 0 6px"><label class="btn sm dk" for="e-lbl" tabindex="0">Scan the nutrition label</label><input type="file" id="e-lbl" accept="image/*" hidden></div>':""}<p class="hint" id="e-lbls" role="status">${d.ms==="label"?"From the package’s nutrition label.":d.ms==="manual"?"Entered by hand.":d.m?"These are estimates. Scanning the label makes them exact, and recipes that use this update too.":""}</p><div class="fg f5"><label>Serving<input id="e-sv" value="${esc(d.sv||"")}" placeholder="1/2 cup"></label>${mi("e-m0",0,"Calories")}${mi("e-m1",1,"Protein g")}${mi("e-m2",2,"Carbs g")}${mi("e-m3",3,"Fat g")}</div></fieldset>
 <label class="full">Note<input id="e-note" maxlength="140" value="${esc(d.note||"")}"></label>
 <label class="sw"><input type="checkbox" id="e-fav"${d.fav?" checked":""}> Pin to go-tos</label>
 ${it?`<p class="mt">Used ${it.used||0} time${it.used===1?"":"s"}${it.lu?", last on "+esc(it.lu):""}.${onList(id)?` On the grocery list (${num(listEntry(id).q||1)} at ${esc(listEntry(id).s||"WinCo")}${listEntry(id).forMeal?", for "+esc(listEntry(id).forMeal):""}).`:""}</p>`:""}
@@ -918,6 +918,52 @@ ${it?`<div class="ebx">${safeKind(it)||["fridge","freezer"].includes(it.l)?'<but
     if(!id){const g=localGuess(nm);if(g)applyFill({category:g.c,location:g.l,track:g.t,unit:g.u,freshDays:g.fd},false,true)}
   },350)});
   $("e-photo")?.addEventListener("change",async e=>{const file=e.target.files?.[0];e.target.value="";if(!file)return;try{aiFill(await prepImage(file))}catch(err){$("e-af").textContent=errText(err?.code||"bad_image")}});
+  $("e-lbl")?.addEventListener("change",e=>{const file=e.target.files?.[0];e.target.value="";if(file)scanLabel(file)});
+  const lb=document.querySelector('label[for="e-lbl"]');if(lb)lb.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("e-lbl").click()}};
+}
+/* Read a Nutrition Facts label into the item's serving and macros (overwrites; saved with the item). */
+async function scanLabel(file){
+  const f=$("ed");if(!f)return;const id=f.dataset.id,st=$("e-lbls"),name=$("e-n").value.trim(),br=$("e-br").value.trim();
+  st.textContent="Reading the label…";
+  let img;try{img=await prepImage(file)}catch{st.textContent=errText("bad_image");return}
+  const prompt=`The photo shows the Nutrition Facts label of a product in our home kitchen${name?`: "${name}"`:""}${br?` (${br})`:""}. Read it exactly as printed.
+
+Reply with only JSON:
+{"found":true,"serving":"1/4 cup (28 g)","servingsPerContainer":12,"kcal":80,"protein":7,"carbs":1,"fat":5,"size":"8 oz"}
+serving is the serving size as printed: the household measure first, then the grams or ml in parentheses. kcal, protein, carbs and fat are per serving as printed; when the label has two columns, use the one for one serving as packaged. servingsPerContainer is the number printed (3.5 for "about 3.5"), or null. size is the package's net weight or volume if it shows, else "". If the photo doesn't show a nutrition label, reply with only {"found":false}.`;
+  let v;
+  try{v=await runAI(prompt,{tier:"default",images:[img],what:"the label"})}
+  catch(e){if($("e-lbls"))$("e-lbls").textContent=e?.code==="cancelled"?"":errText(e?.code);return}
+  if(!$("ed")||$("ed").dataset.id!==id)return;
+  if(!v||v.found===false||v.kcal==null||!isFinite(+v.kcal)){st.textContent="Couldn’t find a nutrition label in that photo. A closer, straight-on shot of the Nutrition Facts panel works best.";return}
+  const old=$("e-m0").value,oldSv=$("e-sv").value.trim();
+  const nv=[v.kcal,v.protein,v.carbs,v.fat].map(x=>Math.max(0,Math.round((+x||0)*10)/10));
+  const set1=(k,val)=>{const el=$(k);el.value=val;el.classList.add("filled");el.dataset.t="1"};
+  if(v.serving)set1("e-sv",String(v.serving).trim().slice(0,40));nv.forEach((x,i)=>set1("e-m"+i,x));
+  if(v.size&&!$("e-sz").value.trim())set1("e-sz",String(v.size).trim().slice(0,30));
+  f._lbl={sv:$("e-sv").value.trim(),m:nv,spc:+v.servingsPerContainer>0?Math.round(+v.servingsPerContainer*10)/10:null};
+  const sv=$("e-sv").value.trim(),was=old!==""&&(+old!==nv[0]||oldSv!==sv)?` It was ${old} cal${oldSv?" per "+oldSv:""}.`:"";
+  st.innerHTML=`Read from the label: <b>${esc(sv||"a serving")}</b> is ${nv[0]} cal, ${nv[1]} g protein, ${nv[2]} g carbs and ${nv[3]} g fat.${f._lbl.spc?` About ${num(f._lbl.spc)} servings in a package.`:""}${esc(was)} Save to keep it.`;
+}
+/* After an item's nutrition changes, recipes whose numbers were worked out from the ingredients follow it.
+   Numbers someone typed in (like the ones from Craft) are left alone. */
+function resyncMacros(id,oldIt){
+  const now=items.get(id);if(!now||!oldIt)return 0;let n=0;
+  for(const r of [...recipes.values()]){
+    const vs=recV(r)?r.variants.map(v=>({...v})):null,parts=vs?vs.map(v=>pickV(r,v.k)):[r];let top=null,changed=false;
+    parts.forEach((eff,j)=>{
+      if(!(eff.ingredients||[]).some(i=>nutItem(i)?.id===id)||!eff.perServing?.kcal)return;
+      items.set(id,oldIt);const before=nutCalc(eff);items.set(id,now);const after=nutCalc(eff);
+      if(!before.complete||!after.complete||Math.abs(before.ps.kcal-eff.perServing.kcal)>1)return;
+      if(after.ps.kcal===eff.perServing.kcal&&after.ps.protein===eff.perServing.protein&&after.ps.carbs===eff.perServing.carbs&&after.ps.fat===eff.perServing.fat)return;
+      if(vs)vs[j].perServing=after.ps;else top=after.ps;changed=true;
+    });
+    if(!changed)continue;
+    const d={...r};delete d.id;if(vs)d.variants=vs;else d.perServing=top;d.updatedAt=Date.now();
+    const doc=recipeDoc(d);recipes.set(r.id,{...doc,id:r.id});put("recipes/"+r.id,doc);n++;
+  }
+  if(n){renderSaved();if(ui.recipeId&&recipes.has(ui.recipeId)&&ui.recipe){ui.recipe=normRecipe(pickV(recipes.get(ui.recipeId),ui.recipe.vkey));renderRecipe()}renderPlan()}
+  return n;
 }
 function applyFill(v,onlyBlank,quiet){
   if(!$("ed")||!v||typeof v!=="object")return 0;let n=0;
@@ -1145,9 +1191,12 @@ async function saveEditor(id){
   if(!canWrite())return;
   const v=k=>$(k).value.trim(),n=v("e-n");if(!n){$("e-n").focus();return}
   const t=v("e-t"),mm=["e-m0","e-m1","e-m2","e-m3"].map(k=>v(k)===""?null:+v(k));
+  const prevIt=id?items.get(id):null,L=$("ed")?._lbl,mTouched=["e-sv","e-m0","e-m1","e-m2","e-m3"].some(k=>$(k).dataset.t);
   const doc={...(id?items.get(id):{used:0})};delete doc.id;
   Object.assign(doc,{n,br:v("e-br"),c:v("e-c"),l:v("e-l"),t,sz:v("e-sz"),p:+v("e-p")||0,s:v("e-s"),rs:v("e-fq")==="rare"?"plan":v("e-rs"),fq:v("e-fq")||undefined,fd:v("e-fd")===""?null:Math.max(0,Math.round(+v("e-fd"))),note:v("e-note"),fav:$("e-fav").checked,sv:v("e-sv"),est:false});
   if(mm.some(x=>x!=null))doc.m=mm.map(x=>x??0);else delete doc.m;
+  if(L&&doc.m&&doc.sv===L.sv&&doc.m.every((x,i)=>Math.abs(x-L.m[i])<1e-9)){doc.ms="label";if(L.spc)doc.spc=L.spc;else delete doc.spc}
+  else if(mTouched){if(doc.m)doc.ms="manual";else delete doc.ms;if(!prevIt||prevIt.sv!==doc.sv)delete doc.spc}
   delete doc.nd;delete doc.fl;if(!doc.rs)delete doc.rs;
   if(t==="level"){doc.lv=+v("e-lv");delete doc.q;delete doc.u;delete doc.min;delete doc.stp}
   else{doc.q=Math.max(0,+v("e-q")||0);doc.u=v("e-u")||"each";doc.min=Math.max(0,+v("e-min")||0);delete doc.lv}
@@ -1156,7 +1205,10 @@ async function saveEditor(id){
   const nid=id||uniqueId(n);
   items.set(nid,{...doc,id:nid});closeSheet();renderKitchen();refresh();
   drop("items/"+nid);await put("items/"+nid,doc);
-  toast(id?"Saved":`Added ${n}`);schedulePlan();
+  const nutChanged=prevIt&&(JSON.stringify(prevIt.m||null)!==JSON.stringify(doc.m||null)||(prevIt.sv||"")!==(doc.sv||"")||(prevIt.spc||null)!==(doc.spc||null));
+  const rn=nutChanged?resyncMacros(nid,prevIt):0;
+  toast(id?(rn?`Saved. Updated the macros in ${rn} recipe${rn===1?"":"s"} that use it`:"Saved"):`Added ${n}`);schedulePlan();
+  if(nutChanged&&ui.recipe&&!rn)renderRecipe();
 }
 function delItem(id){
   const it=items.get(id);if(!it||!canWrite())return;
@@ -1903,9 +1955,11 @@ function servingsOf(amt,it){
   // A can's net weight includes the liquid, so it can't be compared with a drained serving.
   const drained=/drained/i.test(it.sv);
   for(const[x,y]of[[a,s],[a,s.alt],[a.alt,s],[a.alt,s.alt]])if(x&&y&&!(drained&&x===a.alt)&&x.kind===y.kind&&(x.kind==="vol"||x.kind==="wt")&&y.base>0)return x.base/y.base;
+  if(a.kind==="count"&&+it.spc>0&&a.noun&&(PKGN.has(a.noun)||a.noun===sing(String(it.u||"").toLowerCase())))return a.n*+it.spc;
   if(a.kind==="count"&&s.kind==="count"&&(!a.noun||!s.noun||a.noun===s.noun))return a.n/s.n;
   return null;
 }
+const PKGN=new Set("can pack package bag box jar bottle carton container tub pouch packet block loaf".split(" "));
 const hasM=it=>!!(it&&Array.isArray(it.m)&&it.m.length>=4&&it.m[0]!=null&&it.m[0]!==""&&it.sv);
 const scaleM=(m,k)=>m.slice(0,4).map(v=>(+v||0)*k);
 const NUT_SKIP=/\b(to taste|optional|as needed|for serving|for dusting|garnish|pinch|dash|spray|splash)\b/i;
@@ -1920,8 +1974,8 @@ function nutRows(r){
     const it=nutItem(i),ms=measure(a);
     if(ms&&ms.kind==="vol"&&ms.base<=14.8&&(it?.c==="spice"||SPICE_RE.test(i.name)))return{...row,src:"skip",how:"spices, close to 0"};
     if(hasM(it)){
-      const k=servingsOf(a,it);if(k!=null)return{...row,src:"kitchen",mac:scaleM(it.m,k),how:`${fmtS(k)} × our ${it.sv} serving`};
-      if(i.msv!=null&&i.mamt===a)return{...row,src:"kitchen",mac:scaleM(it.m,+i.msv||0),how:`${fmtS(+i.msv||0)} × our ${it.sv} serving (Claude counted the amount)`};
+      const k=servingsOf(a,it),lbl=it.ms==="label";if(k!=null)return{...row,src:"kitchen",lbl,mac:scaleM(it.m,k),how:`${fmtS(k)} × our ${it.sv} serving`};
+      if(i.msv!=null&&i.mamt===a)return{...row,src:"kitchen",lbl,mac:scaleM(it.m,+i.msv||0),how:`${fmtS(+i.msv||0)} × our ${it.sv} serving (Claude counted the amount)`};
     }
     if(Array.isArray(i.mac)&&i.mamt===a)return{...row,src:"claude",mac:i.mac.slice(0,4).map(v=>+v||0),how:i.mhow||"Claude’s estimate"};
     return{...row,src:"none",it:hasM(it)?it:null};
@@ -1936,7 +1990,7 @@ function nutCalc(r){
 /* Recipes fresh from Claude: when every ingredient can be counted, the totals come from the ingredients, our numbers first. */
 function fromClaude(r){const c=nutCalc(r);if(c.complete&&c.ps.kcal)r.perServing=c.ps;return r}
 const macOk=v=>Array.isArray(v)&&v.length>=4&&v.slice(0,4).every(x=>x!==null&&x!==""&&isFinite(+x));
-const nutLine=it=>`${it.m[0]} cal, ${it.m[1]} g protein, ${it.m[2]} g carbs, ${it.m[3]} g fat per ${it.sv}`;
+const nutLine=it=>`${it.m[0]} cal, ${it.m[1]} g protein, ${it.m[2]} g carbs, ${it.m[3]} g fat per ${it.sv}${+it.spc>0?` (about ${num(+it.spc)} servings in a ${it.u&&it.u!=="each"?sing(String(it.u)):"package"})`:""}`;
 /* Asks Claude only about the ingredients we couldn't count ourselves. Returns the recipe with those answers kept on each ingredient. */
 async function nutFill(r,signal){
   const rows=nutRows(r),need=rows.map((x,k)=>[x,k]).filter(([x])=>x.src==="none");
@@ -1951,7 +2005,7 @@ async function nutFill(r,signal){
 }
 function nutHTML(c,r){
   const lab={kitchen:"ours",claude:"Claude",skip:"",none:"not counted yet"};
-  return `<ul class="nutl">${c.rows.map(x=>`<li class="${x.src}"><span><b>${esc(x.name)}</b><small>${esc([x.amount,x.how].filter(Boolean).join(" · "))}</small></span><span>${x.mac?`${Math.round(x.mac[0])} cal`:x.src==="skip"?"–":"?"}</span><em>${esc(lab[x.src]||"")}</em></li>`).join("")}</ul><p class="mt">Whole recipe ${Math.round(c.total[0])} cal, ${Math.round(c.total[1])} g protein. ÷ ${+r.servings||1} servings = <b>${c.ps.kcal} cal</b>, ${c.ps.protein} g protein, ${c.ps.carbs} g carbs, ${c.ps.fat} g fat each.</p>`;
+  return `<ul class="nutl">${c.rows.map(x=>`<li class="${x.src}"><span><b>${esc(x.name)}</b><small>${esc([x.amount,x.how].filter(Boolean).join(" · "))}</small></span><span>${x.mac?`${Math.round(x.mac[0])} cal`:x.src==="skip"?"–":"?"}</span><em>${esc(x.src==="kitchen"&&x.lbl?"label":lab[x.src]||"")}</em></li>`).join("")}</ul><p class="mt">Whole recipe ${Math.round(c.total[0])} cal, ${Math.round(c.total[1])} g protein. ÷ ${+r.servings||1} servings = <b>${c.ps.kcal} cal</b>, ${c.ps.protein} g protein, ${c.ps.carbs} g carbs, ${c.ps.fat} g fat each.</p>`;
 }
 
 /* ---------- plan helpers: steppers, recipe/meal matching, calories ---------- */
