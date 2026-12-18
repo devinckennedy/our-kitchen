@@ -1478,10 +1478,34 @@ const prefLine=(o=ui.opts)=>[o.hp&&"high-protein, lower-calorie version",o.quick
 const toolsText=()=>[...items.values()].filter(i=>i.c==="tools"&&!isOut(i)).map(i=>i.n).join(", ")||"basic pots, pans and utensils";
 const invText=()=>[...items.values()].filter(i=>i.c!=="tools").sort(byCat).map(i=>`${i.n} [${i.id}] — ${i.t==="level"?LEVELS[i.lv??2].toLowerCase():num(i.q)+" "+unit(i.u,+i.q)+(i.sz?" of "+i.sz:"")}${isLow(i)?" (LOW)":""}${i.br?" (we buy "+i.br+")":""}${i.fq==="often"?" (we use it often)":i.fq==="rare"?" (rarely used)":""}`).join("\n");
 const planText=()=>{const t=today();const a=[...meals.values()].filter(m=>!m.cooked&&!m.skipped&&m.date>=t).sort((x,y)=>x.date.localeCompare(y.date)).slice(0,20);return a.length?a.map(m=>`${dShort(m.date)} ${SM[m.slot]?.l||""}: ${m.title}`).join("\n"):"nothing planned"};
-const errText=c=>c==="no_images"?"Reading photos needs Claude connected on the site (your API key).":c==="bad_image"?"That photo couldn’t be opened. Try a JPEG or PNG.":c==="upstream"?"Couldn’t reach Claude from the site. Try again in a minute.":c==="daily_limit"?"That’s today’s limit of Claude requests. It resets tomorrow.":c==="bad_key"?"The Anthropic API key didn’t work. Check the secret in Cloudflare.":c==="no_credit"?"The Anthropic account is out of credit. Add some in the Console.":c==="not_granted"?"Claude wasn’t allowed for this page. Reload and allow it to use this.":c==="rate_limited"?"Too many requests right now. Try again in a little bit.":c==="invalid_json"?"That answer couldn’t be read. Try again.":c==="session_expired"?"Please sign in to Claude again.":c==="refused"?"Claude couldn’t help with that one. Try rewording it.":"Couldn’t reach Claude. Try again.";
+const errText=c=>c==="truncated"?"Claude’s answer ran long and got cut off. Try asking for less at once.":c==="no_images"?"Reading photos needs Claude connected on the site (your API key).":c==="bad_image"?"That photo couldn’t be opened. Try a JPEG or PNG.":c==="upstream"?"Couldn’t reach Claude from the site. Try again in a minute.":c==="daily_limit"?"That’s today’s limit of Claude requests. It resets tomorrow.":c==="bad_key"?"The Anthropic API key didn’t work. Check the secret in Cloudflare.":c==="no_credit"?"The Anthropic account is out of credit. Add some in the Console.":c==="not_granted"?"Claude wasn’t allowed for this page. Reload and allow it to use this.":c==="rate_limited"?"Too many requests right now. Try again in a little bit.":c==="invalid_json"?"That answer couldn’t be read. Try again.":c==="session_expired"?"Please sign in to Claude again.":c==="refused"?"Claude couldn’t help with that one. Try rewording it.":"Couldn’t reach Claude. Try again.";
 function aiErr(el,e){const c=e&&e.code;if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(c)){sample=null;aiMode="copy";applyAi()}el.innerHTML=c==="cancelled"?"":`<p class="err">${esc(errText(c))}</p>`}
 function applyAi(){document.querySelectorAll(".needs-ai").forEach(e=>e.hidden=aiMode==="copy"||aiMode==="none");$("ai-set").hidden=aiMode!=="server";$("ai-note").textContent=aiMode==="copy"?"Claude isn’t built into this site, so these buttons hand the question to the Claude app and you paste its answer back.":""}
 function busy(el,label,ctl){el.innerHTML=`<div class="think"><span class="spin" aria-hidden="true"></span><span>${esc(label)}</span><button class="btn sm" type="button">Stop</button></div>`;el.querySelector("button").onclick=()=>ctl.abort()}
+// Claude's answer stopped partway (it hit the length cap). Keep only whole pieces: the top-level fields
+// and whole entries of top-level lists (a whole meal, a whole list item), never half of one.
+function repairJSON(t){
+  t=String(t||"");const a=t.search(/[{[]/);if(a<0)return undefined;t=t.slice(a);
+  const st=[];let inS=false,esc=false,isKey=false,cut=null,end=false;
+  const closers=()=>st.map(x=>x.c).reverse().join("");
+  const whole=()=>st.length===1||(st.length===2&&st[1].c==="]");
+  const mark=i=>{if(whole())cut={i,c:closers()}};
+  for(let i=0;i<t.length;i++){
+    const ch=t[i];
+    if(inS){if(esc){esc=false;continue}if(ch==="\\"){esc=true;continue}if(ch==='"'){inS=false;if(!isKey)mark(i+1)}continue}
+    const top=st[st.length-1];
+    if(ch==='"'){inS=true;isKey=!!top&&top.c==="}"&&top.k;continue}
+    if(ch==="{"||ch==="["){st.push({c:ch==="{"?"}":"]",k:ch==="{"});continue}
+    if(ch==="}"||ch==="]"){st.pop();if(!st.length){end=i+1;break}mark(i+1);continue}
+    if(ch===":"){if(top)top.k=false;continue}
+    if(ch===","){if(top&&top.c==="}")top.k=true;continue}
+    if(/[-0-9a-z]/i.test(ch)){let j=i;while(j<t.length&&/[-+0-9a-zA-Z.]/.test(t[j]))j++;if(j<t.length)mark(j);i=j-1}
+  }
+  if(end){try{return JSON.parse(t.slice(0,end))}catch{}}
+  if(inS&&!isKey&&st.length===1&&st[0].c==="}"){try{return JSON.parse(t.replace(/\\$/,"")+'"'+closers())}catch{}}
+  if(cut){try{return JSON.parse(t.slice(0,cut.i)+cut.c)}catch{}}
+  return undefined;
+}
 function parseLoose(t){t=String(t||"").trim();try{return JSON.parse(t)}catch{}const f=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(f){try{return JSON.parse(f[1])}catch{}}const a=Math.min(...["{","["].map(c=>{const i=t.indexOf(c);return i<0?Infinity:i})),b=Math.max(t.lastIndexOf("}"),t.lastIndexOf("]"));if(a<b){try{return JSON.parse(t.slice(a,b+1))}catch{}}return undefined}
 let lastAI=null,quietAI=false;
 const PRICE={"claude-sonnet-5-5":[2,10],"claude-haiku-5-5":[0.1,0.5]};
@@ -1500,8 +1524,9 @@ async function serverAI(prompt,tier,signal,images){
   catch{throw{code:signal?.aborted?"cancelled":"upstream_error"}}
   const j=await r.json().catch(()=>({}));
   if(!r.ok){if(j.error==="no_key"){aiMode="copy";applyAi()}throw{code:j.error||"upstream_error"}}
-  lastAI={model:j.model,...(j.usage||{})};if(!quietAI)setTimeout(()=>toast(usageLine(lastAI)),400);
-  const v=parseLoose(j.text);if(v===undefined)throw{code:"invalid_json"};return v;
+  lastAI={model:j.model,truncated:!!j.truncated,...(j.usage||{})};if(!quietAI)setTimeout(()=>toast(usageLine(lastAI)),400);
+  let v=parseLoose(j.text);if(v===undefined&&j.truncated)v=repairJSON(j.text);
+  if(v===undefined)throw{code:j.truncated?"truncated":"invalid_json"};return v;
 }
 async function canSeeImages(){if(aiMode==="server")return true;if(aiMode==="direct"&&sample){const l=await sample.limits().catch(()=>null);return!!l?.images}return false}
 async function runAI(prompt,{tier,signal,what,images}={}){
@@ -1513,7 +1538,7 @@ async function runAI(prompt,{tier,signal,what,images}={}){
     let done=false;
     sheet(`<h2>Ask Claude</h2><p class="mt">This site hands ${esc(what||"the question")} to the Claude app, with your current kitchen included.</p><ol class="bridge"><li><button class="btn dk" type="button" id="br-copy">Copy the question</button><div id="br-fb"></div></li><li><a class="btn" href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude</a> and paste it in.</li><li>When it answers, copy the reply and paste it here.</li></ol><textarea id="br-in" aria-label="Claude's answer" placeholder="Paste Claude’s answer"></textarea><p class="err" id="br-err"></p><div class="sa"><button class="btn pri" type="button" id="br-go">Use this answer</button><button class="btn" type="button" data-act="close">Cancel</button></div>`,()=>{if(!done)rej({code:"cancelled"})});
     $("br-copy").onclick=()=>copyText(full,"Question copied. Paste it into Claude.",$("br-fb"));
-    $("br-go").onclick=()=>{const v=parseLoose($("br-in").value);if(v===undefined){$("br-err").textContent="That doesn’t look like Claude’s answer yet. Copy the whole reply, including the code block.";return}done=true;closeSheet();res(v)};
+    $("br-go").onclick=()=>{const v=parseLoose($("br-in").value)??repairJSON($("br-in").value);if(v===undefined){$("br-err").textContent="That doesn’t look like Claude’s answer yet. Copy the whole reply, including the code block.";return}done=true;closeSheet();res(v)};
     signal?.addEventListener("abort",()=>{if(!done){done=true;closeSheet();rej({code:"cancelled"})}});
   });
 }
@@ -1661,9 +1686,9 @@ async function ask(q,tier){
   sCtl?.abort();sCtl=new AbortController();const out=$("s-out");$("s-adds").innerHTML="";busy(out,"Checking the kitchen…",sCtl);
   const open=[...grocery.values()].filter(g=>!g.done).map(g=>`${g.n} x${num(g.q||1)} (${g.s||"WinCo"})`).join("; ")||"empty";
   const low=[...items.values()].filter(alerting).map(i=>i.n).join("; ")||"none";
-  const prompt=`You are our in-store shopping helper inside our home kitchen-inventory app. We are probably standing in the store on a phone, so be brief: at most about 10 short lines of plain text, "- " bullets where they help, no markdown headers or bold.\n\nAbout our kitchen: ${notes()}\nAlready on our grocery list: ${open}\nRunning low at home: ${low}\nPlanned meals: ${planText()}\n\nOur full inventory (name [id] — amount):\n${invText()}\n\nQuestion: ${q}\n\nReply with only JSON: {"answer":"...","add":[{"name":"Greek yogurt, plain","qty":1,"cat":"dairy","store":"Costco","price":5.49,"itemId":"greek-yogurt"}]}\ncat is one of: ${CATS.map(c=>c[0]).join(", ")}. itemId is the matching inventory id or null. Put in add only things you actually recommend buying that are not already on our list; it can be empty. Respect our preferred brands. Prices are rough US estimates for WinCo or Costco in Washington State.`;
+  const prompt=`You are our in-store shopping helper inside our home kitchen-inventory app. We are probably standing in the store on a phone, so be brief: plain text, "- " bullets where they help, no markdown headers or bold. When listing many items, group them on a few lines (like "Costco: eggs, chicken breast, paper towels") instead of one per line.\n\nAbout our kitchen: ${notes()}\nAlready on our grocery list: ${open}\nRunning low at home: ${low}\nPlanned meals: ${planText()}\n\nOur full inventory (name [id] — amount):\n${invText()}\n\nQuestion: ${q}\n\nReply with only JSON: {"answer":"...","add":[{"name":"Greek yogurt, plain","qty":1,"cat":"dairy","store":"Costco","price":5.49,"itemId":"greek-yogurt"}]}\ncat is one of: ${CATS.map(c=>c[0]).join(", ")}. itemId is the matching inventory id or null. Put in add only things you actually recommend buying that are not already on our list (at most 8); it can be empty. Respect our preferred brands. Prices are rough US estimates for WinCo or Costco in Washington State.`;
   try{const r=await runAI(prompt,{signal:sCtl.signal,tier:tier||"quick",what:"your question"});
-    ui.answer=String(r?.answer||"").trim()||"No answer came back.";
+    ui.answer=(String(r?.answer||"").trim()||"No answer came back.")+(aiMode==="server"&&lastAI?.truncated?"\n\n(Claude ran long, so this was cut short.)":"");
     ui.adds=(Array.isArray(r?.add)?r.add:[]).slice(0,12).map(a=>({n:String(a?.name||"").slice(0,80),q:+a?.qty||1,c:CM[a?.cat]?a.cat:"other",s:a?.store==="Costco"?"Costco":"WinCo",p:+a?.price||0,itemId:a?.itemId&&items.has(String(a.itemId))?String(a.itemId):null})).filter(a=>a.n);
     renderAnswer();snap()}
   catch(e){aiErr(out,e)}

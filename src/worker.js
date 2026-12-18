@@ -225,7 +225,8 @@ export class Kitchen extends DurableObject {
         headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
         body: JSON.stringify({
           model,
-          max_tokens: quick ? 1500 : body.tier === "long" ? 12000 : 4000,
+          // Only what Claude actually writes is billed, so these are ceilings, not costs.
+          max_tokens: quick ? 4000 : body.tier === "long" ? 16000 : 8000,
           messages: [{ role: "user", content }],
         }),
       });
