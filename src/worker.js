@@ -105,6 +105,12 @@ export class Kitchen extends DurableObject {
       return new Response(null, { status: 101, webSocket: pair[0] });
     }
 
+    if (p === "/api/ai/status" && request.method === "GET") {
+      return json({ enabled: !!this.env.ANTHROPIC_API_KEY, limit: this.aiLimit(), used: this.aiUsed() });
+    }
+
+    if (p === "/api/ai" && request.method === "POST") return this.ai(request);
+
     if (p === "/api/sync" && request.method === "GET") {
       const since = Number(url.searchParams.get("since")) || 0;
       const LIMIT = 2000;
@@ -154,6 +160,49 @@ export class Kitchen extends DurableObject {
     }
 
     return json({ error: "not found" }, 404);
+  }
+
+  // ---- Claude, through the household's own API key ----
+  // The key is a Worker secret (ANTHROPIC_API_KEY) and never reaches the page.
+  // AI_DAILY_LIMIT caps requests per day, since the site has no sign-in.
+  aiLimit() { return Number(this.env.AI_DAILY_LIMIT) || 150; }
+  aiUsed() {
+    const r = this.sql.exec(`SELECT v FROM meta WHERE k = ?`, "ai:" + new Date().toISOString().slice(0, 10)).toArray();
+    return r.length ? Number(r[0].v) : 0;
+  }
+  async ai(request) {
+    const key = this.env.ANTHROPIC_API_KEY;
+    if (!key) return json({ error: "no_key" }, 501);
+    const used = this.aiUsed();
+    if (used >= this.aiLimit()) return json({ error: "daily_limit" }, 429);
+    this.sql.exec(`INSERT INTO meta(k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v`,
+      "ai:" + new Date().toISOString().slice(0, 10), String(used + 1));
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "bad json" }, 400); }
+    const prompt = typeof body?.prompt === "string" ? body.prompt : "";
+    if (!prompt || prompt.length > 80000) return json({ error: "bad prompt" }, 400);
+    const quick = body.tier === "quick";
+    let r;
+    try {
+      r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({
+          model: quick ? "claude-haiku-5-5" : "claude-sonnet-5-5",
+          max_tokens: quick ? 1500 : 4000,
+          messages: [{ role: "user", content: prompt }],
+        }),
+      });
+    } catch {
+      return json({ error: "upstream" }, 502);
+    }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const t = j?.error?.type || "upstream";
+      return json({ error: t === "rate_limit_error" ? "rate_limited" : t === "authentication_error" ? "bad_key" : t === "invalid_request_error" && /credit/i.test(j?.error?.message || "") ? "no_credit" : "upstream" }, r.status === 429 ? 429 : 502);
+    }
+    const text = (j.content || []).filter((c) => c.type === "text").map((c) => c.text).join("");
+    return json({ text, truncated: j.stop_reason === "max_tokens" });
   }
 
   webSocketClose(ws, code) {

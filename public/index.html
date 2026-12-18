@@ -1003,13 +1003,22 @@ const notes=()=>prefs.notes||"No notes yet.";
 const prefLine=()=>[ui.opts.hp&&"high-protein, lower-calorie version",ui.opts.quick&&"30 minutes or less",ui.opts.pantry&&"only use what we already have (no shopping)",ui.opts.batch&&"good for batch cooking and reheating"].filter(Boolean).join("; ")||"none";
 const invText=()=>[...items.values()].sort(byCat).map(i=>`${i.n} [${i.id}] — ${i.t==="level"?LEVELS[i.lv??2].toLowerCase():num(i.q)+" "+unit(i.u,+i.q)+(i.sz?" of "+i.sz:"")}${isLow(i)?" (LOW)":""}${i.br?" (we buy "+i.br+")":""}`).join("\n");
 const planText=()=>{const t=today();const a=[...meals.values()].filter(m=>!m.cooked&&!m.skipped&&m.date>=t).sort((x,y)=>x.date.localeCompare(y.date)).slice(0,20);return a.length?a.map(m=>`${dShort(m.date)} ${SM[m.slot]?.l||""}: ${m.title}`).join("\n"):"nothing planned"};
-const errText=c=>c==="not_granted"?"Claude wasn’t allowed for this page. Reload and allow it to use this.":c==="rate_limited"?"Too many requests right now. Try again in a little bit.":c==="invalid_json"?"That answer couldn’t be read. Try again.":c==="session_expired"?"Please sign in to Claude again.":c==="refused"?"Claude couldn’t help with that one. Try rewording it.":"Couldn’t reach Claude. Try again.";
+const errText=c=>c==="daily_limit"?"That’s today’s limit of Claude requests. It resets tomorrow.":c==="bad_key"?"The Anthropic API key didn’t work. Check the secret in Cloudflare.":c==="no_credit"?"The Anthropic account is out of credit. Add some in the Console.":c==="not_granted"?"Claude wasn’t allowed for this page. Reload and allow it to use this.":c==="rate_limited"?"Too many requests right now. Try again in a little bit.":c==="invalid_json"?"That answer couldn’t be read. Try again.":c==="session_expired"?"Please sign in to Claude again.":c==="refused"?"Claude couldn’t help with that one. Try rewording it.":"Couldn’t reach Claude. Try again.";
 function aiErr(el,e){const c=e&&e.code;if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(c)){sample=null;aiMode="copy";applyAi()}el.innerHTML=c==="cancelled"?"":`<p class="err">${esc(errText(c))}</p>`}
 function applyAi(){$("ai-note").textContent=aiMode==="copy"?"Claude isn’t built into this site, so these buttons hand the question to the Claude app and you paste its answer back.":""}
 function busy(el,label,ctl){el.innerHTML=`<div class="think"><span class="spin" aria-hidden="true"></span><span>${esc(label)}</span><button class="btn sm" type="button">Stop</button></div>`;el.querySelector("button").onclick=()=>ctl.abort()}
 function parseLoose(t){t=String(t||"").trim();try{return JSON.parse(t)}catch{}const f=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(f){try{return JSON.parse(f[1])}catch{}}const a=Math.min(...["{","["].map(c=>{const i=t.indexOf(c);return i<0?Infinity:i})),b=Math.max(t.lastIndexOf("}"),t.lastIndexOf("]"));if(a<b){try{return JSON.parse(t.slice(a,b+1))}catch{}}return undefined}
+async function serverAI(prompt,tier,signal){
+  let r;
+  try{r=await fetch("/api/ai",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt,tier:tier==="quick"?"quick":"default"}),signal})}
+  catch{throw{code:signal?.aborted?"cancelled":"upstream_error"}}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){if(j.error==="no_key"){aiMode="copy";applyAi()}throw{code:j.error||"upstream_error"}}
+  const v=parseLoose(j.text);if(v===undefined)throw{code:"invalid_json"};return v;
+}
 function runAI(prompt,{tier,signal,what}={}){
   if(aiMode==="direct"&&sample)return sample.json(prompt,{signal,modelTier:tier,cache:false});
+  if(aiMode==="server")return serverAI(prompt,tier,signal);
   const full=prompt+"\n\nReply with only the JSON, in one code block.";
   return new Promise((res,rej)=>{
     let done=false;
@@ -1170,6 +1179,7 @@ async function connect(){
     if(!db){clearTimeout(lt);status("Your saved kitchen isn’t available in this view. Open it in Claude while signed in.");return}
   }else if(/^https?:$/.test(location.protocol)){
     cloud=true;aiMode="copy";applyAi();$("backup").hidden=false;
+    fetch("/api/ai/status",{cache:"no-store"}).then(r=>r.json()).then(j=>{if(j.enabled){aiMode="server";applyAi()}}).catch(()=>{});
     lt=setTimeout(()=>{if(!loaded)status("Can’t reach the kitchen yet. It will load once you’re back online.")},10000);
     db=cloudStore(syncState);
   }else{status("Open this page from your kitchen site or in Claude.");aiMode="copy";applyAi();return}
