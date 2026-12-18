@@ -313,6 +313,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:start;margin:0}
 .nutl li.kitchen em{color:var(--ok)}.nutl li.none em{color:var(--tomato)}.nutl li.skip{opacity:.7}
 .nutd{font-size:14px;margin:8px 0}
 .ingh{font-size:13px;color:var(--mute);margin:-6px 0 8px}
+.rsrc{font-size:14px;color:var(--mute);margin:2px 0 6px}.rsrc a{color:inherit;font-weight:700}
 .ing .iq{all:unset;box-sizing:border-box;display:block;cursor:pointer;min-height:44px;padding:2px 0;border-radius:6px;min-width:0}
 .ing .iq:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .ing .iq b{display:block}.ing .iq small{display:block;color:var(--mute)}
@@ -338,13 +339,14 @@ input[type=date]::-webkit-date-and-time-value{text-align:start;margin:0}
       <span class="sv" aria-label="Servings"><button type="button" id="r-sm" aria-label="Fewer servings">−</button><span><span id="r-sv">4</span> servings</span><button type="button" id="r-sp" aria-label="More servings">+</button></span>
       <button class="btn dk" type="button" id="r-ideas">What can we make right now?</button>
       <button class="btn" type="button" data-act="re-new">+ Write our own</button>
+      <button class="btn" type="button" data-act="r-import">Import a recipe</button>
     </div>
     <p class="mt" id="ai-note"></p>
   </div>
   <div id="r-ideas-out"></div>
   <div id="r-out"></div>
   <div class="panel" style="margin-top:24px">
-    <div class="ph"><h2>Our recipes</h2><button class="btn sm" type="button" data-act="re-new">+ New</button></div>
+    <div class="ph"><h2>Our recipes</h2><span class="sa" style="margin:0"><button class="btn sm" type="button" data-act="r-import">Import</button><button class="btn sm" type="button" data-act="re-new">+ New</button></span></div>
     <input id="r-find" type="search" placeholder="Find a recipe" aria-label="Find a saved recipe" style="margin-bottom:10px">
     <div id="r-saved" class="rows" style="border:0"></div>
   </div>
@@ -579,7 +581,8 @@ details.rare summary small{color:var(--mute);font-weight:600}details.rare .tape{
 <div class="fabm" id="fabm" role="menu" aria-label="Add" hidden>
 <button class="mi" type="button" data-act="fab-item" role="menuitem"><span class="ic" style="--c:#38491f" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg></span><span><b>Add to the kitchen</b><small>Type a name and we’ll fill in what we can</small></span></button>
 <button class="mi" type="button" data-act="fab-list" role="menuitem"><span class="ic" style="--c:#cf3f2a" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></span><span><b>Add to the grocery list</b><small>One thing or a whole pasted list</small></span></button>
-<label class="mi needs-ai" for="fab-photo" tabindex="0" role="menuitem"><span class="ic" style="--c:#2f6fd6" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span><b>Snap a photo</b><small>Something we’re almost out of, groceries we just bought, a receipt or a handwritten list. Claude works out which and asks</small></span></label>
+<label class="mi needs-ai" for="fab-photo" tabindex="0" role="menuitem"><span class="ic" style="--c:#2f6fd6" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span><b>Snap a photo</b><small>Something we’re almost out of, groceries we just bought, a receipt, a handwritten list or a recipe. Claude works out which and asks</small></span></label>
+<button class="mi" type="button" data-act="fab-import" role="menuitem"><span class="ic" style="--c:#c7612f" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></span><span><b>Import a recipe</b><small>From a link or photos of a recipe</small></span></button>
 <button class="mi" type="button" data-act="autoplan" role="menuitem"><span class="ic" style="--c:#9a6200" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span><b>Plan a week of meals</b><small>From the meals we make and what we have</small></span></button>
 </div>
 <input type="file" id="fab-photo" accept="image/*" hidden>
@@ -990,7 +993,8 @@ async function photoAny(file){
 - "products": food or household products (one package, a few things on the counter, a shelf, the fridge)
 - "list": a handwritten or typed shopping list
 - "receipt": a store receipt
-Read every item in it.
+- "recipe": a recipe (a cookbook page, recipe card or screenshot of one). For a recipe, reply with only {"kind":"recipe"}.
+Otherwise read every item in it.
 
 Our kitchen inventory (name [id] — amount):
 ${invText()}${tools?"\nKitchen tools: "+tools:""}
@@ -1004,6 +1008,7 @@ ${RECEIPT_RULES}`;
   let v;
   try{v=await runAI(prompt,{tier:"default",signal:ctl.signal,images:[img],what:"the photo"})}
   catch(e){if(e?.code==="cancelled")closeSheet();else if($("pk-out"))$("pk-out").innerHTML=`<p class="err">${esc(errText(e?.code))}</p>`;return}
+  if(v?.kind==="recipe"){$("pk-out").insertAdjacentHTML("beforebegin",'<p class="mt">That looks like a recipe.</p>');await importRun($("pk-out"),ctl,"from the attached photo",PHOTO_SRC(1),"",{srcName:"a photo"},[img]);return}
   const kind=["list","receipt"].includes(v?.kind)?v.kind:"products",raw=(Array.isArray(v?.items)?v.items:Array.isArray(v)?v:v?.name?[v]:[]).filter(x=>x&&String(x.name||"").trim()).slice(0,40);
   if(!raw.length){$("pk-out").innerHTML=`<p class="err">Claude couldn’t make out anything in that photo. A closer shot of the label usually works.</p>`;return}
   if(kind==="receipt"){openTrip({title:"Save this receipt",store:String(v.store||"").slice(0,40)||undefined,date:/^\d{4}-\d\d-\d\d$/.test(v.date)?v.date:undefined,total:+v.total||0,tax:+v.tax||0,lines:receiptLines(v),src:"receipt"});return}
@@ -1753,7 +1758,7 @@ function normRecipe(r){
     let id=x&&x.itemId&&items.has(String(x.itemId))?String(x.itemId):null;if(!id&&x?.itemId===undefined){const f=findItem(x?.name);if(f)id=f.id}
     const st=["have","low","need"].includes(x?.status)?x.status:"need";
     return clean({name:String(x?.name||""),amount:String(x?.amount||""),itemId:id,status:st,have:!!x?.have||(!id&&st==="have"),use:x?.use==null||x.use===""?null:(+x.use||null),estPrice:+x?.estPrice||0,store:x?.store==="Costco"?"Costco":"WinCo",cat:CM[x?.cat]?x.cat:undefined,fd:x?.freshDays!=null?(+x.freshDays||null):x?.fd!=null?(+x.fd||null):undefined,mac:macOk(x?.mac)?x.mac.slice(0,4).map(z=>Math.max(0,+z||0)):undefined,mamt:macOk(x?.mac)||x?.msv!=null?String(x?.mamt??x?.amount??"").trim():undefined,msv:x?.msv!=null&&isFinite(+x.msv)?+x.msv:undefined,mhow:x?.mhow?String(x.mhow).slice(0,120):undefined})}).filter(x=>x.name);
-  return{title:String(r.title||"Recipe"),servings:+r.servings||ui.serv,timeMin:+r.timeMin||null,summary:String(r.summary||""),perServing:{kcal:Math.round(+ps.kcal||0),protein:Math.round(+ps.protein||0),carbs:Math.round(+ps.carbs||0),fat:Math.round(+ps.fat||0)},costPerServing:+r.costPerServing||0,ingredients:ing,steps:(Array.isArray(r.steps)?r.steps:[]).map(String).filter(Boolean),tips:(Array.isArray(r.tips)?r.tips:[]).map(String).filter(Boolean),src:r.src==="own"?"own":"claude",vkey:r.vkey||undefined,vlist:Array.isArray(r.vlist)&&r.vlist.length?r.vlist:undefined,freq:FREQ_R[r.freq]?r.freq:undefined,stars:r.stars&&typeof r.stars==="object"?{health:Math.min(5,+r.stars.health||0),flavor:Math.min(5,+r.stars.flavor||0)}:undefined};
+  return{title:String(r.title||"Recipe"),servings:+r.servings||ui.serv,timeMin:+r.timeMin||null,summary:String(r.summary||""),perServing:{kcal:Math.round(+ps.kcal||0),protein:Math.round(+ps.protein||0),carbs:Math.round(+ps.carbs||0),fat:Math.round(+ps.fat||0)},costPerServing:+r.costPerServing||0,ingredients:ing,steps:(Array.isArray(r.steps)?r.steps:[]).map(String).filter(Boolean),tips:(Array.isArray(r.tips)?r.tips:[]).map(String).filter(Boolean),src:r.src==="own"?"own":"claude",vkey:r.vkey||undefined,vlist:Array.isArray(r.vlist)&&r.vlist.length?r.vlist:undefined,freq:FREQ_R[r.freq]?r.freq:undefined,srcUrl:/^https?:\/\//i.test(r.srcUrl||"")?String(r.srcUrl).slice(0,600):undefined,srcName:r.srcName?String(r.srcName).slice(0,80):undefined,stars:r.stars&&typeof r.stars==="object"?{health:Math.min(5,+r.stars.health||0),flavor:Math.min(5,+r.stars.flavor||0)}:undefined};
 }
 const cleanIngs=a=>Array.isArray(a)?a.map(i=>clean({...i,status:i.status})):undefined;
 const recipeDoc=r=>{const d=clean({...r,ingredients:cleanIngs(r.ingredients),variants:Array.isArray(r.variants)?r.variants.map(v=>clean({...v,ingredients:cleanIngs(v.ingredients)})):undefined});delete d.vlist;delete d.vkey;delete d.id;return d};
@@ -1792,7 +1797,7 @@ function renderRecipe(){
   const sts=r.ingredients.map(i=>ingStatus(i)),need=r.ingredients.filter((i,k)=>sts[k]!=="have"),cost=need.reduce((s,i)=>s+(i.estPrice||items.get(i.itemId)?.p||0),0);
   const saved=ui.recipeId&&recipes.has(ui.recipeId);
   el.innerHTML=`<article class="rc">
-<h2>${esc(r.title)}${r.src==="own"?'<span class="tag">ours</span>':""}</h2><p class="rs">${esc(r.summary)}</p>${r.freq||r.stars?`<p class="rq">${r.freq?`<span>${esc(FREQ_R[r.freq])}</span>`:""}${starTxt("Health",r.stars?.health)}${starTxt("Flavor",r.stars?.flavor)}</p>`:""}
+<h2>${esc(r.title)}${r.src==="own"&&!r.srcUrl&&!r.srcName?'<span class="tag">ours</span>':""}</h2>${r.srcUrl?`<p class="rsrc">From <a href="${esc(r.srcUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.srcName||(()=>{try{return new URL(r.srcUrl).hostname.replace(/^www\./,"")}catch{return"the web"}})())}</a></p>`:r.srcName?`<p class="rsrc">From ${esc(r.srcName)}</p>`:""}<p class="rs">${esc(r.summary)}</p>${r.freq||r.stars?`<p class="rq">${r.freq?`<span>${esc(FREQ_R[r.freq])}</span>`:""}${starTxt("Health",r.stars?.health)}${starTxt("Flavor",r.stars?.flavor)}</p>`:""}
 ${r.vlist&&r.vlist.length>1?`<div class="vr" role="group" aria-label="Versions">${r.vlist.map(v=>`<button type="button" class="fc" data-act="r-var" data-k="${esc(v.k)}" aria-pressed="${v.k===r.vkey}">${esc(v.label)}</button>`).join("")}</div>`:""}
 <div class="rm"><span><b>${ps.kcal||"–"}</b>calories / serving</span><span><b>${ps.protein?ps.protein+" g":"–"}</b>protein</span><span><b>${r.timeMin||"–"}</b>minutes</span><span><b>${r.servings}</b>servings</span><span><b>${r.costPerServing?usd(r.costPerServing):"–"}</b>per serving</span></div>
 ${nutBox(r,saved)}${ps.kcal?`<div class="mac" role="img" aria-label="Calories from protein, carbs and fat"><span class="mp" style="width:${ps.protein*4/cal*100}%"></span><span class="mc" style="width:${ps.carbs*4/cal*100}%"></span><span class="mf" style="width:${ps.fat*9/cal*100}%"></span></div><p class="ml"><i class="mp"></i>Protein ${ps.protein} g<i class="mc"></i>Carbs ${ps.carbs} g<i class="mf"></i>Fat ${ps.fat} g</p>`:""}
@@ -1988,6 +1993,77 @@ function mealMacro(m){
   if(m.skipped)return null;const r=mealRecipe(m);if(!r)return null;let ps=r.perServing;
   if(!ps?.kcal){const c=nutCalc(r);ps=c.complete&&c.ps.kcal?c.ps:null}
   if(!ps?.kcal)return null;const k=+m.each||1;return{kcal:ps.kcal*k,protein:(+ps.protein||0)*k};
+}
+
+/* ---------- import a recipe from a web page or photos ---------- */
+const normUrl=u=>{try{const x=new URL(u);x.hash="";for(const k of [...x.searchParams.keys()])if(/^(utm_|fbclid$|gclid$|mc_)/.test(k))x.searchParams.delete(k);return x.toString().replace(/\/$/,"")}catch{return String(u||"")}};
+function impErr(pg){const e=pg?.error,st=+pg?.status||0;
+  return e==="bad_url"?"That doesn’t look like a web address.":e==="blocked_host"?"That address can’t be opened from here.":e==="timeout"?"The page took too long to load. Try again, or use a screenshot of the recipe.":e==="not_html"?"That link isn’t a web page (maybe a PDF or a picture). A screenshot of the recipe works instead.":e==="daily_limit"?"That’s today’s limit of imports. It resets tomorrow.":e==="forbidden"?"Open the kitchen site directly to import links.":
+  st===401||st===403||st===429||st===451?"That site wouldn’t let us read the page; some sites block automatic visits. A screenshot of the recipe works instead.":st===404||st===410?"That page wasn’t found. Check the link.":"Couldn’t open that page. Check the link, or use a screenshot of the recipe."}
+const PHOTO_SRC=n=>`The recipe is in the attached photo${n>1?"s, in page order":""}. It may be a cookbook page, a recipe card, handwriting or a screenshot. Where something is hard to read, make your best reading and add a tip saying what you guessed.`;
+function openImport(pre){
+  sheet(`<form id="imp"><h2>Import a recipe</h2>
+<p class="mt">From a recipe web page, or photos of a cookbook page, recipe card or screenshot. Claude matches it to our kitchen and works out the macros, and you see it before it’s saved.</p>
+<label class="full">Link to the recipe<input id="imp-url" type="url" inputmode="url" placeholder="https://…" autocomplete="off" value="${esc(pre||"")}"${cloud?"":" disabled"}></label>
+${cloud?"":'<p class="hint">Links work on the shared kitchen site. Here, use a screenshot of the recipe.</p>'}
+<label class="full">Changes, if any<input id="imp-ch" maxlength="160" placeholder="Make 4 servings, use ground turkey…" autocomplete="off"></label>
+<div class="sa"><button class="btn pri" type="submit"${cloud?"":" disabled"}>Get the recipe</button><label class="btn dk" for="imp-ph" tabindex="0">Use photos instead</label><input id="imp-ph" type="file" accept="image/*" multiple hidden><button class="btn" type="button" data-act="close">Cancel</button></div>
+<p class="hint">Up to 3 photos, in page order.</p>
+<div id="imp-out"></div></form>`);
+  $("imp").onsubmit=e=>{e.preventDefault();const u=$("imp-url").value.trim();if(!u){$("imp-url").focus();return}importLink(u,$("imp-ch").value.trim())};
+  $("imp-ph").onchange=e=>{const fs=[...e.target.files].filter(f=>/^image\//.test(f.type)||!f.type).slice(0,3);e.target.value="";if(fs.length)importPhotos(fs,$("imp-ch").value.trim())};
+  document.querySelector('label[for="imp-ph"]').onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("imp-ph").click()}};
+  if(pre&&cloud)importLink(pre,"");else $("imp-url").focus();
+}
+async function importLink(u,ch){
+  const out=$("imp-out");let url;
+  try{url=new URL(/^https?:\/\//i.test(u)?u:"https://"+u).toString()}catch{out.innerHTML='<p class="err">That doesn’t look like a web address.</p>';return}
+  const dup=[...recipes.values()].find(r=>r.srcUrl&&normUrl(r.srcUrl)===normUrl(url));
+  if(dup){closeSheet();showRecipe(dup.id);toast(`Already saved as ${dup.title}`);return}
+  const ctl=new AbortController();busy(out,"Reading the page…",ctl);
+  let pg;
+  try{const r=await fetch("/api/import",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({url}),signal:ctl.signal});pg=await r.json().catch(()=>({error:"fetch_failed"}))}
+  catch(e){if(e?.name==="AbortError"){if(out.isConnected)out.innerHTML="";return}pg={error:"fetch_failed"}}
+  if(pg.error){if(out.isConnected)out.innerHTML=`<p class="err">${esc(impErr(pg))}</p>`;return}
+  const host=(()=>{try{return new URL(pg.url).hostname.replace(/^www\./,"")}catch{return""}})();
+  const content=pg.recipe?`The recipe data from the page:\n${JSON.stringify(pg.recipe)}`:`The text of the page. It may include a story, ads and comments; use only the recipe:\n${pg.text}`;
+  await importRun(out,ctl,`from ${pg.site||host} (${pg.url})${pg.title?`, page title "${pg.title}"`:""}`,content,ch,{srcUrl:pg.url,srcName:pg.site||host},null);
+}
+async function importPhotos(files,ch){
+  const out=$("imp-out")||$("pk-out");if(!out)return;const ctl=new AbortController();busy(out,"Reading the photos…",ctl);
+  let imgs;try{imgs=await Promise.all(files.map(prepImage))}catch{out.innerHTML=`<p class="err">${esc(errText("bad_image"))}</p>`;return}
+  await importRun(out,ctl,`from the attached photo${imgs.length>1?"s":""}`,PHOTO_SRC(imgs.length),ch,{srcName:"a photo"},imgs);
+}
+async function importRun(out,ctl,srcDesc,content,ch,meta,imgs){
+  if(out.isConnected)busy(out,"Turning it into our recipe…",ctl);
+  const prompt=`You are the cooking assistant in our shared home kitchen-inventory app. We want to save a recipe ${srcDesc} in our app.
+
+Turn it into our recipe format:
+- Keep the recipe as written: the same ingredients, amounts and servings${ch?`, except for these changes we asked for: ${ch}`:""}. Don't swap ingredients or make it lighter unless we asked.
+- Give each ingredient's amount and name separately, like amount "2 tbsp" and name "olive oil". Put prep after the amount, like "1 medium, diced". When the source groups ingredients (for the sauce, for the dough), add the group to the name, like "soy sauce (for the sauce)".
+- title: the recipe's name. summary: one sentence in your own words.
+- Steps: write them in your own words, short and clear, one or two actions each, keeping every temperature, time and amount exact.
+- tips: up to 4 useful notes from the source (make-ahead, storage, swaps), in your own words.
+- timeMin: the total time in minutes, from the source when it gives it.
+${RECIPE_RULES}
+If there's no recipe here, reply with only {"error":"no_recipe"}.
+
+Kitchen tools we have: ${toolsText()}.
+
+Our inventory (name [id] — amount, then our nutrition per serving where we have it):
+${invText({nut:true})}
+
+${content}
+
+Reply with only JSON in this shape:
+${RECIPE_SHAPE}`;
+  let v;
+  try{v=await runAI(prompt,{signal:ctl.signal,what:"this recipe",images:imgs||undefined})}
+  catch(e){if(out.isConnected)aiErr(out,e);else if(e?.code!=="cancelled")toast(errText(e?.code));return}
+  if(v?.error||!Array.isArray(v?.ingredients)||!v.ingredients.length){const m="Claude couldn’t find a recipe there. If the page needs a sign-in or the recipe is in a video, try a screenshot of it instead.";if(out.isConnected)out.innerHTML=`<p class="err">${m}</p>`;else toast(m);return}
+  const r=fromClaude(normRecipe({...v,src:"own",srcUrl:meta.srcUrl,srcName:meta.srcName}));
+  if(sheetEl.contains(out))closeSheet();
+  ui.recipe=r;ui.recipeId=null;if(location.hash!=="#recipes")location.hash="#recipes";renderRecipe();setTimeout(()=>$("r-out").scrollIntoView({behavior:"smooth",block:"start"}),60);snap();toast("Here it is. Save it to keep it.");
 }
 
 /* ---------- quick amount change from the recipe view ---------- */
@@ -2492,6 +2568,8 @@ document.addEventListener("click",async e=>{
     case "fab-item":fabMenu(false);openEditor(null);break;
     case "autoplan":fabMenu(false);openAutoPlan();break;
     case "fab-list":fabMenu(false);openBulk("");break;
+    case "fab-import":fabMenu(false);openImport();break;
+    case "r-import":openImport();break;
     case "e-list":{const eid=$("ed").dataset.id;closeSheet();addToList({itemId:eid});break}
     case "e-del":if(b.dataset.arm)delItem($("ed").dataset.id);else{b.dataset.arm="1";b.textContent="Tap again to delete"}break;
     case "gby":ui.gby=b.dataset.k;renderList();snap();break;
@@ -2604,6 +2682,7 @@ async function connect(){
     lt=setTimeout(()=>{if(!loaded)status("Can’t reach the kitchen yet. It will load once you’re back online.")},10000);
     db=cloudStore(syncState);
   }else{status("Open this page from your kitchen site or in Claude.");aiMode="copy";applyAi();return}
+  {const q=new URLSearchParams(location.search),raw=q.get("import")||q.get("url")||(q.get("text")||"").match(/https?:\/\/\S+/)?.[0];if(raw&&cloud){history.replaceState(null,"",location.pathname+location.hash);setTimeout(()=>openImport(raw),1200)}}
   db.collection("items").onSnapshot(sn=>{
     let structural=!loaded;
     for(const ch of sn.docChanges()){

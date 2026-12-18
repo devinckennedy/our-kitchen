@@ -1,3 +1,4 @@
+import { checkTarget, fetchPage } from "./importer.js";
 // Our kitchen: a Cloudflare Worker that serves the app and keeps its data.
 //
 // All data lives in one Durable Object ("home") backed by SQLite. Each record
@@ -147,6 +148,7 @@ export class Kitchen extends DurableObject {
     }
 
     if (p === "/api/ai" && request.method === "POST") return this.ai(request);
+    if (p === "/api/import" && request.method === "POST") return this.importPage(request, url);
 
     if (p === "/api/sync" && request.method === "GET") {
       const since = Number(url.searchParams.get("since")) || 0;
@@ -260,6 +262,25 @@ export class Kitchen extends DurableObject {
     const usage = { in: j.usage?.input_tokens || 0, out: j.usage?.output_tokens || 0 };
     note({ ok: true, ...usage });
     return json({ text, truncated: j.stop_reason === "max_tokens", model: j.model || model, usage });
+  }
+
+  // ---- Recipe import: fetch a page for the household and return just the recipe in it ----
+  // Same-origin only, a daily cap (IMPORT_DAILY_LIMIT, default 80), public web addresses only.
+  async importPage(request, url) {
+    const sfs = request.headers.get("sec-fetch-site");
+    if (sfs && sfs !== "same-origin") return json({ error: "forbidden" }, 403);
+    const day = "imp:" + new Date().toISOString().slice(0, 10);
+    const row = this.sql.exec(`SELECT v FROM meta WHERE k = ?`, day).toArray();
+    const used = row.length ? Number(row[0].v) : 0;
+    if (used >= (Number(this.env.IMPORT_DAILY_LIMIT) || 80)) return json({ error: "daily_limit" }, 429);
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "bad json" }, 400); }
+    const allowLocal = this.env.IMPORT_ALLOW_LOCAL === "1";
+    const t = checkTarget(body?.url, url.hostname, allowLocal);
+    if (t.error) return json(t, 400);
+    this.sql.exec(`INSERT INTO meta(k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v`, day, String(used + 1));
+    const out = await fetchPage(t.url, url.hostname, allowLocal);
+    return json(out, out.error ? 502 : 200);
   }
 
   webSocketClose(ws, code) {
