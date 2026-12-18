@@ -58,7 +58,7 @@ const COSTCO = [
   { text: "GND CHKN", id: "ground-chicken", match: ["ground chicken"], q: 4, paid: 25.99, lot: { ub: "2026-12-24" }, add: cnt("Ground chicken", "protein", "fridge", 4, "pack", { br: "Fulton Valley Farms", sz: "2 lb, 93% lean", s: "Costco", note: "Package says use or freeze by Dec 24." }) },
   { text: "BEEF BROTH", id: "beef-broth", match: ["beef broth", "beef bone broth"], q: 6, paid: 21.99, note: "count assumed", add: cnt("Beef broth", "soup", "pantry", 6, "carton", { br: "Kirkland", sz: "32 oz", s: "Costco", note: "From the Costco receipt. I assumed a 6-pack of 32 oz cartons; fix the count if not." }) },
   { text: "ZIPLOC GAL", id: "ziploc-gallon", match: ["gallon storage bags"], q: 1, paid: 14.99 },
-  { text: "CHUNK LTTUNA", id: "tuna", match: ["chunk light tuna in water"], q: 8, paid: 17.59, note: "8 cans assumed" },
+  { text: "CHUNK LTTUNA", id: "tuna", match: ["chunk light tuna in water"], q: 12, paid: 17.59 },
   { text: "BTB CHICKEN", id: "btb-chicken", match: ["better than bouillon, chicken"], q: 1, paid: 9.69, fill: { sz: "21 oz, organic reduced sodium" } },
   { text: "CASCADE GEL", id: "cascade", match: ["cascade dishwasher pods"], q: 1, paid: 12.49, note: "gel this time" },
   { text: "ORG BELLAS", id: "baby-bella-mushrooms", match: ["baby bella mushrooms", "mushrooms"], q: 1, paid: 5.99, lot: {}, add: lvl("Baby bella mushrooms", "produce", "fridge", { br: "Champs organic", sz: "24 oz", fd: 5, s: "Costco" }) },
@@ -200,6 +200,30 @@ export default [
       if (pork) db.set("items/pork-shoulder", { ...pork, br: pork.br || "Swift", s: pork.s === "WinCo" ? "Costco" : pork.s });
       const gc = db.get("items/ground-chicken");
       if (gc) db.set("items/ground-chicken", { ...gc, br: gc.br || "Fulton Valley Farms" });
+    },
+  },
+  {
+    // Size should be just the size; descriptions go in the note. And the tuna was a 12-pack, not 8.
+    id: "2026-12-17-sizes-and-tuna",
+    run(db) {
+      const fix = [
+        ["breaded-chicken-chunks", "lightly breaded, fully cooked", "4 lb bag", "Lightly breaded, fully cooked."],
+        ["btb-chicken", "21 oz, organic reduced sodium", "21 oz", "Organic, reduced-sodium roasted chicken base."],
+        ["tomato-paste", "4.56 oz, double concentrated", "4.56 oz", "Double concentrated."],
+        ["whole-wheat-flour", "about 1.6 lb, bulk", "1.63 lb", "From the bulk bins."],
+        ["bread", "20 oz, round top white", "20 oz", "Round top white."],
+      ];
+      for (const [id, was, sz, note] of fix) {
+        const it = db.get("items/" + id);
+        if (it && it.sz === was) db.set("items/" + id, { ...it, sz, note: it.note ? it.note : note });
+      }
+      const tuna = db.get("items/tuna");
+      if (tuna && +tuna.q === 12) db.set("items/tuna", { ...tuna, q: 16, p: tuna.p === 2.2 ? 1.47 : tuna.p });
+      const t = db.get("trips/2026-12-17-costco");
+      if (t) {
+        const l = t.lines.find((x) => x.itemId === "tuna" && x.q === 8);
+        if (l) { l.q = 12; l.unit = 1.47; delete l.note; db.set("trips/2026-12-17-costco", t); }
+      }
     },
   },
 ];
