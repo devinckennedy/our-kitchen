@@ -106,7 +106,7 @@ export class Kitchen extends DurableObject {
     }
 
     if (p === "/api/ai/status" && request.method === "GET") {
-      return json({ enabled: !!this.env.ANTHROPIC_API_KEY, limit: this.aiLimit(), used: this.aiUsed() });
+      return json({ enabled: !!this.apiKey(), limit: this.aiLimit(), used: this.aiUsed() });
     }
 
     if (p === "/api/ai" && request.method === "POST") return this.ai(request);
@@ -163,15 +163,16 @@ export class Kitchen extends DurableObject {
   }
 
   // ---- Claude, through the household's own API key ----
-  // The key is a Worker secret (ANTHROPIC_API_KEY) and never reaches the page.
+  // The key is a Worker secret (claude_api or ANTHROPIC_API_KEY) and never reaches the page.
   // AI_DAILY_LIMIT caps requests per day, since the site has no sign-in.
+  apiKey() { return this.env.ANTHROPIC_API_KEY || this.env.claude_api || this.env.CLAUDE_API; }
   aiLimit() { return Number(this.env.AI_DAILY_LIMIT) || 150; }
   aiUsed() {
     const r = this.sql.exec(`SELECT v FROM meta WHERE k = ?`, "ai:" + new Date().toISOString().slice(0, 10)).toArray();
     return r.length ? Number(r[0].v) : 0;
   }
   async ai(request) {
-    const key = this.env.ANTHROPIC_API_KEY;
+    const key = this.apiKey();
     if (!key) return json({ error: "no_key" }, 501);
     const used = this.aiUsed();
     if (used >= this.aiLimit()) return json({ error: "daily_limit" }, 429);
