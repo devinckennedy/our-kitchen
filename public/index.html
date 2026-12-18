@@ -300,6 +300,18 @@ body:not([data-tab=kitchen]) .band h1{font-size:clamp(26px,4vw,34px)}
 .nutl li em{font-style:normal;font-size:12px;font-weight:800;color:var(--mute);text-align:end}
 .nutl li.kitchen em{color:var(--ok)}.nutl li.none em{color:var(--tomato)}.nutl li.skip{opacity:.7}
 .nutd{font-size:14px;margin:8px 0}
+.ingh{font-size:13px;color:var(--mute);margin:-6px 0 8px}
+.ing .iq{all:unset;box-sizing:border-box;display:block;cursor:pointer;min-height:44px;padding:2px 0;border-radius:6px;min-width:0}
+.ing .iq:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ing .iq b{display:block}.ing .iq small{display:block;color:var(--mute)}
+.ing .iqa{text-decoration:underline dotted;text-underline-offset:3px}
+.qs{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:10px;align-items:center;margin:14px 0 6px}
+.qs .btn{min-height:56px;font-size:24px;padding:0}
+.qs[hidden],.qx[hidden]{display:none}
+.qs output{font:700 26px/1.1 var(--h);text-align:center;font-variant-numeric:tabular-nums}
+.qx{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.qn{font-size:14px;margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.qn b{font-variant-numeric:tabular-nums}
 .swc{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
 </style>
 <section id="v-recipes" class="wrap view" hidden>
@@ -1769,7 +1781,7 @@ ${r.vlist&&r.vlist.length>1?`<div class="vr" role="group" aria-label="Versions">
 <div class="rm"><span><b>${ps.kcal||"–"}</b>calories / serving</span><span><b>${ps.protein?ps.protein+" g":"–"}</b>protein</span><span><b>${r.timeMin||"–"}</b>minutes</span><span><b>${r.servings}</b>servings</span><span><b>${r.costPerServing?usd(r.costPerServing):"–"}</b>per serving</span></div>
 ${nutBox(r,saved)}${ps.kcal?`<div class="mac" role="img" aria-label="Calories from protein, carbs and fat"><span class="mp" style="width:${ps.protein*4/cal*100}%"></span><span class="mc" style="width:${ps.carbs*4/cal*100}%"></span><span class="mf" style="width:${ps.fat*9/cal*100}%"></span></div><p class="ml"><i class="mp"></i>Protein ${ps.protein} g<i class="mc"></i>Carbs ${ps.carbs} g<i class="mf"></i>Fat ${ps.fat} g</p>`:""}
 <div class="ra">${need.length?`<button class="btn pri" type="button" data-act="r-add">Add ${need.length} to the list${cost?", about "+usd(cost):""}</button>`:'<span class="okb">You have everything for this.</span>'}<button class="btn dk" type="button" data-act="r-plan">Add to plan</button><button class="btn" type="button" data-act="r-save"${saved?" disabled":""}>${saved?"Saved":"Save recipe"}</button><button class="btn" type="button" data-act="r-edit">Edit</button>${r.ingredients.some(isProt)?'<button class="btn" type="button" data-act="r-swap">Swap protein</button>':""}<button class="btn" type="button" data-act="r-cooked">We cooked it</button></div>
-<h3>Ingredients</h3><ul class="ing">${r.ingredients.map((i,k)=>{const it=i.itemId&&items.get(i.itemId),s=sts[k];return `<li class="${s}"><span class="sb">${s==="have"?"Have":s==="low"?"Low":"Need"}</span><span class="in"><b>${esc(i.name)}</b><small>${esc([i.amount,it?amount(it).toLowerCase()+" on hand":"",it?.br].filter(Boolean).join(" · "))}</small></span><span class="ip">${s!=="have"&&i.estPrice?usd(i.estPrice):""}</span></li>`}).join("")}</ul>
+<h3>Ingredients</h3><p class="ingh">Tap one to change how much the recipe uses.</p><ul class="ing">${r.ingredients.map((i,k)=>{const it=i.itemId&&items.get(i.itemId),s=sts[k];return `<li class="${s}"><span class="sb">${s==="have"?"Have":s==="low"?"Low":"Need"}</span><button type="button" class="in iq" data-act="r-ing" data-n="${k}" aria-label="${esc(i.name)}, ${esc(i.amount||"no amount")}. Change the amount"><b>${esc(i.name)}</b><small><span class="iqa">${esc(i.amount||"Add an amount")}</span>${esc([it?amount(it).toLowerCase()+" on hand":"",it?.br].filter(Boolean).map(x=>" · "+x).join(""))}</small></button><span class="ip">${s!=="have"&&i.estPrice?usd(i.estPrice):""}</span></li>`}).join("")}</ul>
 ${r.steps.length?`<h3>Steps</h3><ol class="steps">${r.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>`:""}
 ${r.tips.length?`<h3>Swaps and tips</h3><ul class="tips">${r.tips.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
 <p class="fine">${r.src==="own"?"Macros and prices are estimates.":"Macros, prices and matches are Claude’s estimates."}</p>${saved&&r.vlist&&r.vlist.length>1?`<button class="btn sm vdel" type="button" data-act="r-vdel">Remove the ${esc(r.vlist.find(v=>v.k===r.vkey)?.label||"")} version</button>`:""}</article>`;
@@ -1915,6 +1927,56 @@ async function nutFill(r,signal){
 function nutHTML(c,r){
   const lab={kitchen:"ours",claude:"Claude",skip:"",none:"not counted yet"};
   return `<ul class="nutl">${c.rows.map(x=>`<li class="${x.src}"><span><b>${esc(x.name)}</b><small>${esc([x.amount,x.how].filter(Boolean).join(" · "))}</small></span><span>${x.mac?`${Math.round(x.mac[0])} cal`:x.src==="skip"?"–":"?"}</span><em>${esc(lab[x.src]||"")}</em></li>`).join("")}</ul><p class="mt">Whole recipe ${Math.round(c.total[0])} cal, ${Math.round(c.total[1])} g protein. ÷ ${+r.servings||1} servings = <b>${c.ps.kcal} cal</b>, ${c.ps.protein} g protein, ${c.ps.carbs} g carbs, ${c.ps.fat} g fat each.</p>`;
+}
+
+/* ---------- quick amount change from the recipe view ---------- */
+const NICE=[[0,""],[.125,"⅛"],[.25,"¼"],[1/3,"⅓"],[.5,"½"],[2/3,"⅔"],[.75,"¾"],[1,""]];
+function fmtQty(n,frac){n=Math.max(0,n);if(!frac)return String(Math.round(n*100)/100);let w=Math.floor(n),f=n-w,best=NICE[0];for(const x of NICE)if(Math.abs(x[0]-f)<Math.abs(best[0]-f))best=x;if(best[0]===1){w++;best=NICE[0]}if(Math.abs(best[0]-f)>.04)return String(Math.round(n*100)/100);return w&&best[1]?w+" "+best[1]:w?String(w):best[1]||"0"}
+const LEAD_NUM=/^(\s*(?:about|around|roughly|~)?\s*)(\d+\s+\d+\s*\/\s*\d+|\d+\s*[½¼¾⅓⅔⅛⅜⅝⅞]|[½¼¾⅓⅔⅛⅜⅝⅞]|\d+\s*\/\s*\d+|\d*\.?\d+)(\s*(?:-|–|to)\s*(?:\d+\s*[½¼¾⅓⅔⅛⅜⅝⅞]|[½¼¾⅓⅔⅛⅜⅝⅞]|\d+\s*\/\s*\d+|\d*\.?\d+))?/i;
+function amtParts(a){const m=String(a||"").match(LEAD_NUM);if(!m)return null;const ms=measure(a);if(!ms)return null;const rest=String(a).slice(m[0].length);const u=normQ(rest).trim();
+  const frac=/^(cups?|tsps?|teaspoons?|tbsps?|tablespoons?)\b/.test(u)||ms.kind==="count";
+  const step=/^cups?\b/.test(u)?.25:/^(tbsps?|tablespoons?|tsps?|teaspoons?)\b/.test(u)?.5:/^(oz|ounces?)\b/.test(u)?(ms.n<4?.5:1):/^(lbs?|pounds?)\b/.test(u)?.25:/^(g|grams?)\b/.test(u)?(ms.n<50?5:10):/^(ml)\b/.test(u)?10:ms.kind==="srv"?.5:ms.n<1?.25:1;
+  return{n:ms.n,lead:m[1],rest,frac,step}}
+// "2 (1 per pizza)" doubled is "4 (2 per pizza)": per-something notes scale too; "(5 oz each)" sizes don't.
+const withQty=(a,p,n)=>p.lead+fmtQty(n,p.frac)+p.rest.replace(/\(([^)]*\bper\b[^)]*)\)/i,(m,inner)=>{const q=inner.match(LEAD_NUM),ms=q&&measure(inner,true);if(!q||!ms||!(p.n>0))return m;const u=normQ(inner.slice(q[0].length)).trim();return "("+q[1]+fmtQty(ms.n*n/p.n,/^(cups?|tsps?|teaspoons?|tbsps?|tablespoons?)\b/.test(u)||ms.kind==="count")+inner.slice(q[0].length)+")"});
+/* Keeps Claude's count for an ingredient in step with a new amount when the unit stays the same. */
+function rescaleIng(i,na){
+  const o={...i,amount:na},a=measure(i.amount),b=measure(na),old=String(i.amount||"").trim();
+  const same=a&&b&&a.kind===b.kind&&a.base>0&&(a.kind!=="count"||a.noun===b.noun||!a.noun||!b.noun);
+  if(!same){return o}
+  const k=b.base/a.base;
+  if(i.mamt===old){if(Array.isArray(i.mac))o.mac=i.mac.map(v=>Math.round((+v||0)*k*10)/10);if(i.msv!=null)o.msv=Math.round(i.msv*k*1000)/1000;o.mamt=na.trim()}
+  if(i.use!=null&&a.kind==="count")o.use=Math.abs(i.use-Math.ceil(a.n-1e-9))<1e-9?Math.max(1,Math.ceil(b.n-1e-9)):Math.max(.25,Math.round(i.use*k*100)/100);
+  return o;
+}
+function openIngQty(k){
+  const r=ui.recipe,i=r?.ingredients?.[k];if(!i)return;
+  const saved=ui.recipeId&&recipes.has(ui.recipeId),before=nutCalc(r),manual=!!r.perServing?.kcal&&!(before.complete&&Math.abs(before.ps.kcal-r.perServing.kcal)<=1);
+  const vl=r.vlist?.length>1?r.vlist.find(v=>v.k===r.vkey)?.label:"";
+  sheet(`<form id="iq"><h2>${esc(i.name)}</h2><p class="mt">${saved?`Changes the amount in ${vl?`the ${esc(vl)} version of `:""}${esc(r.title)}.`:"Changes the amount in this recipe. Save the recipe to keep it."}</p>
+<div class="qs" id="iq-s"><button class="btn" type="button" id="iq-m" aria-label="Less">−</button><output id="iq-o" aria-live="polite"></output><button class="btn" type="button" id="iq-p" aria-label="More">+</button></div>
+<div class="qx" id="iq-x" role="group" aria-label="Quick changes"><button type="button" class="fc" data-x=".5">Half</button><button type="button" class="fc" data-x="1.5">1½×</button><button type="button" class="fc" data-x="2">Double</button></div>
+<label class="full">Amount<input id="iq-a" value="${esc(i.amount||"")}" maxlength="80" placeholder="2 tbsp, 1 oz, 3 cans…" autocomplete="off"></label>
+<div class="qn" id="iq-n"></div>
+<div class="sa"><button class="btn pri" type="submit">${saved?"Save":"Change it"}</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
+  const inp=$("iq-a"),orig=i.amount||"";
+  const draw=()=>{const a=inp.value,p=amtParts(a);$("iq-s").hidden=$("iq-x").hidden=!p;if(p)$("iq-o").textContent=(a.slice(0,a.length-p.rest.length).trim()+" "+p.rest.split(/[,(]/)[0].trim()).trim();
+    const ni=rescaleIng(i,a),tr={...r,ingredients:r.ingredients.map((x,j)=>j===k?ni:x)},c=nutCalc(tr),row=c.rows[k],b0=before.rows[k];
+    const rowTxt=row.mac?`<b>${Math.round(row.mac[0])} cal</b>, ${Math.round(row.mac[1])} g protein${b0?.mac&&Math.round(b0.mac[0])!==Math.round(row.mac[0])?` (was ${Math.round(b0.mac[0])})`:""} · ${row.src==="kitchen"?"from our kitchen":"Claude’s estimate, scaled"}`:row.src==="skip"?"Not counted in the macros.":"Can’t count this amount yet. After saving, tap Work out macros.";
+    const ps=c.complete?c.ps:null,cur=r.perServing||{};
+    $("iq-n").innerHTML=`<div>This ingredient: ${rowTxt}</div>${ps&&a.trim()!==orig.trim()?`<div style="margin-top:6px">Each serving: <b>${ps.kcal} cal</b>, ${ps.protein} g protein${cur.kcal?` (now ${cur.kcal} cal, ${cur.protein||0} g)`:""}${manual?". Your own numbers stay as they are; the recipe will show both.":""}</div>`:""}`};
+  const bump=d=>{const p=amtParts(inp.value);if(!p)return;const st=p.step;let n=d>0?Math.floor(p.n/st+1e-9)*st+st:Math.ceil(p.n/st-1e-9)*st-st;if(n<=0)n=p.n>st?st:p.n/2;inp.value=withQty(inp.value,p,Math.round(n*1000)/1000);draw()};
+  $("iq-m").onclick=()=>bump(-1);$("iq-p").onclick=()=>bump(1);
+  $("iq-x").onclick=e=>{const b=e.target.closest("[data-x]"),p=amtParts(inp.value);if(!b||!p)return;inp.value=withQty(inp.value,p,p.n*+b.dataset.x);draw()};
+  inp.oninput=draw;draw();
+  $("iq").onsubmit=async e=>{e.preventDefault();const a=inp.value.trim();if(a===orig.trim()){closeSheet();return}
+    const ni=rescaleIng(i,a),nr={...r,ingredients:r.ingredients.map((x,j)=>j===k?ni:x)},c=nutCalc(nr);
+    if(!manual&&c.complete&&c.ps.kcal)nr.perServing=c.ps;else if(!manual&&!c.complete&&before.complete)nr.perServing={kcal:0,protein:0,carbs:0,fat:0};
+    closeSheet();
+    if(!saved){ui.recipe=nr;renderRecipe();snap();return}
+    if(!canWrite())return;const prev=recipes.get(ui.recipeId),pv={...prev};delete pv.id;
+    const nid=await saveRecipe(nr,ui.recipeId);if(!nid)return;ui.recipe=normRecipe(pickV(recipes.get(nid),r.vkey));renderRecipe();
+    toast(`${i.name}: ${a}`,async()=>{recipes.set(nid,{...pv,id:nid});await put("recipes/"+nid,pv);renderSaved();ui.recipe=normRecipe(pickV(recipes.get(nid),r.vkey));renderRecipe();schedulePlan()})};
 }
 
 /* ---------- swap the protein: makes a new version of the recipe ---------- */
@@ -2385,6 +2447,7 @@ document.addEventListener("click",async e=>{
     case "r-var":if(ui.recipeId&&recipes.has(ui.recipeId))showRecipe(ui.recipeId,b.dataset.k,true);break;
     case "r-swap":if(ui.recipe)openSwap();break;
     case "r-nut":workNut(b);break;
+    case "r-ing":openIngQty(+b.dataset.n);break;
     case "r-nut-use":useNut();break;
     case "r-vdel":delVersion();break;
     case "r-cooked":if(ui.recipe)openCooked(ui.recipe,1,null);break;
