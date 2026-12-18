@@ -431,6 +431,22 @@ details textarea{min-height:150px;margin:12px 0 10px}
 .bkr input[type=checkbox]{width:22px;height:22px;min-height:0}
 .bkr b{font-size:16px}.bkr small{display:block;font-weight:500;color:var(--mute)}
 .bkr small.on{color:var(--amber)}
+.bkw{border-top:1px solid var(--line)}.bkw .bkr{border-top:0}.bkx{display:block;margin:-6px 0 6px 34px;font-size:14px;text-align:left}
+.fab{position:fixed;right:max(20px,calc((100vw - 1120px)/2 + 16px));bottom:24px;z-index:30;width:64px;height:64px;border-radius:50%;border:0;background:var(--tomato);color:#fff;box-shadow:0 6px 18px rgba(30,20,10,.3);display:grid;place-items:center;cursor:pointer;padding:0}
+.fab svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;transition:transform .15s}
+.fab[aria-expanded=true] svg{transform:rotate(45deg)}
+.fab:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.fabbg{position:fixed;inset:0;z-index:29;background:rgba(10,12,6,.18)}
+.fabm{position:fixed;right:max(20px,calc((100vw - 1120px)/2 + 16px));bottom:100px;z-index:31;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 14px 36px rgba(30,20,10,.25);padding:8px;width:min(340px,calc(100vw - 32px))}
+.fabm[hidden],.fabbg[hidden]{display:none}
+.fabm h4{margin:6px 10px 2px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.mi{display:grid!important;grid-template-columns:42px minmax(0,1fr);gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:14px;padding:8px 10px;min-height:60px;font:inherit;color:var(--ink)!important;cursor:pointer}
+.mi[hidden]{display:none!important}.mi:hover,.mi:focus-visible{background:var(--bg)}.mi:focus-visible{outline:2px solid var(--focus)}
+.mi b{display:block;font-size:16px;font-weight:700}.mi small{display:block;color:var(--mute);font-size:13px;font-weight:500;line-height:1.3}
+.mi .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,var(--card));color:var(--c)}
+.mi .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:700px){.fab{right:16px;bottom:calc(72px + env(safe-area-inset-bottom))}.fabm{right:16px;bottom:calc(146px + env(safe-area-inset-bottom))}.toast{bottom:calc(148px + env(safe-area-inset-bottom))!important}body{padding-bottom:calc(150px + env(safe-area-inset-bottom))!important}}
+@media(min-width:701px){body{padding-bottom:100px}}
 .toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,160%);visibility:hidden;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:14px;z-index:60;width:max-content;max-width:min(480px,calc(100% - 24px));min-height:52px;transition:transform .2s,visibility .2s;box-shadow:0 8px 24px rgba(0,0,0,.25);font-weight:600;font-size:15px;line-height:1.35}
 .toast span{flex:1 1 auto}
 .toast.on{transform:translate(-50%,0);visibility:visible}
@@ -440,6 +456,17 @@ details textarea{min-height:150px;margin:12px 0 10px}
 @media(max-width:560px){.f5,.f4{grid-template-columns:repeat(2,minmax(0,1fr))}.ir{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;grid-template-areas:"n n n" "a u x" "h h h"}.ir .ir-n{grid-area:n}.ir .ir-a{grid-area:a}.ir .ir-u{grid-area:u}.ir .x{grid-area:x}.ir .sw{grid-area:h;min-height:32px}}
 </style>
 <div class="ov" id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+<button class="fab" id="fab" type="button" aria-label="Add something" aria-expanded="false" aria-controls="fabm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<div class="fabbg" id="fabbg" hidden></div>
+<div class="fabm" id="fabm" role="menu" aria-label="Add" hidden>
+<h4>Kitchen</h4>
+<button class="mi" type="button" data-act="fab-item" role="menuitem"><span class="ic" style="--c:#38491f" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg></span><span><b>Add an item</b><small>Type a name and we’ll fill in what we can</small></span></button>
+<label class="mi needs-ai" for="fab-kp" tabindex="0" role="menuitem"><span class="ic" style="--c:#2f6fd6" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span><b>Add from a photo</b><small>A package or a pile of groceries. Adds new things, updates ones we have</small></span></label>
+<h4>Grocery list</h4>
+<button class="mi" type="button" data-act="fab-list" role="menuitem"><span class="ic" style="--c:#cf3f2a" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></span><span><b>Add to the list</b><small>One thing or a whole pasted list</small></span></button>
+<label class="mi needs-ai" for="fab-lp" tabindex="0" role="menuitem"><span class="ic" style="--c:#9a6200" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M8 10h8M8 14h5"/></svg></span><span><b>List from a photo</b><small>A handwritten list, a receipt, or things we’re out of</small></span></label>
+</div>
+<input type="file" id="fab-kp" accept="image/*" hidden><input type="file" id="fab-lp" accept="image/*" hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -488,10 +515,11 @@ const ui={tab:"kitchen",loc:"all",cat:null,sort:"cat",q:"",opts:{hp:true,quick:f
 const isLow=it=>it.t==="level"?(it.lv??2)<=1:(+it.q||0)<=(+it.min||0);
 const isOut=it=>it.t==="level"?(it.lv??2)===0:(+it.q||0)<=0;
 const rule=it=>it.rs||"remind";
-const alerting=it=>isLow(it)&&!it.ig&&rule(it)!=="plan";
-const onList=id=>grocery.has(id)&&!grocery.get(id).done;
+const alerting=it=>isLow(it)&&!it.ig&&rule(it)!=="plan"&&!it.fl;
+function listEntry(id){const g=grocery.get(id);if(g&&!g.done)return g;for(const x of grocery.values())if(!x.done&&x.itemId===id)return x;return null}
+const onList=id=>!!listEntry(id);
 const amount=it=>!it?"":it.t==="level"?LEVELS[it.lv??2]:num(it.q)+" "+unit(it.u,+it.q);
-const meta=it=>[it.br,it.sz,LM[it.l],rule(it)==="plan"?"buy for planned meals":"",it.est?"estimate":""].filter(Boolean).join(" · ");
+const meta=it=>[it.br,it.sz,LM[it.l],rule(it)==="plan"?"buy for planned meals":"",it.est?"estimate":"",it.nd?"details to add":""].filter(Boolean).join(" · ");
 const byCat=(a,b)=>cat(a.c).i-cat(b.c).i||String(a.n).localeCompare(String(b.n));
 const GUESS=[["supplies",/plastic wrap|cling wrap|foil|parchment|wax paper|paper towel|napkin|ziploc|zip ?lock|sandwich bag|freezer bag|storage bag|trash bag|garbage bag|paper plate|plastic (cup|fork|spoon)|coffee filter|liner|gloves|toothpick|skewer/i],["tools",/\b(pan|pot|skillet|knife|knives|spatula|whisk|ladle|tongs|peeler|grater|colander|strainer|cutting board|mixer|blender|air fryer|instant pot|slow cooker|rice cooker|thermometer|measuring|sheet pan|baking dish|kettle)\b/i],["soup",/soup|broth|stock|bouillon|curry (mix|roux|block)|ramen/i],["baking",/sugar|flour|baking|yeast|vanilla|cocoa|chocolate chip|sprinkles|gelatin|pudding mix|cornstarch|molasses|sweetener/i],["drink",/juice|soda|coffee|\btea\b|sparkling|water\b|shake|electrolyte|lemonade|kombucha|protein powder|creatine|collagen/i],["frozen",/frozen|ice cream/i],["clean",/soap|detergent|cleaner|bleach|sponge|dishwasher|scrub/i],["oil",/vinegar|\boil\b|cooking wine/i],["sauce",/peanut butter|sauce|caper|olive|pickle|ketchup|mustard|mayo|salsa|dressing|paste|jam|jelly|syrup|honey|hummus/i],["spice",/seasoning|spice|cumin|paprika|oregano|cinnamon|powder|\bsalt\b|pepper(corns| flakes)|thyme|rosemary|nutmeg|chili flakes/i],["snack",/chips|crackers|cookies|popcorn|pretzel|\bbars?\b|nuts|almonds|cashews|jerky|granola|candy|gummies/i],["produce",/lettuce|greens|spinach|kale|arugula|cilantro|parsley|basil|mint|herb|avocado|tomato|onion|garlic|bell pepper|jalape|cucumber|zucchini|mushroom|lemon|lime|apple|banana|berr|potato|carrot|celery|scallion|cabbage|corn on/i],["protein",/chicken|beef|pork|turkey|fish|salmon|tuna|shrimp|sausage|bacon|steak|tofu|ham\b/i],["dairy",/milk|cheese|yogurt|cream|butter|egg/i],["oil",/vinegar|oil\b|wine/i],["sauce",/sauce|caper|olive|pickle|ketchup|mustard|mayo|salsa|dressing|paste|jam/i],["grains",/rice|pasta|noodle|bread|tortilla|flour|oat|quinoa|bun|roll/i],["spice",/seasoning|spice|cumin|paprika|oregano|cinnamon|powder|salt/i],["beans",/bean|chickpea|lentil/i]];
 const guessCat=n=>{for(const[k,re]of GUESS)if(re.test(n))return k;return"other"};
@@ -704,12 +732,12 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&ov.classList.contains("on"))
 function uniqueId(n){const b=slug(n);let id=b,i=2;while(items.has(id))id=b+"-"+i++;return id}
 function openEditor(id){
   const it=id?items.get(id):null;
-  const d=it?{...it}:{n:"",c:ui.cat&&CM[ui.cat]?ui.cat:"produce",l:ui.loc!=="all"?ui.loc:"pantry",t:"count",q:1,u:"each",min:0,lv:2,p:0,s:"WinCo",rs:"remind"};
+  const d=it?{...it}:{n:"",c:ui.cat&&CM[ui.cat]?ui.cat:"produce",l:ui.loc!=="all"?ui.loc:"pantry",t:"count",q:1,u:"each",min:0,lv:2,p:0,s:"WinCo",rs:""};
   const m=d.m||[],mi=(k,i,l)=>`<label>${l}<input id="${k}" type="number" inputmode="decimal" min="0" step="any" value="${m[i]??""}"></label>`;
   sheet(`<form id="ed" class="ed" data-id="${esc(id||"")}">
 <h2>${it?"Edit item":"Add an item"}</h2>
 ${aiMode!=="copy"?`<div class="af"><button class="btn sm dk" type="button" data-act="e-ai">${it?"Fill in blanks with Claude":"Fill in with Claude"}</button><label class="btn sm" for="e-photo">Fill in from a photo</label><input type="file" id="e-photo" accept="image/*" hidden></div>`:""}
-<p class="hint" id="e-af" role="status">${it?"":"Type a name and we’ll guess the rest. Claude or a photo of the package can fill in more."}</p>
+<p class="hint" id="e-af" role="status">${it?(it.nd?"Added from the grocery list. Fill in what you know when you get a chance, or let Claude fill in the blanks.":""):"Type a name and we’ll guess the rest. Claude or a photo of the package can fill in more."}</p>
 <label class="full">Name<input id="e-n" required maxlength="80" value="${esc(d.n)}" autocomplete="off"></label>
 <p class="hint" id="e-dup"></p>
 <label class="full">Preferred brand<input id="e-br" maxlength="80" value="${esc(d.br||"")}" placeholder="Oikos Triple Zero, Kirkland…"></label>
@@ -726,14 +754,14 @@ ${aiMode!=="copy"?`<div class="af"><button class="btn sm dk" type="button" data-
 <label>Usually buy at<select id="e-s">${STORES.map(s=>`<option${s===(d.s||"WinCo")?" selected":""}>${s}</option>`).join("")}</select></label>
 </div>
 <fieldset><legend>Restocking</legend>
-<label class="full">When it runs low<select id="e-rs">${RULES.map(([k,l])=>`<option value="${k}"${k===rule(d)?" selected":""}>${l}</option>`).join("")}</select></label>
+<label class="full">When it runs low<select id="e-rs"><option value=""${d.rs?"":" selected"}>Not set yet (shows in Running low)</option>${RULES.map(([k,l])=>`<option value="${k}"${k===d.rs?" selected":""}>${l}</option>`).join("")}</select></label>
 <label>Buy it no more than this many days before a planned meal<input id="e-fd" type="number" inputmode="numeric" min="0" step="1" value="${d.fd??""}" placeholder="Any time (keeps well)"></label>
 <span class="hint">Use this for things that go bad: lettuce 3, milk 7.</span>
 </fieldset>
 <fieldset><legend>Macros per serving (optional)</legend><div class="fg f5"><label>Serving<input id="e-sv" value="${esc(d.sv||"")}" placeholder="1/2 cup"></label>${mi("e-m0",0,"Calories")}${mi("e-m1",1,"Protein g")}${mi("e-m2",2,"Carbs g")}${mi("e-m3",3,"Fat g")}</div></fieldset>
 <label class="full">Note<input id="e-note" maxlength="140" value="${esc(d.note||"")}"></label>
 <label class="sw"><input type="checkbox" id="e-fav"${d.fav?" checked":""}> Pin to go-tos</label>
-${it?`<p class="mt">Used ${it.used||0} time${it.used===1?"":"s"}${it.lu?", last on "+esc(it.lu):""}.${onList(id)?` On the grocery list (${num(grocery.get(id).q||1)} at ${esc(grocery.get(id).s||"WinCo")}${grocery.get(id).forMeal?", for "+esc(grocery.get(id).forMeal):""}).`:""}</p>`:""}
+${it?`<p class="mt">Used ${it.used||0} time${it.used===1?"":"s"}${it.lu?", last on "+esc(it.lu):""}.${onList(id)?` On the grocery list (${num(listEntry(id).q||1)} at ${esc(listEntry(id).s||"WinCo")}${listEntry(id).forMeal?", for "+esc(listEntry(id).forMeal):""}).`:""}</p>`:""}
 <div class="sa"><button class="btn pri" type="submit">${it?"Save":"Add item"}</button>${it?`<button class="btn" type="button" data-act="e-list"${onList(id)?" disabled":""}>${onList(id)?"On the list":"Add to list"}</button><button class="btn warn" type="button" data-act="e-del">Delete</button>`:""}<button class="btn" type="button" data-act="close">Cancel</button></div>
 </form>`);
   const f=$("ed"),sync=()=>f.classList.toggle("is-level",$("e-t").value==="level");
@@ -742,7 +770,7 @@ ${it?`<p class="mt">Used ${it.used||0} time${it.used===1?"":"s"}${it.lu?", last 
   const touch=e=>{if(e.isTrusted&&e.target.id&&e.target.id!=="e-n"&&e.target.id!=="e-photo")e.target.dataset.t="1"};
   f.addEventListener("input",touch);f.addEventListener("change",touch);
   let nT;$("e-n").addEventListener("input",()=>{clearTimeout(nT);nT=setTimeout(()=>{
-    const nm=$("e-n").value.trim(),mm=nm.length>=3?matchItem(nm):null;
+    const nm=$("e-n").value.trim(),mm=nm.length>=3?matchItem(nm)||looseMatch(nm):null;
     $("e-dup").innerHTML=mm&&mm.id!==id?`Already in the kitchen: <button type="button" class="linkb" data-act="e-open" data-oid="${esc(mm.id)}">${esc(mm.n)} · ${esc(amount(mm).toLowerCase())}</button>`:"";
     if(!id){const g=localGuess(nm);if(g)applyFill({category:g.c,location:g.l,track:g.t,unit:g.u,freshDays:g.fd},false,true)}
   },350)});
@@ -761,13 +789,15 @@ function applyFill(v,onlyBlank,quiet){
   if(!$("e-n").value.trim())set("e-n",v.name);
   set("e-br",v.brand);set("e-c",v.category);set("e-l",v.location);set("e-t",v.track);$("e-t").onchange();
   if(v.track!=="level")set("e-u",v.unit);
-  set("e-sz",v.size);set("e-p",+v.price?(+v.price).toFixed(2):"");set("e-s",v.store);set("e-rs",v.rule);
+  set("e-sz",v.size);set("e-p",+v.price?(+v.price).toFixed(2):"");set("e-s",v.store);
   set("e-fd",v.freshDays!=null&&v.freshDays!==""?Math.round(+v.freshDays):"");
   set("e-sv",v.serving);
   if(v.kcal!=null&&(+v.kcal||+v.protein||+v.carbs||+v.fat)){set("e-m0",Math.round(+v.kcal||0));set("e-m1",Math.round(+v.protein||0));set("e-m2",Math.round(+v.carbs||0));set("e-m3",Math.round(+v.fat||0))}
   if(!quiet&&!n)$("e-af").textContent="Nothing new to fill in.";
   return n;
 }
+const FIELD_RULES=()=>`category is one of: ${CATS.map(c=>c[0]).join(", ")}. location is one of: fridge, freezer, pantry (wire rack for cans and dry goods), shelf (open wall shelves with jars), spice (spice cabinet), cupboard (oils and vinegars), counter (fruit, potatoes, onions), top (top shelf: paper goods, drinks, supplements), sink (under the sink: cleaning), drawer (bags and wraps), cabinet (pots, pans, bowls).
+track is "count" for things we use a whole package at a time (cans, boxes, bottles, packs), "level" for things used a little at a time (spices, sauces, oils, bulk goods, produce). unit only matters for count. size is the package size. price is a typical price for one package at WinCo or Costco in Washington State, and store is where it's usually cheaper. Nutrition is per serving, from the label when visible, otherwise typical values; use 0 for things that aren't food. freshDays: for things that spoil within about two weeks, how many days ahead of a planned meal it's still fine to buy; otherwise null.`;
 async function aiFill(photo){
   const f=$("ed");if(!f)return;const id=f.dataset.id,name=$("e-n").value.trim(),st=$("e-af");
   if(!photo&&!name){st.textContent="Type a name first, or use a photo.";$("e-n").focus();return}
@@ -777,9 +807,8 @@ async function aiFill(photo){
   const prompt=`${photo?"The photo shows a product we're adding to our home kitchen inventory. Read the label: name, brand, package size and the nutrition facts if they're visible."+(name?` We called it "${name}".`:""):`Fill in the details for an item we're adding to our home kitchen inventory: "${name}".`}${extra?" "+extra+".":""}
 
 Reply with only JSON:
-{"name":"Short plain name without the brand","brand":"","category":"pantry key","location":"place key","track":"count","unit":"can","size":"15 oz","price":0,"store":"WinCo","serving":"1/2 cup","kcal":0,"protein":0,"carbs":0,"fat":0,"freshDays":null,"rule":"remind"}
-category is one of: ${CATS.map(c=>c[0]).join(", ")}. location is one of: fridge, freezer, pantry (wire rack for cans and dry goods), shelf (open wall shelves with jars), spice (spice cabinet), cupboard (oils and vinegars), counter (fruit, potatoes, onions), top (top shelf: paper goods, drinks, supplements), sink (under the sink: cleaning), drawer (bags and wraps), cabinet (pots, pans, bowls).
-track is "count" for things we use a whole package at a time (cans, boxes, bottles, packs), "level" for things used a little at a time (spices, sauces, oils, bulk goods, produce). unit only matters for count. size is the package size. price is a typical price for one package at WinCo or Costco in Washington State, and store is where it's usually cheaper. Nutrition is per serving, from the label when visible, otherwise typical values; use 0 for things that aren't food. freshDays: for things that spoil within about two weeks, how many days ahead of a planned meal it's still fine to buy; otherwise null. rule: "auto" for everyday staples we'd always restock, "plan" for things we'd only buy for a specific recipe, otherwise "remind".`;
+{"name":"Short plain name without the brand","brand":"","category":"pantry key","location":"place key","track":"count","unit":"can","size":"15 oz","price":0,"store":"WinCo","serving":"1/2 cup","kcal":0,"protein":0,"carbs":0,"fat":0,"freshDays":null}
+${FIELD_RULES()}`;
   try{
     const v=await runAI(prompt,{tier:photo?"default":"quick",images:photo?[photo]:undefined,what:"this item"});
     if(!$("ed")||$("ed").dataset.id!==id)return;
@@ -788,6 +817,103 @@ track is "count" for things we use a whole package at a time (cans, boxes, bottl
   }catch(e){if($("e-af"))$("e-af").textContent=e?.code==="cancelled"?"":errText(e?.code)}
   finally{f.querySelectorAll('.af .btn').forEach(b=>b.removeAttribute("aria-disabled"))}
 }
+function fabMenu(open){
+  const m=$("fabm"),b=$("fab");if(open==null)open=m.hidden;
+  m.hidden=!open;$("fabbg").hidden=!open;b.setAttribute("aria-expanded",open);
+  if(open)m.querySelector(".mi:not([hidden])")?.focus();
+}
+// What a photo can add to an item we already have, without overwriting anything.
+function fillFields(it,x){
+  const f={};
+  if(!it.br&&x.brand)f.br=String(x.brand).slice(0,80);
+  if(!it.sz&&x.size)f.sz=String(x.size).slice(0,40);
+  if(!it.sv&&x.serving)f.sv=String(x.serving).slice(0,40);
+  if(!+it.p&&+x.price>0)f.p=round2(+x.price);
+  if(it.fd==null&&+x.freshDays>0)f.fd=Math.round(+x.freshDays);
+  if(!it.m&&(+x.kcal||+x.protein||+x.carbs||+x.fat))f.m=[x.kcal,x.protein,x.carbs,x.fat].map(v=>Math.round(+v||0));
+  return f;
+}
+const FL={br:"brand",sz:"size",sv:"serving",p:"price",fd:"fresh days",m:"nutrition"};
+function docFromPhoto(x,qty){
+  const name=String(x.name).trim().replace(/^./,c=>c.toUpperCase()),c=CM[x.category]?x.category:guessCat(name),d=CAT_DEF[c]||{};
+  const t=x.track==="level"||x.track==="count"?x.track:(d.t||"count");
+  const doc=clean({n:name.slice(0,80),c,l:LM[x.location]?x.location:(d.l||"pantry"),t,...(t==="level"?{lv:3}:{q:qty,u:String(x.unit||d.u||"each").slice(0,20),min:0}),p:+x.price>0?round2(+x.price):0,s:STORES.includes(x.store)?x.store:"WinCo",used:0});
+  return Object.assign(doc,fillFields({},x));
+}
+async function photoKitchen(file){
+  sheet(`<h2>Reading the photo</h2><div id="pk-out"></div>`);
+  const ctl=new AbortController();busy($("pk-out"),"Looking for products…",ctl);
+  let img;try{img=await prepImage(file)}catch{$("pk-out").innerHTML=`<p class="err">${esc(errText("bad_image"))}</p>`;return}
+  const tools=[...items.values()].filter(i=>i.c==="tools").map(i=>`${i.n} [${i.id}]`).join("; ");
+  const prompt=`The photo shows food or household products: one package, a few, or groceries on a counter, a shelf or in the fridge. List each different product you can see and read what you can from the labels.
+
+Our kitchen inventory (name [id] — amount):
+${invText()}${tools?"\nKitchen tools: "+tools:""}
+
+Reply with only JSON:
+{"items":[{"itemId":null,"name":"Chicken broth","brand":"Kirkland","qty":1,"category":"soup","location":"pantry","track":"count","unit":"box","size":"32 oz","price":2.49,"store":"Costco","serving":"1 cup","kcal":10,"protein":1,"carbs":1,"fat":0,"freshDays":null}]}
+itemId: when the product is something we already keep, put its id from the inventory (the same kind of thing, even if the brand or size differs); otherwise null. name is a short plain name without the brand. qty is how many of that product are in the photo.
+${FIELD_RULES()}`;
+  let v;
+  try{v=await runAI(prompt,{tier:"default",signal:ctl.signal,images:[img],what:"the photo"})}
+  catch(e){if(e?.code==="cancelled")closeSheet();else if($("pk-out"))$("pk-out").innerHTML=`<p class="err">${esc(errText(e?.code))}</p>`;return}
+  const byId=new Map(),list=[];
+  for(const x of (Array.isArray(v?.items)?v.items:Array.isArray(v)?v:v?.name?[v]:[]).slice(0,30)){
+    if(!x||!String(x.name||"").trim())continue;
+    const it=(x.itemId&&items.get(String(x.itemId)))||findByName(x.name)||sameish(x.name)||null,q=Math.max(1,Math.round(+x.qty||1));
+    if(it&&byId.has(it.id)){byId.get(it.id).qty+=q;continue}
+    const row={...x,it,qty:q};list.push(row);if(it)byId.set(it.id,row);
+  }
+  if(!list.length){$("pk-out").innerHTML=`<p class="err">Claude couldn’t make out any products. A closer shot of the label usually works.</p>`;return}
+  if(list.length===1){
+    const x=list[0];closeSheet();
+    if(x.it){
+      openEditor(x.it.id);const n=applyFill(x,true,true),it=x.it;
+      $("e-af").innerHTML=`Matches ${esc(it.n)} (${esc(amount(it).toLowerCase())}). ${n?`Filled in ${n} blank detail${n===1?"":"s"} from the photo, shaded green.`:"Nothing new to fill in from the photo."} <button type="button" class="linkb" data-act="e-more" data-q="${x.qty}">${it.t==="level"?"We just bought more: mark it Full":`We just bought ${x.qty}: make it ${num((+it.q||0)+x.qty)}`}</button>`;
+    }else{
+      openEditor(null);const n=applyFill(x,false,true);
+      if($("e-t").value!=="level"){$("e-q").value=x.qty;$("e-q").classList.add("filled")}else{$("e-lv").value=3}
+      $("e-af").textContent=`New to the kitchen. Filled in ${n} field${n===1?"":"s"} from the photo, shaded green. Check them over.`;
+    }
+    return;
+  }
+  photoReview(list);
+}
+function photoReview(list){
+  sheet(`<h2>Found ${list.length} things</h2>
+<label class="sw"><input type="checkbox" id="pk-bought"> We just bought these, so add them to what we have</label>
+<div id="pk-rows"></div>
+<div class="sa"><button class="btn pri" type="button" id="pk-save">Save to the kitchen</button><button class="btn" type="button" data-act="close">Cancel</button></div>`);
+  const keep=()=>list.forEach((x,i)=>{const c=sheetEl.querySelector(`[data-i="${i}"]`),q=sheetEl.querySelector(`[data-q="${i}"]`);if(c)x.off=!c.checked;if(q)x.qty=Math.max(1,+q.value||1)});
+  const subOf=(x,bought)=>{
+      const it=x.it,ff=it?Object.keys(fillFields(it,x)).map(k=>FL[k]):[];
+      return it?(bought?(it.t==="level"?`have: ${LEVELS[it.lv??2].toLowerCase()} → full`:`have ${amount(it).toLowerCase()} → ${num((+it.q||0)+x.qty)}`)+(onList(it.id)?" · comes off the list":""):`in the kitchen: ${amount(it).toLowerCase()}`)+(ff.length?` · adds ${ff.join(", ")}`:bought?"":" · nothing new to add")
+        :`new · ${cat(CM[x.category]?x.category:guessCat(x.name)).l}${x.brand?" · "+x.brand:""}${x.size?" · "+x.size:""}`;
+  };
+  const draw=()=>{
+    const bought=$("pk-bought").checked;
+    $("pk-rows").innerHTML=list.map((x,i)=>{
+      const it=x.it,count=it?it.t!=="level":x.track!=="level",sub=subOf(x,bought);
+      return `<label class="bkr"><input type="checkbox" data-i="${i}"${x.off?"":" checked"}><span><b>${esc(it?it.n:x.name)}</b><small>${esc(sub)}</small></span>${count&&(!it||bought)?`<input type="number" inputmode="numeric" min="1" step="1" value="${x.qty}" data-q="${i}" aria-label="How many ${esc(it?it.n:x.name)}">`:"<span></span>"}</label>`;
+    }).join("");
+  };
+  $("pk-bought").onchange=()=>{keep();draw()};
+  $("pk-rows").addEventListener("input",e=>{const i=e.target.dataset.q;if(i!=null){keep();e.target.closest(".bkr").querySelector("small").textContent=subOf(list[+i],$("pk-bought").checked)}});
+  draw();
+  $("pk-save").onclick=async()=>{
+    if(!canWrite())return;keep();const bought=$("pk-bought").checked;closeSheet();let made=0,upd=0,off=0;
+    for(const x of list){
+      if(x.off)continue;
+      if(x.it){
+        const it=x.it,f=fillFields(it,x);
+        if(bought){Object.assign(f,it.t==="level"?{lv:3,ig:false}:{q:round2((+it.q||0)+x.qty),ig:false});if(it.fl)f.fl=false;const g=listEntry(it.id);if(g){grocery.delete(g.id);del("grocery/"+g.id);off++}}
+        if(Object.keys(f).length){Object.assign(it,f);drop("items/"+it.id);await chain("items/"+it.id,()=>db.doc("items/"+it.id).update(f)).catch(writeErr);upd++}
+      }else{const doc=docFromPhoto(x,x.qty),id=uniqueId(doc.n);items.set(id,{...doc,id});await put("items/"+id,doc);made++}
+    }
+    renderKitchen();renderList();refresh();schedulePlan();
+    toast([made?`Added ${made} new`:"",upd?`updated ${upd}`:"",off?`${off} off the list`:""].filter(Boolean).join(", ")||"Nothing to change");
+  };
+}
 async function saveEditor(id){
   if(!canWrite())return;
   const v=k=>$(k).value.trim(),n=v("e-n");if(!n){$("e-n").focus();return}
@@ -795,6 +921,7 @@ async function saveEditor(id){
   const doc={...(id?items.get(id):{used:0})};delete doc.id;
   Object.assign(doc,{n,br:v("e-br"),c:v("e-c"),l:v("e-l"),t,sz:v("e-sz"),p:+v("e-p")||0,s:v("e-s"),rs:v("e-rs"),fd:v("e-fd")===""?null:Math.max(0,Math.round(+v("e-fd"))),note:v("e-note"),fav:$("e-fav").checked,sv:v("e-sv"),est:false});
   if(mm.some(x=>x!=null))doc.m=mm.map(x=>x??0);else delete doc.m;
+  delete doc.nd;delete doc.fl;if(!doc.rs)delete doc.rs;
   if(t==="level"){doc.lv=+v("e-lv");delete doc.q;delete doc.u;delete doc.min;delete doc.stp}
   else{doc.q=Math.max(0,+v("e-q")||0);doc.u=v("e-u")||"each";doc.min=Math.max(0,+v("e-min")||0);delete doc.lv}
   if(!isLow(doc))doc.ig=false;
@@ -812,18 +939,57 @@ function delItem(id){
 }
 
 /* ---------- grocery list ---------- */
-async function addToList({n,itemId,q,p,s,c,u,src="manual",forDate,forMeal},quiet){
-  if(!canWrite())return false;
-  let it=itemId&&items.get(itemId);if(!it&&n)it=findItem(n);
-  const id=it?it.id:"m-"+rid();
-  if(onList(id)){if(!quiet)toast(`${it?it.n:n} is already on the list`);return false}
-  const doc=clean({n:it?it.n:String(n).trim(),itemId:it?it.id:null,c:c||(it?it.c:guessCat(n)),q:+q||1,u:u||(it&&it.t!=="level"?it.u:""),p:+(p||(it?it.p:0))||0,s:s||(it&&it.s)||"WinCo",src,forDate,forMeal,done:false,at:Date.now()});
+// Returns 0 when it was already on the list, 1 when added, 2 when added and new to the kitchen.
+async function addToList({n,itemId,q,p,s,c,u,src="manual",forDate,forMeal,note},quiet){
+  if(!canWrite())return 0;
+  let it=itemId&&items.get(itemId),made=false;
+  if(!it&&n){
+    const k=nkey(n),dup=[...grocery.values()].find(g=>!g.done&&!(g.itemId&&items.has(g.itemId))&&nkey(g.n)===k);
+    if(dup){if(!quiet)toast(`${dup.n} is already on the list`);return 0}
+    [it,made]=await ensureItem(n,{c,p,s,u});
+  }
+  if(!it)return 0;
+  const id=it.id;
+  if(onList(id)){if(!quiet)toast(`${it.n} is already on the list`);return 0}
+  const doc=clean({n:it.n,itemId:id,c:it.c,q:+q||1,u:it.t!=="level"?it.u:"",p:+(p||it.p)||0,s:s||it.s||"WinCo",src,forDate,forMeal,note:note||undefined,done:false,at:Date.now()});
   grocery.set(id,{...doc,id});renderList();refresh();renderAlerts(true);
   await put("grocery/"+id,doc);
-  if(!quiet)toast(`Added ${doc.n} to the list`);
-  return true;
+  if(!quiet)toast(made?`Added ${doc.n} to the list and the kitchen`:`Added ${doc.n} to the list`);
+  return made?2:1;
 }
-async function addMany(list){let n=0;for(const x of list)if(await addToList(x,true))n++;toast(n?`Added ${n} item${n===1?"":"s"} to the list`:"Those are already on the list")}
+async function addMany(list){let n=0,m=0;for(const x of list){const r=await addToList(x,true);if(r)n++;if(r===2)m++}toast(n?`Added ${n} item${n===1?"":"s"} to the list${m?`, ${m} new to the kitchen`:""}`:"Those are already on the list")}
+// Finds the kitchen item for a name, or makes one with only the basics filled in.
+async function ensureItem(n,h={}){
+  n=String(n||"").trim();if(!n)return[null,false];
+  const ex=findItem(n)||findByName(n)||sameish(n);if(ex)return[ex,false];
+  const name=n.replace(/^./,ch=>ch.toUpperCase()),g=localGuess(name);
+  const c=CM[h.c]&&h.c!=="other"?h.c:g?g.c:"other",d=CAT_DEF[c]||{l:"pantry",t:"count"},t=d.t||"count";
+  const doc=clean({n:name,c,l:d.l||"pantry",t,...(t==="level"?{lv:0}:{q:0,u:(g&&g.u)||d.u||(h.u&&h.u!=="each"?h.u:"")||"each",min:0}),p:+h.p||0,s:h.s||"WinCo",fd:FRESH.test(name)?(d.fd||4):undefined,nd:true,fl:true,used:0});
+  const id=uniqueId(name);items.set(id,{...doc,id});await put("items/"+id,doc);renderKitchen();
+  return[items.get(id),true];
+}
+// Taking something off the list removes it from the kitchen too, but only if the list is what put it there and nothing else has happened to it.
+function rmFromList(gid){
+  const g=grocery.get(gid);if(!g||!canWrite())return;
+  const prev={...g};delete prev.id;grocery.delete(gid);del("grocery/"+gid);
+  const it=g.itemId&&items.get(g.itemId),gone=!!(it&&it.fl&&it.nd&&isOut(it)&&!onList(it.id));let iprev=null;
+  if(gone){iprev={...it};delete iprev.id;items.delete(it.id);del("items/"+it.id);renderKitchen()}
+  renderList();refresh();renderAlerts(true);
+  toast(gone?`Removed ${g.n} from the list and the kitchen`:`Removed ${g.n}`,()=>{if(iprev){items.set(it.id,{...iprev,id:it.id});put("items/"+it.id,iprev);renderKitchen()}grocery.set(gid,{...prev,id:gid});put("grocery/"+gid,prev);renderList();refresh()});
+}
+// Things that were on the list before every list item had a kitchen item get one now.
+let linked=false;
+async function linkList(){
+  if(linked||!db||!["items","grocery"].every(c=>firstOf.has(c)))return;linked=true;let n=0;
+  for(const g of [...grocery.values()]){
+    if(g.done||(g.itemId&&items.has(g.itemId))||!g.n)continue;
+    const[it]=await ensureItem(g.n,{c:g.c,p:g.p,s:g.s,u:g.u});if(!it)continue;
+    const other=listEntry(it.id);
+    if(other&&other!==g){if((+g.q||1)>(+other.q||1)){other.q=g.q;queue("grocery/"+other.id,{q:g.q})}grocery.delete(g.id);del("grocery/"+g.id);n++;continue}
+    g.itemId=it.id;g.n=it.n;queue("grocery/"+g.id,{itemId:it.id,n:it.n});n++;
+  }
+  if(n){renderList();renderKitchen();refresh()}
+}
 function gRowHTML(g){
   const it=g.itemId&&items.get(g.itemId),C=cat(it?it.c:g.c),name=it?it.n:g.n;
   const sub=[ui.gby==="store"?C.l:"",g.note||"",g.forMeal?`for ${g.forMeal}${g.forDate?", "+dShort(g.forDate):""}`:"",it?"at home: "+amount(it).toLowerCase():""].filter(Boolean).join(" · ");
@@ -879,18 +1045,36 @@ async function trackGrocery(gid){
 }
 /* ---------- add several at once ---------- */
 const normW=s=>String(s).toLowerCase().replace(/[^a-z0-9 ]+/g," ").split(/\s+/).filter(Boolean).map(w=>w.length>3?w.replace(/(es|s)$/,""):w);
-function matchItem(name){
-  const ex=findItem(name);if(ex)return ex;
+// The main part of a name: "Parmesan, grated shaker" → "Parmesan", "Milk (gallon)" → "Milk".
+const headOf=n=>String(n||"").split(",")[0].replace(/\([^)]*\)/g," ");
+const nkey=s=>normW(s).join(" ");
+// Words that don't change what something is: "organic black beans" is still Black beans.
+const STOPW=new Set("organic fresh large small medium jumbo whole plain unsweetened original regular kirkland winco signature great value family size extra lean boneless skinless raw low reduced fat free sodium light lite the a an of can canned bag box pack package bottle jar lb lbs oz pound dozen ct count pk".split(" ").map(w=>normW(w)[0]));
+const ckey=s=>normW(s).filter(w=>!STOPW.has(w)&&!/^\d/.test(w)).join(" ");
+// Same thing, worded the same (ignoring plurals, case, the part after a comma, and words like "organic").
+function findByName(n){
+  const k=nkey(n);if(!k)return null;
+  for(const it of items.values())if(nkey(it.n)===k)return it;
+  for(const it of items.values())if(nkey(headOf(it.n))===k)return it;
+  const c=ckey(n);if(c)for(const it of items.values())if(ckey(headOf(it.n))===c)return it;
+  return null;
+}
+// Same thing with typos: every word on both sides has to line up ("chikn brest" → Chicken breast, but "cheese" ≠ Cottage cheese).
+function sameish(n){let best=null,bs=0;for(const it of items.values()){const h=headOf(it.n),a=fuzzy(n,[[h,1]]);if(a<.4)continue;const b=fuzzy(h,[[n,1]]);if(b<.4||a+b<.9)continue;if(a+b>bs){bs=a+b;best=it}}return best}
+function matchItem(name){return findItem(name)||findByName(name)||sameish(name)}
+// A guess, never used on its own: offered as "Or is it …?" ("beans" → Black beans).
+function looseMatch(name){
   const t=normW(name),tj=t.join(" ");if(!tj)return null;let best=null,bs=0;
+  const ends=(a,b)=>b.length<=a.length&&b.every((w,i)=>a[a.length-b.length+i]===w);
   for(const it of items.values()){
-    const n=normW(it.n),nj=n.join(" ");let sc=0;
-    if(nj===tj)sc=100;else if(tj.length>=4&&nj.includes(tj))sc=55+tj.length;else if(nj.length>=4&&tj.includes(nj))sc=50+nj.length;
-    else{const ov=n.filter(w=>w.length>2&&t.includes(w)).length;if(ov)sc=ov*22-Math.abs(n.length-t.length)*4}
+    let n=normW(headOf(it.n));const of=n.indexOf("of");if(of>0)n=n.slice(0,of);if(!n.length)continue;
+    const nj=n.join(" ");let sc=0;
+    if(tj.length>=3&&ends(n,t))sc=55+tj.length;
+    else if(nj.length>=4&&ends(t,n))sc=50+nj.length;
+    else if(t[t.length-1]===n[n.length-1]){const ov=n.filter(w=>w.length>2&&t.includes(w)).length;sc=ov*22-Math.abs(n.length-t.length)*4}
     if(sc>bs){bs=sc;best=it}
   }
-  if(bs>=40)return best;
-  let fb=null,fs=0;for(const it of items.values()){const f=fuzzy(name,[[it.n,1],[it.br,.7]]);if(f>fs){fs=f;fb=it}}
-  return fs>=.75?fb:null;
+  return bs>=40?best:null;
 }
 function parseLines(txt){
   return String(txt).split(/\n|,|;/).map(x=>x.replace(/^\s*\d+[.)]\s+/,"").replace(/^\s*[-*•]\s*/,"").replace(/^\s*\[[ x]?\]\s*/i,"").trim()).filter(Boolean).map(x=>{
@@ -901,9 +1085,11 @@ function parseLines(txt){
   });
 }
 function toRow(n,q,extra={}){
-  const it=(extra.itemId&&items.get(extra.itemId))||matchItem(n);
-  const name=it?it.n:String(n).trim().replace(/^./,c=>c.toUpperCase());
-  return{n:name,q:+q||1,itemId:it?.id||null,c:it?it.c:(CM[extra.c]?extra.c:guessCat(name)),s:extra.s||it?.s||"WinCo",p:+extra.p||it?.p||0,note:extra.note||"",on:it?onList(it.id):false};
+  const orig=String(n).trim().replace(/^./,c=>c.toUpperCase()),it=(extra.itemId&&items.get(extra.itemId))||(extra.ai?findItem(n)||findByName(n)||sameish(n):matchItem(n));
+  const name=it?it.n:orig,loose=!!it&&nkey(orig)!==nkey(it.n)&&nkey(orig)!==nkey(headOf(it.n));
+  const k=nkey(orig),on=it?onList(it.id):[...grocery.values()].some(g=>!g.done&&!(g.itemId&&items.has(g.itemId))&&nkey(g.n)===k);
+  const cand=it?null:looseMatch(orig);
+  return{n:name,orig,loose,cand:cand?cand.id:null,q:+q||1,itemId:it?.id||null,c:it?it.c:(CM[extra.c]?extra.c:guessCat(orig)),xc:extra.c,s:extra.s||it?.s||"WinCo",p:+extra.p||it?.p||0,note:extra.note||"",on};
 }
 function openBulk(text,rows){
   sheet(`<h2>Add several things</h2>
@@ -913,19 +1099,27 @@ function openBulk(text,rows){
 <p class="hint">“Read a photo” works on a handwritten list, a receipt, or a picture of groceries.</p>
 <div id="bk-out"></div>`);
   let cur=rows||[];
+  const keep=()=>cur.forEach((r,i)=>{const q=sheetEl.querySelector(`[data-q="${i}"]`),c=sheetEl.querySelector(`[data-i="${i}"]`);if(q)r.q=+q.value||1;if(c)r.off=!c.checked});
   const draw=()=>{
     const out=$("bk-out");if(!cur.length){out.innerHTML="";return}
-    out.innerHTML=`<h3 class="grp" style="--c:#38491f"><span class="tape">Preview</span><small>${cur.length}</small></h3>${cur.map((r,i)=>{const it=r.itemId&&items.get(r.itemId);return `<label class="bkr"><input type="checkbox" data-i="${i}" checked><span><b>${esc(r.n)}</b><small${r.on?' class="on"':""}>${esc(r.on?"already on the list, will add to it":it?"in the kitchen: "+amount(it).toLowerCase()+(it.br?" · "+it.br:""):"new · "+cat(r.c).l)}${r.note?" · "+esc(r.note):""}</small></span><input type="number" inputmode="decimal" min="1" step="any" value="${num(r.q)}" data-q="${i}" aria-label="How many ${esc(r.n)}"></label>`}).join("")}<div class="sa"><button class="btn pri" type="button" id="bk-add">Add to the list</button></div>`;
+    const nOn=cur.filter(r=>r.on).length;
+    out.innerHTML=`<h3 class="grp" style="--c:#38491f"><span class="tape">Preview</span><small>${cur.length}</small></h3>${nOn?`<p class="mt">${nOn} ${nOn===1?"is":"are"} already on the list, so ${nOn===1?"it’s":"they’re"} unchecked. Check one to add more of it.</p>`:""}${cur.map((r,i)=>{const it=r.itemId&&items.get(r.itemId);return `<div class="bkw"><label class="bkr"><input type="checkbox" data-i="${i}"${(r.off??r.on)?"":" checked"}><span><b>${esc(r.n)}</b><small${r.on?' class="on"':""}>${esc(r.on?"already on the list":it?(r.loose?`for “${r.orig}” · `:"")+"in the kitchen: "+amount(it).toLowerCase()+(it.br?" · "+it.br:""):"new to the kitchen too · "+cat(r.c).l)}${r.note?" · "+esc(r.note):""}</small></span><input type="number" inputmode="decimal" min="1" step="any" value="${num(r.q)}" data-q="${i}" aria-label="How many ${esc(r.n)}"></label>${r.loose&&!r.on?`<button type="button" class="linkb bkx" data-x="${i}">Not ${esc(r.n)}? Add “${esc(r.orig)}” as new</button>`:""}${!r.itemId&&r.cand&&!r.force?`<button type="button" class="linkb bkx" data-y="${i}">Or is it ${esc(items.get(r.cand)?.n)}? Use that</button>`:""}</div>`}).join("")}<div class="sa"><button class="btn pri" type="button" id="bk-add">Add to the list</button></div>`;
+    out.querySelectorAll("[data-y]").forEach(b=>b.onclick=()=>{keep();const r=cur[+b.dataset.y],it=items.get(r.cand);if(it)Object.assign(r,{n:it.n,itemId:it.id,c:it.c,loose:true,on:onList(it.id),off:undefined});draw()});
+    out.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{keep();const r=cur[+b.dataset.x];Object.assign(r,{n:r.orig,itemId:null,loose:false,c:CM[r.xc]?r.xc:guessCat(r.orig),on:false,off:undefined,force:true});draw()});
     $("bk-add").onclick=async()=>{
       if(!canWrite())return;
       const pick=cur.map((r,i)=>({...r,q:+sheetEl.querySelector(`[data-q="${i}"]`).value||1,ok:sheetEl.querySelector(`[data-i="${i}"]`).checked})).filter(r=>r.ok);
-      closeSheet();let added=0,bumped=0;
+      closeSheet();let added=0,bumped=0,made=0;
       for(const r of pick){
-        if(r.itemId&&onList(r.itemId)){const g=grocery.get(r.itemId);gSet(r.itemId,{q:(+g.q||1)+r.q});bumped++;continue}
-        if(await addToList({n:r.n,itemId:r.itemId,q:r.q,c:r.c,s:r.s,p:r.p||undefined,src:"bulk"},true)){added++;if(r.note){const k=r.itemId||[...grocery.values()].find(g=>g.n===r.n&&!g.done&&!g.itemId)?.id;if(k&&grocery.get(k)){grocery.get(k).note=r.note;queue("grocery/"+k,{note:r.note})}}}
+        const ge=r.itemId?listEntry(r.itemId):[...grocery.values()].find(g=>!g.done&&nkey(g.n)===nkey(r.n));
+        if(ge){gSet(ge.id,{q:(+ge.q||1)+r.q});bumped++;continue}
+        let x;
+        if(r.force){const name=r.n,id=uniqueId(name),d=CAT_DEF[r.c]||{l:"pantry",t:"count"},doc=clean({n:name,c:CM[r.c]?r.c:"other",l:d.l||"pantry",t:d.t||"count",...(d.t==="level"?{lv:0}:{q:0,u:d.u||"each",min:0}),p:+r.p||0,s:r.s||"WinCo",nd:true,fl:true,used:0});items.set(id,{...doc,id});await put("items/"+id,doc);x=await addToList({itemId:id,q:r.q,s:r.s,p:r.p||undefined,note:r.note,src:"bulk"},true);if(x)x=2}
+        else x=await addToList({n:r.n,itemId:r.itemId,q:r.q,c:r.c,s:r.s,p:r.p||undefined,note:r.note,src:"bulk"},true);
+        if(x)added++;if(x===2)made++;
       }
-      if(location.hash!=="#list")location.hash="#list";renderList();refresh();
-      toast([added?`Added ${added}`:"",bumped?`added more to ${bumped}`:""].filter(Boolean).join(", ")||"Nothing new to add");
+      if(location.hash!=="#list")location.hash="#list";renderList();renderKitchen();refresh();
+      toast([added?`Added ${added} to the list`:"",made?`${made} new to the kitchen`:"",bumped?`more of ${bumped}`:""].filter(Boolean).join(", ")||"Nothing new to add");
     };
   };
   const merge=rs=>{const m=new Map();for(const r of rs){const k=r.itemId||r.n.toLowerCase();if(m.has(k))m.get(k).q+=r.q;else m.set(k,r)}return[...m.values()]};
@@ -941,7 +1135,7 @@ async function bulkAI(text,photo){
   const prompt=`${photo?"The photo shows a handwritten shopping or inventory list, a receipt, or groceries. Read every item in it and turn them into grocery list items for our household (for a receipt, use the quantities and prices on it). Treat it like a pasted list.":"Turn this into grocery list items for our household. It may be a pasted list, or a request like \"stuff for tacos Friday\"."}${text?`\n\nWhat we wrote:\n"""\n${text}\n"""`:""}\n\nAbout our kitchen: ${notes()}\nAlready on our list: ${open}\nPlanned meals: ${planText()}\n\nOur inventory (name [id] — amount):\n${invText()}\n\nReply with only JSON: {"items":[{"name":"Black beans","qty":2,"itemId":"black-beans","cat":"beans","store":"WinCo","price":0.98,"note":""}]}\nUse our inventory's name and id whenever an item matches. For a pasted list, include every line. For a request, include only what we actually need to buy given what we have, and skip what's already on the list. qty is how many units (cans, packs, bottles or each) when matched, otherwise packages. cat is one of: ${CATS.map(c=>c[0]).join(", ")}. note is optional and short (size, brand, which meal). Prices are rough WinCo or Costco estimates in Washington State. Respect our preferred brands.`;
   try{
     const v=await runAI(prompt,{tier:photo?"default":"quick",signal:ctl.signal,what:"this list",images:photo?[photo]:undefined});
-    const rows=(Array.isArray(v?.items)?v.items:Array.isArray(v)?v:[]).slice(0,60).map(x=>toRow(String(x?.name||""),+x?.qty||1,{itemId:x?.itemId&&items.has(String(x.itemId))?String(x.itemId):null,c:x?.cat,s:x?.store==="Costco"?"Costco":x?.store==="WinCo"?"WinCo":undefined,p:x?.price,note:String(x?.note||"").slice(0,80)})).filter(r=>r.n);
+    const rows=(Array.isArray(v?.items)?v.items:Array.isArray(v)?v:[]).slice(0,60).map(x=>toRow(String(x?.name||""),+x?.qty||1,{itemId:x?.itemId&&items.has(String(x.itemId))?String(x.itemId):null,c:x?.cat,s:x?.store==="Costco"?"Costco":x?.store==="WinCo"?"WinCo":undefined,p:x?.price,note:String(x?.note||"").slice(0,80),ai:true})).filter(r=>r.n);
     openBulk(text,rows);
   }catch(e){if(e?.code==="cancelled"){if(!$("bk-in"))openBulk(text)}else{openBulk(text);$("bk-out").innerHTML=`<p class="err">${esc(errText(e?.code))}</p>`}}
 }
@@ -950,7 +1144,7 @@ async function putAway(){
   const done=[...grocery.values()].filter(g=>g.done);let n=0,made=0;
   for(const g of done){
     let it=g.itemId&&items.get(g.itemId);if(!it)it=findItem(g.n);
-    if(it){const f=it.t==="level"?{lv:3,ig:false}:{q:round2((+it.q||0)+(+g.q||1)),ig:false};Object.assign(it,f);updateRows(it.id);drop("items/"+it.id);await chain("items/"+it.id,()=>db.doc("items/"+it.id).update(f)).catch(writeErr)}
+    if(it){const f=it.t==="level"?{lv:3,ig:false}:{q:round2((+it.q||0)+(+g.q||1)),ig:false};if(it.fl)f.fl=false;Object.assign(it,f);updateRows(it.id);drop("items/"+it.id);await chain("items/"+it.id,()=>db.doc("items/"+it.id).update(f)).catch(writeErr)}
     else{const id=uniqueId(g.n),doc=clean({n:g.n,c:CM[g.c]?g.c:"other",l:cat(g.c).k==="produce"?"counter":"pantry",t:"count",q:+g.q||1,u:g.u||"each",min:0,p:+g.p||0,s:g.s||"WinCo",rs:"plan",fd:FRESH.test(g.n)?4:null,used:0});items.set(id,{...doc,id});made++;await put("items/"+id,doc)}
     grocery.delete(g.id);await del("grocery/"+g.id);n++;
   }
@@ -969,7 +1163,7 @@ function copyList(){
 /* ---------- recipes ---------- */
 function ingStatus(i,mult=1){
   if(i.have&&!i.itemId)return"have";
-  const it=i.itemId&&items.get(i.itemId);
+  const it=(i.itemId&&items.get(i.itemId))||(i.name&&!BASICS.test(i.name)?findByName(i.name):null);
   if(it){if(isOut(it))return"need";if(it.t!=="level"&&i.use&&(+it.q||0)<i.use*mult)return"need";if(isLow(it))return"low";return"have"}
   return i.status==="have"||BASICS.test(i.name)?"have":"need";
 }
@@ -1076,12 +1270,12 @@ function analyzePlan(){
   for(const m of ms){
     const st={ings:[],now:0,later:null,listed:0};per.set(m.id,st);
     for(const i of mealIngs(m)){
-      const it=i.itemId&&items.get(i.itemId);
+      const it=(i.itemId&&items.get(i.itemId))||(i.name&&!BASICS.test(i.name)?findByName(i.name):null);
       if(!it&&(i.have||BASICS.test(i.name)||i.status==="have")){st.ings.push({name:i.name,state:"have"});continue}
       const key=it?it.id:"p-"+slug(i.name);let short=0;
       if(it){
         if(it.t==="level"){if(isLow(it)&&!onList(it.id)&&!levelSeen.has(it.id)){short=1;levelSeen.add(it.id)}}
-        else{if(!stock.has(it.id))stock.set(it.id,(+it.q||0)+(onList(it.id)?(+grocery.get(it.id).q||1):0));const u=i.use||1,rem=stock.get(it.id)-u;stock.set(it.id,rem);if(rem<0)short=Math.min(u,-rem)}
+        else{if(!stock.has(it.id))stock.set(it.id,(+it.q||0)+(onList(it.id)?(+listEntry(it.id).q||1):0));const u=i.use||1,rem=stock.get(it.id)-u;stock.set(it.id,rem);if(rem<0)short=Math.min(u,-rem)}
       }else short=1;
       const name=it?it.n:i.name;
       if(m.shop&&m.shop[key]){st.listed++;st.ings.push({name,state:"listed"});continue}
@@ -1098,9 +1292,10 @@ function analyzePlan(){
 let planT=0,planBusy=false;
 function schedulePlan(){clearTimeout(planT);planT=setTimeout(syncPlan,1200)}
 async function listNeed(e){
-  const gid=e.itemId||e.key,g=grocery.get(gid),forMeal=e.mealTitle;
-  if(g&&!g.done){const f={forDate:g.forDate&&g.forDate<e.date?g.forDate:e.date,forMeal:g.forMeal||forMeal};if(g.src==="plan"&&e.u)f.q=Math.max(+g.q||1,e.qty);Object.assign(g,f);queue("grocery/"+gid,f)}
-  else{const doc=clean({n:e.name,itemId:e.itemId,c:e.cat,q:e.qty||1,u:e.u,p:e.p,s:e.s,src:"plan",forDate:e.date,forMeal,done:false,at:Date.now()});grocery.set(gid,{...doc,id:gid});await put("grocery/"+gid,doc)}
+  if(!e.itemId){const[it]=await ensureItem(e.name,{c:e.cat,p:e.p,s:e.s});if(it){e.itemId=it.id;e.u=it.t!=="level"?it.u:"";if(e.u==="each"&&e.qty)e.qty=Math.max(1,e.qty)}}
+  const g=(e.itemId&&listEntry(e.itemId))||grocery.get(e.key),forMeal=e.mealTitle;
+  if(g&&!g.done){const f={forDate:g.forDate&&g.forDate<e.date?g.forDate:e.date,forMeal:g.forMeal||forMeal};if(g.src==="plan"&&e.u)f.q=Math.max(+g.q||1,e.qty);Object.assign(g,f);queue("grocery/"+g.id,f)}
+  else{const gid=e.itemId||e.key,doc=clean({n:e.itemId?items.get(e.itemId).n:e.name,itemId:e.itemId,c:e.cat,q:e.qty||1,u:e.u,p:e.p,s:e.s,src:"plan",forDate:e.date,forMeal,done:false,at:Date.now()});grocery.set(gid,{...doc,id:gid});await put("grocery/"+gid,doc)}
   for(const mid of e.meals){const m=meals.get(mid);if(!m)continue;m.shop={...(m.shop||{}),[e.key]:"listed"};await chain("meals/"+mid,()=>db.doc("meals/"+mid).update({shop:{[e.key]:"listed"}})).catch(writeErr)}
 }
 async function syncPlan(){
@@ -1171,7 +1366,7 @@ const invText=()=>[...items.values()].filter(i=>i.c!=="tools").sort(byCat).map(i
 const planText=()=>{const t=today();const a=[...meals.values()].filter(m=>!m.cooked&&!m.skipped&&m.date>=t).sort((x,y)=>x.date.localeCompare(y.date)).slice(0,20);return a.length?a.map(m=>`${dShort(m.date)} ${SM[m.slot]?.l||""}: ${m.title}`).join("\n"):"nothing planned"};
 const errText=c=>c==="no_images"?"Reading photos needs Claude connected on the site (your API key).":c==="bad_image"?"That photo couldn’t be opened. Try a JPEG or PNG.":c==="upstream"?"Couldn’t reach Claude from the site. Try again in a minute.":c==="daily_limit"?"That’s today’s limit of Claude requests. It resets tomorrow.":c==="bad_key"?"The Anthropic API key didn’t work. Check the secret in Cloudflare.":c==="no_credit"?"The Anthropic account is out of credit. Add some in the Console.":c==="not_granted"?"Claude wasn’t allowed for this page. Reload and allow it to use this.":c==="rate_limited"?"Too many requests right now. Try again in a little bit.":c==="invalid_json"?"That answer couldn’t be read. Try again.":c==="session_expired"?"Please sign in to Claude again.":c==="refused"?"Claude couldn’t help with that one. Try rewording it.":"Couldn’t reach Claude. Try again.";
 function aiErr(el,e){const c=e&&e.code;if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(c)){sample=null;aiMode="copy";applyAi()}el.innerHTML=c==="cancelled"?"":`<p class="err">${esc(errText(c))}</p>`}
-function applyAi(){$("ai-set").hidden=aiMode!=="server";$("ai-note").textContent=aiMode==="copy"?"Claude isn’t built into this site, so these buttons hand the question to the Claude app and you paste its answer back.":""}
+function applyAi(){document.querySelectorAll(".needs-ai").forEach(e=>e.hidden=aiMode==="copy"||aiMode==="none");$("ai-set").hidden=aiMode!=="server";$("ai-note").textContent=aiMode==="copy"?"Claude isn’t built into this site, so these buttons hand the question to the Claude app and you paste its answer back.":""}
 function busy(el,label,ctl){el.innerHTML=`<div class="think"><span class="spin" aria-hidden="true"></span><span>${esc(label)}</span><button class="btn sm" type="button">Stop</button></div>`;el.querySelector("button").onclick=()=>ctl.abort()}
 function parseLoose(t){t=String(t||"").trim();try{return JSON.parse(t)}catch{}const f=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(f){try{return JSON.parse(f[1])}catch{}}const a=Math.min(...["{","["].map(c=>{const i=t.indexOf(c);return i<0?Infinity:i})),b=Math.max(t.lastIndexOf("}"),t.lastIndexOf("]"));if(a<b){try{return JSON.parse(t.slice(a,b+1))}catch{}}return undefined}
 let lastAI=null,quietAI=false;
@@ -1274,18 +1469,21 @@ document.addEventListener("click",async e=>{
     case "close":closeSheet();break;
     case "e-ai":aiFill(null);break;
     case "e-open":openEditor(b.dataset.oid);break;
+    case "e-more":{const q=+b.dataset.q||1;if($("e-t").value==="level"){$("e-lv").value=3;$("e-lv").classList.add("filled")}else{$("e-q").value=num((+$("e-q").value||0)+q);$("e-q").classList.add("filled")}b.disabled=true;b.textContent="Updated, tap Save";break}
+    case "fab-item":fabMenu(false);openEditor(null);break;
+    case "fab-list":fabMenu(false);openBulk("");break;
     case "e-list":{const eid=$("ed").dataset.id;closeSheet();addToList({itemId:eid});break}
     case "e-del":if(b.dataset.arm)delItem($("ed").dataset.id);else{b.dataset.arm="1";b.textContent="Tap again to delete"}break;
     case "gby":ui.gby=b.dataset.k;renderList();snap();break;
     case "bulk":openBulk("");break;
     case "g-open":if(g){const gi=g.itemId&&items.get(g.itemId);if(gi)openEditor(gi.id);else openGrocery(gid)}break;
     case "g-track":trackGrocery($("ge").dataset.gid);break;
-    case "g-rm":{const k=$("ge").dataset.gid,gg=grocery.get(k);closeSheet();if(gg&&canWrite()){const prev={...gg};delete prev.id;grocery.delete(k);renderList();refresh();del("grocery/"+k);toast(`Removed ${gg.n}`,()=>{grocery.set(k,{...prev,id:k});renderList();refresh();put("grocery/"+k,prev)})}break}
+    case "g-rm":{const k=$("ge").dataset.gid;closeSheet();rmFromList(k);break}
     case "g-tog":if(g)gSet(gid,{done:!g.done},true);break;
     case "g-inc":if(g)gSet(gid,{q:(+g.q||1)+1});break;
     case "g-dec":if(g&&(+g.q||1)>1)gSet(gid,{q:(+g.q||1)-1});break;
     case "g-store":if(g)gSet(gid,{s:STORES[(STORES.indexOf(g.s||"WinCo")+1)%STORES.length]});break;
-    case "g-del":if(g&&canWrite()){const prev={...g};delete prev.id;grocery.delete(gid);renderList();refresh();renderAlerts(true);del("grocery/"+gid);toast(`Removed ${g.n}`,()=>{grocery.set(gid,{...prev,id:gid});renderList();refresh();put("grocery/"+gid,prev)})}break;
+    case "g-del":if(g)rmFromList(gid);break;
     case "p-now":{const keys=JSON.parse($("gsoon").dataset.keys||"[]"),k=keys[+b.dataset.n],e2=analyzePlan().later.find(x=>x.k===k);if(e2&&canWrite()){await listNeed(e2);renderList();refresh();renderPlan();toast(`Added ${e2.name} to the list`)}break}
     case "opt":ui.opts[b.dataset.k]=!ui.opts[b.dataset.k];renderOpts();snap();break;
     case "idea":{const x=ui.ideas?.[+b.dataset.n];if(x)getRecipe(x.title,x.uses.length?`Build it mainly from these items we have: ${x.uses.map(u=>items.get(u)?.n).filter(Boolean).join(", ")}.`:"");break}
@@ -1320,6 +1518,12 @@ $("q").addEventListener("input",e=>{clearTimeout(qT);qT=setTimeout(()=>{ui.q=e.t
 $("r-find").addEventListener("input",e=>{ui.rfind=e.target.value;renderSaved()});
 $("sort").addEventListener("change",e=>{ui.sort=e.target.value;renderInv();snap()});
 $("add-item").onclick=()=>openEditor(null);
+$("fab").onclick=()=>fabMenu();$("fabbg").onclick=()=>fabMenu(false);
+$("fabm").addEventListener("click",e=>{if(e.target.closest("label.mi"))fabMenu(false)});
+$("fabm").addEventListener("keydown",e=>{const l=e.target.closest("label.mi");if(l&&(e.key==="Enter"||e.key===" ")){e.preventDefault();$(l.htmlFor).click();fabMenu(false)}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("fabm").hidden){fabMenu(false);$("fab").focus()}});
+$("fab-kp").addEventListener("change",e=>{const f=e.target.files?.[0];e.target.value="";fabMenu(false);if(f)photoKitchen(f)});
+$("fab-lp").addEventListener("change",async e=>{const f=e.target.files?.[0];e.target.value="";fabMenu(false);if(!f)return;openBulk("");try{bulkAI("",await prepImage(f))}catch(err){$("bk-out").innerHTML=`<p class="err">${esc(errText(err?.code||"bad_image"))}</p>`}});
 $("add-low").onclick=()=>addMany([...items.values()].filter(i=>alerting(i)&&!onList(i.id)).sort(byCat).map(i=>({itemId:i.id,src:"low"})));
 $("g-low").onclick=$("add-low").onclick;
 $("g-put").onclick=putAway;$("g-clear").onclick=clearDone;$("g-copy").onclick=copyList;
@@ -1359,7 +1563,7 @@ addEventListener("hashchange",()=>{go();scrollTo({top:Math.min(scrollY,document.
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){if(ui.tab==="plan")renderPlan();schedulePlan()}});
 
 /* ---------- live data ---------- */
-function seen(c){if(!firstOf.has(c)){firstOf.add(c);schedulePlan()}}
+function seen(c){if(!firstOf.has(c)){firstOf.add(c);linkList();schedulePlan()}}
 async function connect(){
   const C=window.claude;let lt;
   if(C?.use){
