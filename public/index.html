@@ -1362,7 +1362,7 @@ const daysBetween=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
 const relDay=s=>{const n=daysBetween(today(),s);return n===0?"today":n===1?"tomorrow":n===-1?"yesterday":n>1&&n<7?dDay(s):dMD(s)};
 function lotEnd(it,l){
   const K=SAFE[safeKind(it)];if(!K||!l||l.st==="frozen")return null;
-  if(l.ub)return{end:l.ub,warn:addDays(l.ub,-1),pkg:true};
+  if(l.ub&&l.st!=="thawed")return{end:l.ub,warn:addDays(l.ub,-1),pkg:true};
   if(!l.d)return null;
   if(K.fresh){const f=Math.max(1,+it.fd||5);return{end:addDays(l.d,f),warn:addDays(l.d,f-1),fresh:true}}
   return{end:addDays(l.d,K.hi),warn:addDays(l.d,K.lo)};

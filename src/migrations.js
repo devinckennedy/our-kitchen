@@ -161,4 +161,45 @@ export default [
       });
     },
   },
+  {
+    // You'd already ticked most of these in the cart. Clear those (they're stocked now), file the
+    // Cascade under your "Dishwasher detergent", and fold list-only placeholders into what was bought.
+    id: "2026-12-17-shopping-cleanup",
+    run(db) {
+      const trips = ["trips/2026-12-17-winco", "trips/2026-12-17-costco"].map((p) => db.get(p)).filter(Boolean);
+      const bought = new Set(trips.flatMap((t) => t.lines.map((l) => l.itemId).filter(Boolean)));
+      const costco = db.get("trips/2026-12-17-costco");
+      // Cascade: restock the dishwasher detergent you already track.
+      const dd = db.get("items/dishwasher-detergent");
+      if (costco && !costco.lines.some((l) => /CASCADE/.test(l.text || ""))) {
+        const line = { n: dd ? dd.n : "Cascade dishwasher gel", q: 1, price: 12.49, unit: 12.49, text: "CASCADE GEL", note: "Cascade gel" };
+        if (dd) {
+          const next = { ...dd, lv: dd.t === "level" ? 3 : dd.lv, q: dd.t === "level" ? dd.q : (+dd.q || 0) + 1, p: 12.49, ig: false, br: dd.br || "Cascade", s: dd.s === "WinCo" && !dd.br ? "Costco" : dd.s };
+          delete next.fl;
+          for (const k of Object.keys(next)) if (next[k] === undefined) delete next[k];
+          db.set("items/dishwasher-detergent", next);
+          line.itemId = "dishwasher-detergent"; bought.add("dishwasher-detergent");
+        }
+        costco.lines.splice(Math.max(0, costco.lines.length - 2), 0, line);
+        costco.spent = r2(costco.lines.reduce((a, l) => a + (l.price || 0), 0));
+        db.set("trips/2026-12-17-costco", costco);
+      }
+      // Placeholders that only existed because they were on the list, now bought under another name.
+      for (const [ph, real] of [["ziplock", "ziploc-gallon"], ["canned-tomato-sauce", "tomato-sauce"]]) {
+        const it = db.get("items/" + ph);
+        if (it && it.nd && it.fl && (it.t === "level" ? !it.lv : !(+it.q > 0)) && db.get("items/" + real)) { db.del("items/" + ph); bought.add(ph); }
+      }
+      // Ticked in the cart and now stocked: take them off the list so they aren't put away twice.
+      for (const g of db.list("grocery")) {
+        const id = g.data.itemId || g.id;
+        if (g.data.done && bought.has(id)) db.del(g.path);
+        if (!db.get("items/" + id) && bought.has(id)) db.del(g.path);
+      }
+      // Your own pork and ground chicken entries: note where they came from.
+      const pork = db.get("items/pork-shoulder");
+      if (pork) db.set("items/pork-shoulder", { ...pork, br: pork.br || "Swift", s: pork.s === "WinCo" ? "Costco" : pork.s });
+      const gc = db.get("items/ground-chicken");
+      if (gc) db.set("items/ground-chicken", { ...gc, br: gc.br || "Fulton Valley Farms" });
+    },
+  },
 ];
