@@ -586,7 +586,19 @@ details.rare summary small{color:var(--mute);font-weight:600}details.rare .tape{
 .toast button{flex:none;white-space:nowrap;min-height:40px;padding:0 16px;border-radius:10px;border:0;background:var(--tomato);color:#fff;font-weight:800;cursor:pointer}
 @media(min-width:701px){.ov{align-items:center}.sheet{border-radius:20px}}
 @media(max-width:700px){.toast{bottom:calc(86px + env(safe-area-inset-bottom))}}
-@media(max-width:560px){.f5,.f4{grid-template-columns:repeat(2,minmax(0,1fr))}.ir{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;grid-template-areas:"n n n" "a u x" "h h h"}.ir .ir-n{grid-area:n}.ir .ir-a{grid-area:a}.ir .ir-u{grid-area:u}.ir .x{grid-area:x}.ir .sw{grid-area:h;min-height:32px}}
+@media(max-width:560px){.f5,.f4{grid-template-columns:repeat(2,minmax(0,1fr))}.ir{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;grid-template-areas:"n n n" "a u x" "h h h"}.ir .ir-n{grid-area:n}.ir .ir-a{grid-area:a}.ir .ir-u{grid-area:u}.ir .x{grid-area:x}
+.ir{grid-template-areas:"n n n" "l l l" "a u x" "h h h"}
+.ir .ir-nw{grid-area:n;position:relative;min-width:0}.ir .ir-nw .ir-n{width:100%}
+.ir .ir-l{grid-area:l;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);margin-top:-2px}
+.ir .ir-l b{color:var(--ink)}.ir .ir-l[hidden]{display:none}
+.ir-un{border:0;background:none;color:var(--mute);font:inherit;font-weight:700;text-decoration:underline;min-height:36px;cursor:pointer;padding:0 4px}
+.ir-sug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.16);max-height:264px;overflow:auto}
+.ir-sug[hidden]{display:none}
+.ir-sug .sg{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:start;border:0;border-top:1px solid var(--line);background:none;padding:9px 12px;min-height:48px;font:inherit;color:inherit;cursor:pointer}
+.ir-sug .sg:first-child{border-top:0}.ir-sug .sg small{font-size:13px;color:var(--mute)}
+.ir-sug .sg[aria-selected=true],.ir-sug .sg:hover{background:color-mix(in srgb,var(--band) 12%,var(--card))}
+.ir .sw[hidden]{display:none!important}
+.basis{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 6px}.basis>span{flex-basis:100%;font-size:14px;font-weight:700;color:var(--mute)}.ir .sw{grid-area:h;min-height:32px}}
 </style>
 <div class="ov" id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 <button class="fab" id="fab" type="button" aria-label="Add something" aria-expanded="false" aria-controls="fabm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -1835,7 +1847,7 @@ function normRecipe(r){
     let id=x&&x.itemId&&items.has(String(x.itemId))?String(x.itemId):null;if(!id&&x?.itemId===undefined){const f=findItem(x?.name);if(f)id=f.id}
     const st=["have","low","need"].includes(x?.status)?x.status:"need";
     return clean({name:String(x?.name||""),amount:String(x?.amount||""),itemId:id,status:st,have:!!x?.have||(!id&&st==="have"),use:x?.use==null||x.use===""?null:(+x.use||null),estPrice:+x?.estPrice||0,store:x?.store==="Costco"?"Costco":"WinCo",cat:CM[x?.cat]?x.cat:undefined,fd:x?.freshDays!=null?(+x.freshDays||null):x?.fd!=null?(+x.fd||null):undefined,abs:x?.abs?true:undefined,mac:macOk(x?.mac)?x.mac.slice(0,4).map(z=>Math.max(0,+z||0)):undefined,mamt:macOk(x?.mac)||x?.msv!=null?String(x?.mamt??x?.amount??"").trim():undefined,msv:x?.msv!=null&&isFinite(+x.msv)?+x.msv:undefined,mhow:x?.mhow?String(x.mhow).slice(0,120):undefined})}).filter(x=>x.name);
-  return{title:String(r.title||"Recipe"),servings:+r.servings||ui.serv,timeMin:+r.timeMin||null,summary:String(r.summary||""),perServing:{kcal:Math.round(+ps.kcal||0),protein:Math.round(+ps.protein||0),carbs:Math.round(+ps.carbs||0),fat:Math.round(+ps.fat||0)},costPerServing:+r.costPerServing||0,ingredients:ing,steps:(Array.isArray(r.steps)?r.steps:[]).map(String).filter(Boolean),tips:(Array.isArray(r.tips)?r.tips:[]).map(String).filter(Boolean),src:r.src==="own"?"own":"claude",vkey:r.vkey||undefined,vlist:Array.isArray(r.vlist)&&r.vlist.length?r.vlist:undefined,freq:FREQ_R[r.freq]?r.freq:undefined,srcUrl:/^https?:\/\//i.test(r.srcUrl||"")?String(r.srcUrl).slice(0,600):undefined,srcName:r.srcName?String(r.srcName).slice(0,80):undefined,stars:r.stars&&typeof r.stars==="object"?{health:Math.min(5,+r.stars.health||0),flavor:Math.min(5,+r.stars.flavor||0)}:undefined};
+  return{title:String(r.title||"Recipe"),servings:+r.servings||ui.serv,timeMin:+r.timeMin||null,summary:String(r.summary||""),perServing:{kcal:Math.round(+ps.kcal||0),protein:Math.round(+ps.protein||0),carbs:Math.round(+ps.carbs||0),fat:Math.round(+ps.fat||0)},costPerServing:+r.costPerServing||0,ingredients:ing,steps:(Array.isArray(r.steps)?r.steps:[]).map(String).filter(Boolean),tips:(Array.isArray(r.tips)?r.tips:[]).map(String).filter(Boolean),src:r.src==="own"?"own":"claude",vkey:r.vkey||undefined,vlist:Array.isArray(r.vlist)&&r.vlist.length?r.vlist:undefined,freq:FREQ_R[r.freq]?r.freq:undefined,amtView:r.amtView==="serving"?"serving":undefined,srcUrl:/^https?:\/\//i.test(r.srcUrl||"")?String(r.srcUrl).slice(0,600):undefined,srcName:r.srcName?String(r.srcName).slice(0,80):undefined,stars:r.stars&&typeof r.stars==="object"?{health:Math.min(5,+r.stars.health||0),flavor:Math.min(5,+r.stars.flavor||0)}:undefined};
 }
 const cleanIngs=a=>Array.isArray(a)?a.map(i=>clean({...i,status:i.status})):undefined;
 const recipeDoc=r=>{const d=clean({...r,ingredients:cleanIngs(r.ingredients),variants:Array.isArray(r.variants)?r.variants.map(v=>clean({...v,ingredients:cleanIngs(v.ingredients)})):undefined});delete d.vlist;delete d.vkey;delete d.id;return d};
@@ -1880,7 +1892,7 @@ ${r.vlist&&r.vlist.length>1?`<div class="vr" role="group" aria-label="Versions">
 <div class="rm"><span><b>${ps.kcal||"–"}</b>calories / serving</span><span><b>${ps.protein?ps.protein+" g":"–"}</b>protein</span><span><b>${r.timeMin||"–"}</b>minutes</span><span><b>${r.servings}</b>servings</span><span><b>${r.costPerServing?usd(r.costPerServing):"–"}</b>per serving</span></div>
 ${nutBox(r,saved)}${ps.kcal?`<div class="mac" role="img" aria-label="Calories from protein, carbs and fat"><span class="mp" style="width:${ps.protein*4/cal*100}%"></span><span class="mc" style="width:${ps.carbs*4/cal*100}%"></span><span class="mf" style="width:${ps.fat*9/cal*100}%"></span></div><p class="ml"><i class="mp"></i>Protein ${ps.protein} g<i class="mc"></i>Carbs ${ps.carbs} g<i class="mf"></i>Fat ${ps.fat} g</p>`:""}
 <div class="ra">${need.length?`<button class="btn pri" type="button" data-act="r-add">Add ${need.length} to the list${cost?", about "+usd(cost):""}</button>`:'<span class="okb">You have everything for this.</span>'}<button class="btn dk" type="button" data-act="r-plan">Add to plan</button><button class="btn" type="button" data-act="r-save"${saved?" disabled":""}>${saved?"Saved":"Save recipe"}</button><button class="btn" type="button" data-act="r-edit">Edit</button>${r.ingredients.some(isProt)?'<button class="btn" type="button" data-act="r-swap">Swap protein</button>':""}<button class="btn" type="button" data-act="r-cooked">We cooked it</button></div>
-<h3>Ingredients</h3><p class="ingh">Tap one to change how much the recipe uses.</p><ul class="ing">${r.ingredients.map((i,k)=>{const it=i.itemId&&items.get(i.itemId),s=sts[k];return `<li class="${s}"><span class="sb">${s==="have"?"Have":s==="low"?"Low":"Need"}</span><button type="button" class="in iq" data-act="r-ing" data-n="${k}" aria-label="${esc(i.name)}, ${esc(i.amount||"no amount")}. Change the amount"><b>${esc(i.name)}</b><small><span class="iqa">${esc(i.amount||"Add an amount")}</span>${esc([it?amount(it).toLowerCase()+" on hand":"",it?.br].filter(Boolean).map(x=>" · "+x).join(""))}</small></button><span class="ip">${s!=="have"&&i.estPrice?usd(i.estPrice):""}</span></li>`}).join("")}</ul>
+<h3>Ingredients</h3><p class="ingh">Amounts for the whole recipe, which makes ${+r.servings||1} serving${+r.servings===1?"":"s"}. Tap one to change it.</p><ul class="ing">${r.ingredients.map((i,k)=>{const it=i.itemId&&items.get(i.itemId),s=sts[k];return `<li class="${s}"><span class="sb">${s==="have"?"Have":s==="low"?"Low":"Need"}</span><button type="button" class="in iq" data-act="r-ing" data-n="${k}" aria-label="${esc(i.name)}, ${esc(i.amount||"no amount")}. Change the amount"><b>${esc(i.name)}</b><small><span class="iqa">${esc(i.amount||"Add an amount")}</span>${esc([it?amount(it).toLowerCase()+" on hand":"",it?.br].filter(Boolean).map(x=>" · "+x).join(""))}</small></button><span class="ip">${s!=="have"&&i.estPrice?usd(i.estPrice):""}</span></li>`}).join("")}</ul>
 ${r.steps.length?`<h3>Steps</h3><ol class="steps">${r.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>`:""}
 ${r.tips.length?`<h3>Swaps and tips</h3><ul class="tips">${r.tips.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
 <p class="fine">${r.src==="own"?"Macros and prices are estimates.":"Macros, prices and matches are Claude’s estimates."}</p>${saved&&r.vlist&&r.vlist.length>1?`<button class="btn sm vdel" type="button" data-act="r-vdel">Remove the ${esc(r.vlist.find(v=>v.k===r.vkey)?.label||"")} version</button>`:""}</article>`;
@@ -1906,33 +1918,85 @@ async function saveRecipe(r,id){
   if(!id||prev&&ttoks(prev.title).size&&[...ttoks(prev.title)].join()!==[...ttoks(doc.title)].join())linkMeals(nid);
   return nid;
 }
-function irHTML(i){return `<div class="ir"><input class="ir-n" list="inv-names" placeholder="Ingredient" aria-label="Ingredient" value="${esc(i.name||"")}"><input class="ir-a" placeholder="Amount" aria-label="Amount" value="${esc(i.amount||"")}"><input class="ir-u" type="number" inputmode="decimal" min="0" step="any" placeholder="Uses" aria-label="How many cans, packs or each it uses" value="${i.use??""}"><label class="sw"><input type="checkbox" class="ir-h"${i.have&&!i.itemId?" checked":""}> Always have</label><button class="x" type="button" data-act="re-deli" aria-label="Remove ingredient">×</button></div>`}
+let irSeq=0;
+const irLink=it=>it?`<span>Linked to <b>${esc(it.n)}</b> · ${esc(amount(it).toLowerCase())} on hand${hasM(it)?` · ${esc(String(it.m[0]))} cal per ${esc(it.sv)}`:""}</span><button type="button" class="ir-un" aria-label="Unlink ${esc(it.n)}">Unlink</button>`:"";
+function irHTML(i){const it=i.itemId&&items.get(i.itemId),k="irs"+(++irSeq);return `<div class="ir"${it?` data-item="${esc(it.id)}"`:""}><div class="ir-nw"><input class="ir-n" placeholder="Ingredient: type to search the kitchen" aria-label="Ingredient" autocomplete="off" autocapitalize="sentences" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${k}" value="${esc(i.name||"")}"><div class="ir-sug" id="${k}" role="listbox" aria-label="Matches in the kitchen" hidden></div></div><div class="ir-l"${it?"":" hidden"}>${irLink(it)}</div><input class="ir-a" placeholder="${it&&it.sv?`Amount (a serving is ${esc(it.sv)})`:"Amount"}" aria-label="Amount" value="${esc(i.amount||"")}" data-shown="${esc(i.amount||"")}"${i._orig!=null?` data-orig="${esc(i._orig)}"`:""}><input class="ir-u" type="number" inputmode="decimal" min="0" step="any" placeholder="Uses" aria-label="How many cans, packs or each it uses" value="${i.use??""}"><label class="sw"${it?" hidden":""}><input type="checkbox" class="ir-h"${i.have&&!i.itemId?" checked":""}> Always have</label><button class="x" type="button" data-act="re-deli" aria-label="Remove ingredient">×</button></div>`}
+function irSetLink(row,it){
+  if(it){row.dataset.item=it.id;delete row.dataset.nolink}else{delete row.dataset.item}
+  const l=row.querySelector(".ir-l");l.innerHTML=irLink(it);l.hidden=!it;row.querySelector(".sw").hidden=!!it;
+  row.querySelector(".ir-a").placeholder=it&&it.sv?`Amount (a serving is ${it.sv})`:"Amount";
+}
+function irMatches(q){
+  q=q.trim();if(!q)return[];
+  return [...items.values()].map(it=>[it,fuzzy(q,[[it.n,1],[it.br||"",.45],[cat(it.c).l||"",.2]])]).filter(x=>x[1]>.25)
+    .sort((a,b)=>b[1]-a[1]||(isOut(a[0])?1:0)-(isOut(b[0])?1:0)||(b[0].used||0)-(a[0].used||0)).slice(0,6).map(x=>x[0]);
+}
+/* Kitchen search under each ingredient name, wired once per editor. */
+function wireIngSearch(wrap){
+  let active=-1;
+  const close=row=>{const sg=row.querySelector(".ir-sug");sg.hidden=true;sg.innerHTML="";row.querySelector(".ir-n").setAttribute("aria-expanded","false");row.querySelector(".ir-n").removeAttribute("aria-activedescendant");active=-1};
+  const pick=(row,id)=>{const it=items.get(id);if(!it)return;const inp=row.querySelector(".ir-n");inp.value=it.n;irSetLink(row,it);close(row);const a=row.querySelector(".ir-a");if(!a.value)a.focus()};
+  const draw=row=>{const inp=row.querySelector(".ir-n"),sg=row.querySelector(".ir-sug"),res=irMatches(inp.value);active=-1;
+    // Typing a kitchen item's full name links it right away, so the list doesn't cover the amount.
+    const exact=res.find(it=>fold(it.n)===fold(inp.value.trim()));if(exact&&!row.dataset.nolink){irSetLink(row,exact);close(row);return}
+    if(!res.length||document.activeElement!==inp){close(row);return}
+    sg.innerHTML=res.map((it,j)=>`<button type="button" role="option" id="${sg.id}-${j}" class="sg" data-sg="${esc(it.id)}" aria-selected="false"><b>${esc(it.n)}</b><small>${esc([it.br,amount(it).toLowerCase()+" on hand",LM[it.l]].filter(Boolean).join(" · "))}</small></button>`).join("");
+    sg.hidden=false;inp.setAttribute("aria-expanded","true")};
+  wrap.addEventListener("input",e=>{const inp=e.target.closest(".ir-n");if(!inp)return;const row=inp.closest(".ir"),cur=row.dataset.item&&items.get(row.dataset.item);
+    if(cur&&fold(cur.n)!==fold(inp.value))irSetLink(row,null);draw(row)});
+  wrap.addEventListener("focusin",e=>{const inp=e.target.closest(".ir-n");if(inp&&inp.value.trim()&&!inp.closest(".ir").dataset.item)draw(inp.closest(".ir"))});
+  wrap.addEventListener("focusout",e=>{const inp=e.target.closest(".ir-n");if(!inp)return;const row=inp.closest(".ir");setTimeout(()=>{if(!row.contains(document.activeElement))close(row)},120)});
+  wrap.addEventListener("pointerdown",e=>{if(e.target.closest(".sg"))e.preventDefault()});
+  wrap.addEventListener("click",e=>{const o=e.target.closest(".sg");if(o){pick(o.closest(".ir"),o.dataset.sg);return}
+    const un=e.target.closest(".ir-un");if(un){const row=un.closest(".ir");irSetLink(row,null);row.dataset.nolink="1";row.querySelector(".ir-n").focus()}});
+  wrap.addEventListener("keydown",e=>{const inp=e.target.closest(".ir-n");if(!inp)return;const row=inp.closest(".ir"),sg=row.querySelector(".ir-sug"),opts=[...sg.querySelectorAll(".sg")];
+    if(sg.hidden||!opts.length){if(e.key==="Enter")e.preventDefault();return}
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();active=(active+(e.key==="ArrowDown"?1:-1)+opts.length)%opts.length;opts.forEach((o,j)=>o.setAttribute("aria-selected",String(j===active)));inp.setAttribute("aria-activedescendant",opts[active].id);opts[active].scrollIntoView({block:"nearest"})}
+    else if(e.key==="Enter"){e.preventDefault();pick(row,opts[Math.max(0,active)].dataset.sg)}
+    else if(e.key==="Escape"){e.preventDefault();close(row)}});
+}
+/* Scale an amount like "1/4 cup" or "8 oz" (null when it has no number to scale). Notes like "(1 per pizza)" stay as they are. */
+function scaleAmt(a,k){const p=amtParts(a);if(!p)return null;return p.lead+fmtQty(p.n*k,p.frac)+p.rest}
 function openRecipeEditor(r,id){
   r=r||{title:"",servings:ui.serv,timeMin:null,summary:"",perServing:{kcal:0,protein:0,carbs:0,fat:0},ingredients:[],steps:[],tips:[],src:"own"};
-  const ps=r.perServing||{};
+  const ps=r.perServing||{},basis=r.amtView==="serving"?"serving":"total",sv0=Math.max(1,+r.servings||1);
   sheet(`<form id="re" data-id="${esc(id||"")}">
 <h2>${id?"Edit recipe":r.title?"Edit before saving":"Write a recipe"}</h2>${id&&r.vkey&&r.vlist?.length>1?`<p class="mt">You’re editing the ${esc(r.vlist.find(v=>v.k===r.vkey)?.label||"")} version. The name and description are shared by every version.</p>`:""}
 <label class="full">Name<input id="re-t" required maxlength="90" value="${esc(r.title)}"></label>
-<div class="fg"><label>Servings<input id="re-s" type="number" inputmode="numeric" min="1" value="${r.servings||4}"></label><label>Minutes<input id="re-m" type="number" inputmode="numeric" min="0" value="${r.timeMin||""}"></label></div>
+<div class="fg"><label>Makes (servings)<input id="re-s" type="number" inputmode="numeric" min="1" value="${r.servings||4}"></label><label>Minutes<input id="re-m" type="number" inputmode="numeric" min="0" value="${r.timeMin||""}"></label></div>
 <label class="full" style="margin-top:12px">Short description<input id="re-d" maxlength="160" value="${esc(r.summary||"")}"></label>
-<fieldset><legend>Ingredients</legend><div id="re-ings">${(r.ingredients.length?r.ingredients:[{},{},{}]).map(irHTML).join("")}</div><button class="btn sm" type="button" data-act="re-addi">+ Ingredient</button><p class="hint">Names that match something in the kitchen link to it, so the plan knows when to buy it. “Uses” is how many cans, packs or each it takes.</p></fieldset>
+<fieldset><legend>Ingredients</legend><div class="basis" role="group" aria-label="Amounts are for"><span>Amounts are for</span><button type="button" class="fc" data-basis="total" aria-pressed="${basis==="total"}">Whole recipe</button><button type="button" class="fc" data-basis="serving" aria-pressed="${basis==="serving"}">One serving</button></div><p class="hint" id="re-bh" aria-live="polite" style="margin-top:0"></p><div id="re-ings">${(r.ingredients.length?r.ingredients.map(i=>basis==="serving"?{...i,_orig:i.amount??"",amount:scaleAmt(i.amount,1/sv0)??i.amount,use:i.use!=null?round2(i.use/sv0):i.use}:i):[{},{},{}]).map(irHTML).join("")}</div><button class="btn sm" type="button" data-act="re-addi">+ Ingredient</button><p class="hint">Start typing a name to pick it from the kitchen. Linked ingredients count toward shopping, use and macros with our own numbers. “Uses” is how many cans, packs or each it takes.</p></fieldset>
 <label class="full">Steps, one per line<textarea id="re-steps">${esc(r.steps.join("\n"))}</textarea></label>
 <label class="full">Notes and swaps, one per line<textarea id="re-tips" style="min-height:70px">${esc(r.tips.join("\n"))}</textarea></label>
 <fieldset><legend>Per serving</legend><div class="fg f4"><label>Calories<input id="re-k" type="number" inputmode="decimal" min="0" value="${ps.kcal||""}"></label><label>Protein g<input id="re-p" type="number" inputmode="decimal" min="0" value="${ps.protein||""}"></label><label>Carbs g<input id="re-c" type="number" inputmode="decimal" min="0" value="${ps.carbs||""}"></label><label>Fat g<input id="re-f" type="number" inputmode="decimal" min="0" value="${ps.fat||""}"></label></div><div class="sa" style="margin-top:10px"><button class="btn sm" type="button" data-act="re-est">Work it out</button></div><p class="hint">Counts each ingredient with our kitchen’s nutrition first. Claude only estimates the ones we don’t have numbers for.</p><div id="re-nut"></div></fieldset>
 <div class="sa"><button class="btn pri" type="submit">Save recipe</button><button class="btn" type="button" data-act="close">Cancel</button></div>
 </form>`);
-  const f=$("re");f._orig=r;
+  const f=$("re");f._orig=r;f._basis=basis;wireIngSearch($("re-ings"));
+  const bh=(note="")=>{const n=Math.max(1,+$("re-s").value||1);$("re-bh").textContent=(note?note+" ":"")+(f._basis==="serving"?`Type what one serving uses. It’s saved for the whole recipe (× ${n}), and macros per serving come out the same.`:`Type what the whole recipe uses. Macros per serving are the whole recipe ÷ ${n} serving${n===1?"":"s"}.`);
+    f.querySelectorAll(".ir-a").forEach(a=>{if(!a.closest(".ir").dataset.item)a.placeholder=f._basis==="serving"?"Amount per serving":"Amount"})};
+  bh();$("re-s").addEventListener("input",()=>bh());
+  f.querySelector(".basis").onclick=e=>{const b=e.target.closest("[data-basis]");if(!b||b.dataset.basis===f._basis)return;
+    const n=Math.max(1,+$("re-s").value||1),k=b.dataset.basis==="serving"?1/n:n,miss=[];
+    f.querySelectorAll(".ir").forEach(row=>{const a=row.querySelector(".ir-a"),u=row.querySelector(".ir-u"),name=row.querySelector(".ir-n").value.trim();if(!name)return;
+      if(a.value.trim()){const v=scaleAmt(a.value,k);if(v!=null){if(a.dataset.orig==null)a.dataset.orig=a.dataset.shown===a.value?a.value:"";a.value=v;a.dataset.shown=v}else miss.push(name)}
+      if(u.value!=="")u.value=String(round2(+u.value*k))});
+    f._basis=b.dataset.basis;f.querySelectorAll("[data-basis]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+    bh(`${b.dataset.basis==="serving"?`Changed the amounts to one serving (÷ ${n}).`:`Changed the amounts to the whole recipe (× ${n}).`}${miss.length?` Check ${miss.join(", ")}: no number to change.`:""}`)};
   f.onsubmit=async e=>{e.preventDefault();const nr=readRecipeForm();if(!nr.title){$("re-t").focus();return}const nid=await saveRecipe(nr,id||null);if(!nid)return;closeSheet();ui.recipe=normRecipe(pickV(recipes.get(nid),nr.vkey));ui.recipeId=nid;if(location.hash!=="#recipes")location.hash="#recipes";renderRecipe();toastL("Recipe saved");snap()};
 }
 function readRecipeForm(){
   const f=$("re"),o=f._orig||{},old=new Map((o.ingredients||[]).map(i=>[String(i.name).toLowerCase(),i]));
+  const per=f._basis==="serving",sv=Math.max(1,+$("re-s").value||1);
   const ings=[...f.querySelectorAll(".ir")].map(row=>{
     const name=row.querySelector(".ir-n").value.trim();if(!name)return null;
-    const prev=old.get(name.toLowerCase())||{},it=(prev.itemId&&items.get(prev.itemId))||findItem(name),u=row.querySelector(".ir-u").value;
-    return clean({...prev,name,cat:prev.cat||(it?undefined:guessCat(name)),amount:row.querySelector(".ir-a").value.trim(),itemId:it?it.id:null,use:u===""?null:+u,have:!it&&row.querySelector(".ir-h").checked,status:it?undefined:(row.querySelector(".ir-h").checked?"have":prev.status||"need")});
+    const prev=old.get(name.toLowerCase())||{},linked=row.dataset.item&&items.get(row.dataset.item);
+    const it=linked||(row.dataset.nolink?null:(prev.itemId&&items.get(prev.itemId))||findItem(name)),u=row.querySelector(".ir-u").value,ai=row.querySelector(".ir-a");
+    // Amounts typed per serving are stored for the whole recipe; an amount left as shown keeps its original wording.
+    let amt=ai.value.trim();if(per&&amt)amt=ai.dataset.orig&&ai.value===ai.dataset.shown?ai.dataset.orig:(scaleAmt(amt,sv)??amt);
+    return clean({...prev,name,cat:prev.cat||(it?undefined:guessCat(name)),amount:amt,itemId:it?it.id:null,use:u===""?null:round2(+u*(per?sv:1)),have:!it&&row.querySelector(".ir-h").checked,status:it?undefined:(row.querySelector(".ir-h").checked?"have":prev.status||"need")});
   }).filter(Boolean);
   const lines=id=>$(id).value.split("\n").map(s=>s.replace(/^\s*(\d+[.)]|[-*•])\s*/,"").trim()).filter(Boolean);
-  return{...o,title:$("re-t").value.trim(),servings:Math.max(1,+$("re-s").value||1),timeMin:+$("re-m").value||null,summary:$("re-d").value.trim(),ingredients:ings,steps:lines("re-steps"),tips:lines("re-tips"),perServing:{kcal:+$("re-k").value||0,protein:+$("re-p").value||0,carbs:+$("re-c").value||0,fat:+$("re-f").value||0},src:o.src||"own"};
+  return{...o,amtView:per?"serving":undefined,title:$("re-t").value.trim(),servings:Math.max(1,+$("re-s").value||1),timeMin:+$("re-m").value||null,summary:$("re-d").value.trim(),ingredients:ings,steps:lines("re-steps"),tips:lines("re-tips"),perServing:{kcal:+$("re-k").value||0,protein:+$("re-p").value||0,carbs:+$("re-c").value||0,fat:+$("re-f").value||0},src:o.src||"own"};
 }
 function openCooked(r,mult,mealId,pmId){
   if(!r)return;mult=mult||1;
@@ -2905,7 +2969,7 @@ document.addEventListener("click",async e=>{
     case "r-open":showRecipe(b.closest("[data-rid]").dataset.rid);break;
     case "r-del":{const rk=b.closest("[data-rid]").dataset.rid,r=recipes.get(rk);if(r&&canWrite()){const prev={...r};delete prev.id;recipes.delete(rk);renderSaved();del("recipes/"+rk);toast(`Deleted ${r.title}`,()=>{recipes.set(rk,{...prev,id:rk});renderSaved();put("recipes/"+rk,prev)})}break}
     case "re-new":openRecipeEditor(null,null);break;
-    case "re-addi":{const w=$("re-ings");w.insertAdjacentHTML("beforeend",irHTML({}));w.lastElementChild.querySelector("input").focus();break}
+    case "re-addi":{const w=$("re-ings");w.insertAdjacentHTML("beforeend",irHTML({}));const a=w.lastElementChild.querySelector(".ir-a");if($("re")?._basis==="serving")a.placeholder="Amount per serving";w.lastElementChild.querySelector(".ir-n").focus();break}
     case "re-deli":b.closest(".ir").remove();break;
     case "re-est":estimateMacros(b);break;
     case "p-add":openAddMeal(b.dataset.date);break;
