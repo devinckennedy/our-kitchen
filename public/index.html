@@ -493,7 +493,10 @@ details textarea{min-height:150px;margin:12px 0 10px}
 .sw input{width:22px;height:22px;min-height:0}
 .sa{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .cr{display:grid!important;grid-template-columns:minmax(0,1fr) 7em;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
-.cr b{color:var(--ink)}.cr small{display:block;font-weight:500}
+.cr b{color:var(--ink)}
+.cr.cru-row{grid-template-columns:minmax(0,1fr) auto}
+.cru{display:flex;gap:6px;align-items:center}.cru input{width:4.6em}.cru select{width:auto;max-width:7.5em}
+.crl{color:var(--ink);font-weight:600}.cr small{display:block;font-weight:500}
 .ir{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 4.6em auto 44px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .ir:first-child{border-top:0}
 .ir .sw{min-height:44px;font-size:13px;white-space:nowrap}
@@ -1938,12 +1941,17 @@ function openCooked(r,mult,mealId,pmId){
   let ded=null;const finish=(n,usePm=true)=>{if(pm&&usePm){const f=clean({cooked:true,recipeId:pm.recipeId||(ui.recipeId&&recipes.has(ui.recipeId)?ui.recipeId:undefined),vk:pm.vk||r.vkey||undefined});Object.assign(pm,f);queue("meals/"+pm.id,f);renderPlan();schedulePlan();markCooked(f.recipeId||ui.recipeId);toast(`${n?`Updated ${n} item${n===1?"":"s"} and marked`:"Marked"} the planned ${pmTxt} as cooked`);return}
     if(mealId){const m=meals.get(mealId);if(m&&db){const f={cooked:true,...(ded&&Object.keys(ded).length?{ded}:{})};Object.assign(m,f);chain("meals/"+mealId,()=>db.doc("meals/"+mealId).update(f)).catch(writeErr);renderPlan()}}markCooked(mealId?meals.get(mealId)?.recipeId:ui.recipeId);toast(n?`Updated ${n} item${n===1?"":"s"}`:"Marked as cooked")};
   if(!rows.length){finish(0);return}
-  sheet(`<h2>Update what we used</h2><p class="mt">Check the amounts, then save. Set a count to 0 to skip it.</p>${pm?`<label class="sw" style="margin:4px 0 12px"><input type="checkbox" id="ck-pm" checked> This was our planned ${esc(pmTxt)}${pm.recipeId?"":` (“${esc(pm.title)}”)`}</label>`:""}<div>${rows.map((i,n)=>{const it=items.get(i.itemId);return it.t==="level"?`<label class="cr"><span><b>${esc(it.n)}</b><small>now ${LEVELS[it.lv??2].toLowerCase()}</small></span><select data-n="${n}" aria-label="${esc(it.n)} level now">${LEVELS.map((l,v)=>`<option value="${v}"${v===(it.lv??2)?" selected":""}>${l}</option>`).join("")}</select></label>`:`<label class="cr"><span><b>${esc(it.n)}</b><small>have ${esc(amount(it))}, used</small></span><input type="number" inputmode="decimal" min="0" step="any" data-n="${n}" value="${num(Math.min(+it.q||0,Math.ceil((i.use??1)*(i.abs?1:mult)-1e-9)))}" aria-label="${esc(it.n)} used"></label>`}).join("")}</div><div class="sa"><button class="btn pri" type="button" id="ck-save">Update inventory</button><button class="btn" type="button" data-act="close">Cancel</button></div>`);
+  sheet(`<h2>Update what we used</h2><p class="mt">Check the amounts, then save. Set a count to 0 to skip it.</p>${pm?`<label class="sw" style="margin:4px 0 12px"><input type="checkbox" id="ck-pm" checked> This was our planned ${esc(pmTxt)}${pm.recipeId?"":` (“${esc(pm.title)}”)`}</label>`:""}<div id="ck-list">${rows.map((i,n)=>{const it=items.get(i.itemId);return it.t==="level"?`<label class="cr"><span><b>${esc(it.n)}</b><small>now ${LEVELS[it.lv??2].toLowerCase()}</small></span><select data-n="${n}" aria-label="${esc(it.n)} level now">${LEVELS.map((l,v)=>`<option value="${v}"${v===(it.lv??2)?" selected":""}>${l}</option>`).join("")}</select></label>`:`${(()=>{const[g,gu]=usedGuess(it,i,mult),ch=unitChoices(it);return `<div class="cr cru-row" data-row="${n}"><span><b>${esc(it.n)}</b><small>${i.amount?`recipe: ${esc(i.amount)}${!i.abs&&mult!==1?` × ${num(round2(mult))}`:""} · `:""}have ${esc(amount(it))}<br><span class="crl" data-left="${n}"></span></small></span><span class="cru"><input type="number" inputmode="decimal" min="0" step="any" data-n="${n}" value="${num(g)}" aria-label="${esc(it.n)} used"><select data-u="${n}" aria-label="Unit for ${esc(it.n)}">${ch.map(([v,l])=>`<option value="${esc(v)}"${v===gu?" selected":""}>${esc(l)}</option>`).join("")}</select></span></div>`})()}`}).join("")}</div><div class="sa"><button class="btn pri" type="button" id="ck-save">Update inventory</button><button class="btn" type="button" data-act="close">Cancel</button></div>`);
+  const leftOf=n=>{const it=items.get(rows[n].itemId),inp=sheetEl.querySelector(`input[data-n="${n}"]`),sel=sheetEl.querySelector(`select[data-u="${n}"]`);if(!it||!inp||!sel)return 0;return Math.min(+it.q||0,convUnits(it,+inp.value||0,sel.value)??(+inp.value||0))};
+  const showLeft=n=>{const it=items.get(rows[n].itemId),el=sheetEl.querySelector(`[data-left="${n}"]`);if(!it||!el||it.t==="level")return;const t=leftOf(n),r=round2(Math.max(0,(+it.q||0)-t)),f=+it.qf||fullOf(it)||+it.q||0;el.textContent=`${num(r)}${f>r?` of ${num(f)}`:""} ${unit(it.u,f>r?f:r)} will be left`};
+  rows.forEach((_,n)=>showLeft(n));
+  $("ck-list").addEventListener("input",e=>{const n=e.target.dataset?.n??e.target.dataset?.u;if(n!=null)showLeft(+n)});
+  $("ck-list").addEventListener("change",e=>{const n=e.target.dataset?.u;if(n!=null)showLeft(+n)});
   $("ck-save").onclick=()=>{
     const ops=[],usePm=!$("ck-pm")||$("ck-pm").checked;
-    sheetEl.querySelectorAll("[data-n]").forEach(inp=>{const it=items.get(rows[+inp.dataset.n].itemId);if(!it)return;
+    sheetEl.querySelectorAll("input[data-n],select[data-n]").forEach(inp=>{const it=items.get(rows[+inp.dataset.n].itemId);if(!it)return;
       if(it.t==="level")ops.push([it.id,{lv:+inp.value,used:(it.used||0)+1,lu:today()}]);
-      else{const u=Math.min(+it.q||0,+inp.value||0);if(u>0){ops.push([it.id,{q:Math.max(0,round2((+it.q||0)-u)),used:(it.used||0)+1,lu:today()}]);(ded=ded||{})[it.id]=u}}});
+      else{const u=round2(leftOf(+inp.dataset.n));if(u>0){ops.push([it.id,{q:Math.max(0,round2((+it.q||0)-u)),used:(it.used||0)+1,lu:today()}]);(ded=ded||{})[it.id]=u}}});
     closeSheet();if(!canWrite())return;
     for(const[id,f]of ops){const it=items.get(id),was=isLow(it);if(it.t!=="level"&&"q" in f&&!(+it.qf)&&!fullOf(it)&&f.q<(+it.q||0))f.qf=+it.q||0;Object.assign(it,f);updateRows(id);queue("items/"+id,f);if(!was&&isLow(it)&&rule(it)==="auto"&&!onList(id))addToList({itemId:id,src:"auto"},true)}
     refresh();renderAlerts(true);finish(ops.length,usePm);schedulePlan();
@@ -2282,6 +2290,25 @@ function convUnits(it,n,u){
   if(/^servings?$/.test(u)&&+it.spc>0)return n/ +it.spc;
   return null;
 }
+/* The units an amount of this item can be given in: its own, plus weight or volume when its size is known, plus the label's piece. */
+function unitChoices(it){
+  const iu=String(it.u||"each"),one=unitSize(it.u,it.sz),out=[[iu,unit(iu,2)]],k0=unitKey(iu);
+  if(one?.base==="oz")for(const u of ["lb","oz","g"])if(!(k0&&k0[1]===u))out.push([u,u==="g"?"grams":u]);
+  if(one?.base==="floz")for(const[u,l]of [["cup","cups"],["floz","fl oz"],["tbsp","tbsp"],["tsp","tsp"],["ml","ml"]])if(!(k0&&k0[1]===u))out.push([u,l]);
+  const sv=hasM(it)&&+it.spc>0&&PKGN.has(sing(iu.toLowerCase()))?measure(it.sv):null;
+  if(sv&&sv.kind==="count"&&sv.noun)out.push([sv.noun,sv.noun+"s"]);
+  return out;
+}
+/* What a recipe line most likely used, as [amount, unit] in a unit we can convert (the recipe's own when possible). */
+function usedGuess(it,i,mult){
+  const k=i.abs?1:(mult||1),a=measure(i.amount),ch=unitChoices(it).map(x=>x[0]);
+  if(a&&(a.kind==="wt"||a.kind==="vol")&&i.use==null){const m=String(i.amount||"").match(LEAD_NUM),rest=m?normQ(String(i.amount).slice(m[0].length)).trim():"";
+    const u=(rest.match(/^(lbs?|pounds?|oz|ounces?|g|grams?|cups?|tbsps?|tablespoons?|tsps?|teaspoons?|ml|fl\.?\s?oz)\b/)||[])[1]||"";
+    const norm=/^(lbs?|pounds?)$/.test(u)?"lb":/^(oz|ounces?)$/.test(u)?"oz":/^(g|grams?)$/.test(u)?"g":/^cups?$/.test(u)?"cup":/^(tbsps?|tablespoons?)$/.test(u)?"tbsp":/^(tsps?|teaspoons?)$/.test(u)?"tsp":/^ml$/.test(u)?"ml":/^fl/.test(u)?"floz":"";
+    if(norm&&ch.includes(norm)&&convUnits(it,1,norm)!=null)return[round2(a.n*k),norm]}
+  // Part of a pack or can we can't measure: start at 0 rather than guess a whole one.
+  const n=usedUnits(it,i,mult);return[n!=null?round2(n):i.use==null&&PKGN.has(sing(String(it.u||"").toLowerCase()))?0:round2((i.use??1)*k),ch[0]];
+}
 /* Take an amount out of the kitchen: soonest batches first. Returns what was taken, or null. */
 function takeOut(it,take,label,undoable=true){
   take=round2(Math.min(+it.q||0,take));if(!(take>0))return null;const r=round2(Math.max(0,(+it.q||0)-take));
@@ -2293,12 +2320,7 @@ function openUsed(id){
   const it=items.get(id);if(!it)return;
   if(it.t==="level"){sheet(`<h2>${esc(it.n)}</h2><p class="mt">This one is tracked by level. How much is left now?</p><div class="sa">${LEVELS.map((l,v)=>`<button class="btn${v===(it.lv??2)?" dk":""}" type="button" data-lvset="${v}">${l}</button>`).join("")}<button class="btn" type="button" data-act="close">Cancel</button></div>`);
     sheetEl.querySelectorAll("[data-lvset]").forEach(b=>b.onclick=()=>{const v=+b.dataset.lvset;closeSheet();if(v!==(it.lv??2))patchItem(id,{lv:v,used:(it.used||0)+1,lu:today()},`${it.n}: ${LEVELS[v].toLowerCase()}`)});return}
-  const one=unitSize(it.u,it.sz),iu=String(it.u||"each"),svN=hasM(it)&&+it.spc>0&&PKGN.has(sing(iu.toLowerCase()))?measure(it.sv):null;
-  const units=[[iu,unit(iu,2)]];
-  if(one?.base==="oz"&&!unitKey(iu))units.push(["lb","lb"],["oz","oz"],["g","grams"]);
-  if(one?.base==="oz"&&unitKey(iu))for(const u of ["lb","oz","g"])if(u!==iu)units.push([u,u==="g"?"grams":u]);
-  if(one?.base==="floz")for(const u of ["cup","floz","ml"])if(u!==iu)units.push([u,u==="floz"?"fl oz":u==="cup"?"cups":"ml"]);
-  if(svN&&svN.kind==="count"&&svN.noun)units.push([svN.noun,svN.noun+"s"]);
+  const one=unitSize(it.u,it.sz),iu=String(it.u||"each"),units=unitChoices(it);
   const toItem=(n,u)=>convUnits(it,n,u)??n;
   sheet(`<form id="us"><h2>Used some ${esc(it.n.toLowerCase())}</h2><p class="mt">We have ${esc(amount(it).toLowerCase())}${it.sz?` (${esc(it.sz)} each)`:""}.</p>
 <div class="fg"><label>How much<input id="us-n" type="number" inputmode="decimal" step="any" min="0" required></label><label>Unit<select id="us-u">${units.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select></label></div>
