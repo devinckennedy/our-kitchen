@@ -275,6 +275,25 @@ export default [
       });
     },
   },
+
+  // Dec 19: the half onion and half can of refried beans were saved as cooked parts (the only way then).
+  // They become saved parts of their own items, with fridge times; taco meat learns how much raw went in (1.75 lb → 1.25 lb).
+  {
+    id: "2026-12-19-saved-parts",
+    run(db) {
+      const plus = (d, n) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+      for (const [cid, rid, w, days] of [["halved-onion", "onions", "½ onion", 7], ["opened-can-refried-beans", "refried-beans", "½ can", 4]]) {
+        const c = db.get("items/" + cid), r = db.get("items/" + rid);
+        if (!c || !r || !c.comp) continue;
+        const d = (Array.isArray(c.lots) && c.lots[0] && c.lots[0].d) || c.comp.made || "2026-12-19";
+        const open = [...(Array.isArray(r.open) ? r.open : []), { k: "m-" + cid.slice(0, 12), w, d, ub: plus(d, days) }];
+        db.set("items/" + rid, { ...r, open });
+        db.del("items/" + cid);
+      }
+      const t = db.get("items/taco-meat-chicken");
+      if (t && t.comp && !t.comp.per) db.set("items/taco-meat-chicken", { ...t, comp: { ...t.comp, per: { "ground-chicken": 1.4 } } });
+    },
+  },
 ];
 
 // Recipes from our Craft notes (loaded by the 2026-12-18 migration).
