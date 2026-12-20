@@ -507,6 +507,8 @@ details textarea{min-height:150px;margin:12px 0 10px}
 .rlist>.mt{padding:10px 12px;margin:0}
 .rpick{display:flex;flex-direction:column;justify-content:center;gap:1px;text-align:start;padding:8px 12px;border:0;border-top:1px solid var(--line);background:none;cursor:pointer;min-height:48px;font:inherit;color:inherit;width:100%}
 .rpick:first-child{border-top:0}
+fieldset.simple .fg{grid-template-columns:1fr}
+.rlh{margin:0;padding:8px 12px 4px;font-size:13px;font-weight:700;color:var(--mute);border-top:1px solid var(--line);background:var(--card)}.rlh:first-child{border-top:0}
 .rpick b{font-weight:600;line-height:1.25}.rpick small{font-size:13px;color:var(--mute)}
 .rpick[aria-pressed=true]{background:color-mix(in srgb,var(--band) 12%,var(--card))}
 .rpick[aria-pressed=true] b::after{content:" ✓";color:var(--band)}
@@ -2300,8 +2302,36 @@ ${RECIPE_SHAPE}`;
    meal.mods = {add:[ingredient], drop:[name], chg:[{name, amount}], note}
    Amounts in mods are for this meal as planned (not per recipe), so they aren't scaled by servings. */
 const modsOn=md=>!!(md&&((md.add||[]).length||(md.drop||[]).length||(md.chg||[]).length||md.note));
+/* A planned meal that's just one thing from the kitchen cooked on its own ("Roasted butternut squash"), no recipe.
+   It's kept on the meal as ings: [{name, itemId, amount, use, prep, qn, qu}], and works like a one-line recipe. */
+const PREPS=["Roasted","Air-fried","Steamed","Sautéed","Grilled","Baked","Boiled","Microwaved","Heated up","Raw"];
+const aiOn=()=>aiMode==="server"||aiMode==="direct";
+const simpleTitle=(it,prep)=>prep?`${prep.replace(/^./,c=>c.toUpperCase())} ${it.n.replace(/^[A-Z](?![A-Z])/,c=>c.toLowerCase())}`:it.n;
+const defPrep=it=>it.c==="produce"||it.c==="frozen"?"Roasted":"";
+function simpleUnits(it){
+  if(it.t==="level"){const s=measure(it.sv);return s?.kind==="wt"?[["oz","oz"],["g","grams"],["serving","servings"]]:[["cup","cups"],["oz","oz"],["serving","servings"]]}
+  const out=unitChoices(it).map(([k,l])=>[k,String(k).toLowerCase()==="each"?"whole":l]);
+  for(const x of [["cup","cups"],["oz","oz"],["serving","servings"]])if(!out.some(o=>String(o[0]).toLowerCase()===x[0]))out.push(x);
+  return out;
+}
+function simpleIng(it,n,u,prep){
+  const lu=String(u||"").toLowerCase(),lab=lu==="each"?"whole":lu==="serving"?(n===1?"serving":"servings"):lu==="cup"?(n===1?"cup":"cups"):lu===String(it.u||"").toLowerCase()?unit(it.u,n):u;
+  const use=it.t!=="level"?convUnits(it,n,u):null;
+  return clean({name:it.n,itemId:it.id,amount:`${/^(oz|g|lb)$/.test(lu)?num(n):fmtQty(n,true)} ${lab}`,use:use>0?round2(use):undefined,prep:prep||undefined,qn:n,qu:u});
+}
+function simpleR(m){return m&&m.simple&&!m.recipeId&&Array.isArray(m.ings)&&m.ings.length?{title:m.title,servings:+m.servings||1,ingredients:m.ings,simple:true}:null}
+/* Counts the calories of a plain cooked meal with Claude when our own numbers can't (a whole squash → how many cups). */
+async function fillSimple(id){
+  const m=meals.get(id),sr=simpleR(m);if(!sr||!aiOn()||nutCalc(sr).complete)return false;
+  quietAI=true;
+  try{const{r}=await nutFill({...sr,ingredients:sr.ingredients.map(i=>({...i,name:i.prep?`${i.name}, ${i.prep.toLowerCase()} with nothing added`:i.name}))});
+    const mm=meals.get(id);if(!mm?.simple)return false;
+    const ings=mm.ings.map((i,k)=>{const x=r.ingredients[k];return x&&x.mamt===i.amount?clean({...i,mac:x.mac,msv:x.msv,mamt:x.mamt,mhow:x.mhow}):i});
+    mm.ings=ings;queue("meals/"+id,{ings});renderPlan();return true}
+  catch{return false}finally{quietAI=false}
+}
 function mealView(m){
-  const r=mealRecipe(m);if(!r)return null;const md=m.mods||{};
+  const r=mealRecipe(m);if(!r){const sr=simpleR(m);if(!sr)return null;const c=nutCalc(sr);return{r:sr,ings:sr.ingredients,ps:c.complete&&c.total[0]?c.ps:null,partial:false}}const md=m.mods||{};
   const rs=+r.servings||1,ms=+m.servings||rs;
   let ps=r.perServing?.kcal?{...r.perServing}:null;
   if(!ps){const c=nutCalc(r);if(c.complete&&c.ps.kcal)ps=c.ps}
@@ -2413,7 +2443,7 @@ function autoDeduct(){
   if(autoBusy||!db||!loaded)return;autoBusy=true;
   try{const t=today(),hm=new Date().toTimeString().slice(0,5),done=[];
     for(const m of [...meals.values()].sort((a,b)=>a.date.localeCompare(b.date))){
-      if(m.cooked||m.skipped||!m.recipeId||!recipes.has(m.recipeId)||m.date<AUTO_FROM||m.date>t)continue;
+      if(m.cooked||m.skipped||!(m.recipeId&&recipes.has(m.recipeId)||simpleR(m))||m.date<AUTO_FROM||m.date>t)continue;
       if(m.date===t&&hm<(CUTOFF[m.slot]||"21:00"))continue;
       const ded=deductMeal(m),f={cooked:true,auto:true,ded};Object.assign(m,f);queue("meals/"+m.id,f);markCooked(m.recipeId);done.push(m)}
     if(done.length){renderPlan();renderKitchen();refresh();
@@ -2741,35 +2771,56 @@ function openAddMeal(date,recipeId,vk){
   sheet(`<form id="am"><h2>Plan a meal</h2>
 <div class="fg"><label>Day<input id="m-date" type="date" value="${esc(date||today())}" required></label><label>Meal${slotSel("dinner")}</label></div>
 ${stepHTML("m-serv","Servings to make",ui.serv)}
-<fieldset><legend>Pick one of our recipes</legend><input id="m-find" type="search" placeholder="Search recipes" aria-label="Search recipes"><div class="rlist" id="m-list">${rs.length?"":'<p class="mt">No saved recipes yet.</p>'}</div><div class="vr" id="m-vars" role="group" aria-label="Which version" hidden></div></fieldset>
+<fieldset><legend>Pick a recipe, or something from the kitchen</legend><input id="m-find" type="search" placeholder="Search recipes and kitchen food" aria-label="Search recipes and kitchen food"><div class="rlist" id="m-list"></div><div class="vr" id="m-vars" role="group" aria-label="Which version" hidden></div><p class="hint" style="margin-bottom:0">Just cooking a vegetable or something plain? Search for it in the kitchen; no recipe needed.</p></fieldset>
+<fieldset id="m-simple" class="simple" hidden></fieldset>
 <label class="full">Or just name the meal<input id="m-title" maxlength="90" placeholder="Taco night, leftovers, eat out…" autocomplete="off"><p class="mlink" id="m-hint" aria-live="polite"></p></label>
 <div class="sa"><button class="btn pri" type="submit">Add to plan</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
-  const f=$("am");let picked=recipeId||null,pv=vk||null;
+  const f=$("am");let picked=recipeId||null,pv=vk||null,pickedItem=null,simpleUpd=null;
   const drawV=()=>{const r=picked&&recipes.get(picked),vs=recV(r),el=$("m-vars");if(!vs||vs.length<2){el.hidden=true;el.innerHTML="";return}if(!vs.some(v=>v.k===pv))pv=r.vk||vs[0].k;el.hidden=false;el.innerHTML=vs.map(v=>`<button type="button" class="fc" data-vk="${esc(v.k)}" aria-pressed="${v.k===pv}">${esc(v.label)}</button>`).join("")};
   $("m-vars").onclick=e=>{const b=e.target.closest("[data-vk]");if(!b)return;pv=b.dataset.vk;drawV();const r=picked&&recipes.get(picked);if(r&&!$("m-serv").dataset.touched)$("m-serv").value=pickV(r,pv).servings||ui.serv};
-  const draw=()=>{drawV();const q=$("m-find").value.trim();$("m-list").innerHTML=rs.filter(r=>!q||fuzzy(q,[[r.title,1],[recIngs(r).map(i=>i.name).join(" "),.5],[(recV(r)||[]).map(v=>v.label).join(" "),.6]])>0).slice(0,40).map(r=>{const e=pickV(r),n=recV(r)?.length||0,ps=e.perServing?.kcal?e.perServing:(c=>c.complete&&c.ps.kcal?c.ps:null)(nutCalc(e));return `<button type="button" class="rpick" data-rid="${esc(r.id)}" aria-pressed="${r.id===picked}"><b>${esc(r.title)}</b><small>${esc([n>1?n+" versions":"",ps?ps.kcal+" cal, "+ps.protein+" g protein a serving":"",FREQ_S[r.freq]||""].filter(Boolean).join(" · ")||"Our recipe")}</small></button>`}).join("")||'<p class="mt">No recipe matches. Type the meal’s name below instead.</p>'};
-  if(rs.length)draw();
+  const kitchenFor=q=>q?[...items.values()].filter(it=>!NONFOOD.has(it.c)).map(it=>[it,fuzzy(q,[[it.n,1],[it.br||"",.4]])]).filter(x=>x[1]>.3).sort((a,b)=>b[1]-a[1]||(isOut(a[0])?1:0)-(isOut(b[0])?1:0)).slice(0,6).map(x=>x[0]):pickedItem&&items.get(pickedItem)?[items.get(pickedItem)]:[];
+  const kitchenH=q=>{const ks=kitchenFor(q);return ks.length?`<p class="rlh">From the kitchen, cooked on its own</p>`+ks.map(it=>`<button type="button" class="rpick" data-iid="${esc(it.id)}" aria-pressed="${it.id===pickedItem}"><b>${esc(it.n)}</b><small>${esc([amount(it).toLowerCase(),hasM(it)?`${it.m[0]} cal per ${it.sv}`:"no nutrition yet"].join(" · "))}</small></button>`).join(""):""};
+  const drawSimple=()=>{const el=$("m-simple"),it=pickedItem&&items.get(pickedItem),t=$("m-title");
+    if(!it){el.hidden=true;el.innerHTML="";simpleUpd=null;if(t.dataset.auto){t.value="";delete t.dataset.auto}return}
+    el.hidden=false;el.innerHTML=`<legend>${esc(it.n)}, cooked on its own</legend><div class="fg"><label>How much<span class="evr"><input id="ms-n" type="number" inputmode="decimal" min="0" step="any" value="1" aria-label="How much"><select id="ms-u" aria-label="Unit">${simpleUnits(it).map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join("")}</select></span></label><label>Cooked how<input id="ms-p" list="ms-preps" maxlength="30" value="${esc(defPrep(it))}" placeholder="Roasted, steamed…" autocomplete="off"></label></div><datalist id="ms-preps">${PREPS.map(p=>`<option value="${esc(p)}">`).join("")}</datalist><p class="hint" id="ms-cal"></p>`;
+    if(!$("m-serv").dataset.touched)$("m-serv").value=1;
+    simpleUpd=()=>{if(!$("ms-n"))return;const prep=$("ms-p").value.trim();if(!t.value.trim()||t.dataset.auto){t.value=simpleTitle(it,prep);t.dataset.auto="1"}
+      const sv=+$("m-serv").value||1,c=nutCalc({servings:sv,ingredients:[simpleIng(it,+$("ms-n").value||0,$("ms-u").value,prep)]});
+      $("ms-cal").textContent=c.complete&&c.total[0]?`About ${Math.round(c.total[0])} cal in all${sv>1?`, ${c.ps.kcal} a serving`:""}, from our numbers for ${it.n.toLowerCase()}. Nothing added.`:aiOn()?`Claude counts the calories once it’s added${hasM(it)?`, using our numbers (${it.m[0]} cal per ${it.sv})`:""}.`:"No calories for this yet: add nutrition to the item to count it."};
+    el.oninput=simpleUpd;el.onchange=simpleUpd;simpleUpd()};
+  const draw=()=>{drawV();const q=$("m-find").value.trim(),kBest=q?Math.max(0,...kitchenFor(q).map(it=>fuzzy(q,[[it.n,1]]))):0,rBest=q?Math.max(0,...rs.map(r=>fuzzy(q,[[r.title,1]]))):1,kFirst=kBest>rBest;$("m-list").innerHTML=(kFirst?kitchenH(q):"")+rs.filter(r=>!q||fuzzy(q,[[r.title,1],[recIngs(r).map(i=>i.name).join(" "),.5],[(recV(r)||[]).map(v=>v.label).join(" "),.6]])>0).slice(0,40).map(r=>{const e=pickV(r),n=recV(r)?.length||0,ps=e.perServing?.kcal?e.perServing:(c=>c.complete&&c.ps.kcal?c.ps:null)(nutCalc(e));return `<button type="button" class="rpick" data-rid="${esc(r.id)}" aria-pressed="${r.id===picked}"><b>${esc(r.title)}</b><small>${esc([n>1?n+" versions":"",ps?ps.kcal+" cal, "+ps.protein+" g protein a serving":"",FREQ_S[r.freq]||""].filter(Boolean).join(" · ")||"Our recipe")}</small></button>`}).join("")+(kFirst?"":kitchenH(q))||(rs.length||q?'<p class="mt">Nothing matches. Type the meal’s name below instead.</p>':'<p class="mt">No saved recipes yet. Search for kitchen food, or name the meal below.</p>')};
+  draw();
   $("m-find").oninput=draw;
-  $("m-list").onclick=e=>{const b=e.target.closest(".rpick");if(!b)return;picked=picked===b.dataset.rid?null:b.dataset.rid;const r=recipes.get(picked);if(r&&!$("m-serv").dataset.touched)$("m-serv").value=pickV(r,pv).servings||ui.serv;draw();hint()};
-  $("m-serv").oninput=e=>{e.target.dataset.touched=1};wireSteps(f);
-  const hint=()=>{const h=!picked&&recipeForTitle($("m-title").value);$("m-hint").innerHTML=h?`Matches our recipe <b>${esc(vTitle(h.r,h.vk))}</b>, so it’ll be linked.`:""};$("m-title").oninput=hint;
+  $("m-list").onclick=e=>{const b=e.target.closest(".rpick");if(!b)return;
+    if(b.dataset.iid){pickedItem=pickedItem===b.dataset.iid?null:b.dataset.iid;picked=null;drawSimple();draw();hint();if(pickedItem)$("m-simple").scrollIntoView({block:"nearest",behavior:"smooth"});return}
+    pickedItem=null;drawSimple();picked=picked===b.dataset.rid?null:b.dataset.rid;const r=recipes.get(picked);if(r&&!$("m-serv").dataset.touched)$("m-serv").value=pickV(r,pv).servings||ui.serv;draw();hint()};
+  $("m-serv").oninput=e=>{e.target.dataset.touched=1;simpleUpd?.()};wireSteps(f);
+  const hint=()=>{const h=!picked&&!pickedItem&&recipeForTitle($("m-title").value);$("m-hint").innerHTML=h?`Matches our recipe <b>${esc(vTitle(h.r,h.vk))}</b>, so it’ll be linked.`:""};$("m-title").oninput=()=>{delete $("m-title").dataset.auto;hint()};
   if(picked){const r=recipes.get(picked);if(r)$("m-serv").value=pickV(r,pv).servings||ui.serv;drawV()}
-  f.onsubmit=async e=>{e.preventDefault();if(!canWrite())return;if(!picked&&$("m-title").value.trim()){const h=recipeForTitle($("m-title").value);if(h){picked=h.r.id;pv=h.vk||null}}
+  f.onsubmit=async e=>{e.preventDefault();if(!canWrite())return;
+    if(pickedItem){const it=items.get(pickedItem);if(!it)return;const n=+$("ms-n").value||0;if(!(n>0)){$("ms-n").focus();return}
+      const ing=simpleIng(it,n,$("ms-u").value,$("ms-p").value.trim()),title=$("m-title").value.trim()||simpleTitle(it,ing.prep);
+      const id="m-"+rid(),doc=clean({date:$("m-date").value||today(),slot:$("m-slot").value,title,simple:true,ings:[ing],servings:+$("m-serv").value||1,shop:{},cooked:false,at:Date.now()});
+      meals.set(id,{...doc,id});closeSheet();renderPlan();refresh();await put("meals/"+id,doc);toast(`Planned ${title} for ${dShort(doc.date)}`);schedulePlan();fillSimple(id);return}
+    if(!picked&&$("m-title").value.trim()){const h=recipeForTitle($("m-title").value);if(h){picked=h.r.id;pv=h.vk||null}}
     const r=picked&&recipes.get(picked),v=r&&recV(r)?pickV(r,pv).vkey:undefined,typed=$("m-title").value.trim(),title=r?(typed&&!$("m-list").querySelector('[aria-pressed="true"]')?typed:vTitle(r,v)):typed;if(!title){$("m-title").focus();return}
     const id="m-"+rid(),doc=clean({date:$("m-date").value||today(),slot:$("m-slot").value,title,recipeId:r?picked:null,vk:v,servings:+$("m-serv").value||null,shop:{},cooked:false,at:Date.now()});
     meals.set(id,{...doc,id});closeSheet();renderPlan();refresh();await put("meals/"+id,doc);toast(`Planned ${title} for ${dShort(doc.date)}`);schedulePlan()};
 }
 function openMeal(mid){
   const m=meals.get(mid);if(!m)return;const r=mealRecipe(m),R=m.recipeId&&recipes.get(m.recipeId),vs=recV(R),st=analyzePlan().per.get(mid);
+  const sr=!r&&simpleR(m),si=sr&&m.ings[0],sit=si&&items.get(si.itemId);
+  const calTxt=()=>{const c=nutCalc(simpleR(meals.get(mid))||{ingredients:[]}),sv=+m.servings||1;return c.complete&&c.total[0]?`About ${Math.round(c.total[0])} cal in all${sv>1?`, ${c.ps.kcal} a serving`:""}. Nothing added.`:aiOn()?"Calories not counted yet.":"No calories for this yet: add nutrition to the item to count it."};
   const lab={have:"Have",listed:"On list",now:"On list now",later:"Buy later"};
   sheet(`<form id="mm"><h2>${esc(m.title)}</h2>
 <div class="fg"><label>Day<input id="m-date" type="date" value="${esc(m.date)}"></label><label>Meal${slotSel(m.slot)}</label></div>
 ${stepHTML("m-serv","Servings to make",m.servings||r?.servings||"")}
-${r?stepHTML("m-each","Servings each of us eats",+m.each||1,{min:.5,step:.5,hint:(()=>{const x=mealMacro({...m,each:1});return x?`${Math.round(x.kcal)} cal, ${Math.round(x.protein)} g protein a serving`:"No calories for this recipe yet"})()}):""}
+${sr?(sit?`<fieldset class="simple"><legend>${esc(sit.n)}, cooked on its own</legend><div class="fg"><label>How much<span class="evr"><input id="ms-n" type="number" inputmode="decimal" min="0" step="any" value="${esc(num(+si.qn||1))}" aria-label="How much"><select id="ms-u" aria-label="Unit">${(us=>(us.some(([k])=>k===si.qu)?us:[[si.qu,si.qu],...us]))(simpleUnits(sit)).map(([k,l])=>`<option value="${esc(k)}"${k===si.qu?" selected":""}>${esc(l)}</option>`).join("")}</select></span></label><label>Cooked how<input id="ms-p" list="ms-preps" maxlength="30" value="${esc(si.prep||"")}" placeholder="Roasted, steamed…" autocomplete="off"></label></div><datalist id="ms-preps">${PREPS.map(p=>`<option value="${esc(p)}">`).join("")}</datalist><p class="hint" id="ms-cal">${esc(calTxt())}</p>${aiOn()&&!nutCalc(sr).complete?'<div class="af" style="margin:0"><button class="btn sm dk" type="button" data-act="ms-count">Count the calories</button></div>':""}</fieldset>`:`<p class="mt">${esc(si.amount+" "+si.name)} (no longer in the kitchen)</p>`):""}
+${r||sr?stepHTML("m-each","Servings each of us eats",+m.each||1,{min:.5,step:.5,hint:(()=>{const x=mealMacro({...m,each:1});return x?`${Math.round(x.kcal)} cal, ${Math.round(x.protein)} g protein a serving`:"No calories for this recipe yet"})()}):""}
 ${vs&&vs.length>1?`<label class="full" style="margin-top:12px">Version<select id="m-vk">${vs.map(v=>`<option value="${esc(v.k)}"${v.k===r.vkey?" selected":""}>${esc(v.label)}</option>`).join("")}</select></label>`:""}
 ${r?`<fieldset class="mods"><legend>Just this time</legend><p class="hint" style="margin-top:0">Changes for this meal only. The recipe stays as it is; the shopping list and calories follow the changes.</p><div class="mdadd"><input id="md-t" maxlength="160" placeholder="With broth, no cilantro, 24 dumplings…" autocomplete="off" aria-label="What's different this time"><button class="btn sm dk" type="button" id="md-go">Add</button></div><div id="md-out"></div><div id="md-list">${modRowsHTML(m)}</div></fieldset>`:""}
-<div id="mm-ings">${st&&st.ings.length?`<ul class="ing">${st.ings.map(x=>`<li class="${x.state}"><span class="sb">${x.state==="later"?esc(dMD(x.date)):lab[x.state]}</span><span class="in"><b>${esc(x.name)}</b>${x.state==="later"?"<small>goes on the list that day</small>":""}</span><span></span></li>`).join("")}</ul>`:r?"":'<p class="mt">No recipe linked, so nothing gets bought for this one.</p>'}</div>
-<div class="sa"><button class="btn pri" type="submit">Save</button>${r?'<button class="btn" type="button" data-act="m-recipe">Open recipe</button>':'<button class="btn dk" type="button" data-act="m-get">Get a recipe for it</button>'}${m.cooked?'<button class="btn" type="button" data-act="m-undo">We didn’t make it</button>':'<button class="btn" type="button" data-act="m-cook">We cooked it</button>'}<button class="btn warn" type="button" data-act="m-del">Remove</button><button class="btn" type="button" data-act="close">Close</button></div></form>`);
+<div id="mm-ings">${st&&st.ings.length?`<ul class="ing">${st.ings.map(x=>`<li class="${x.state}"><span class="sb">${x.state==="later"?esc(dMD(x.date)):lab[x.state]}</span><span class="in"><b>${esc(x.name)}</b>${x.state==="later"?"<small>goes on the list that day</small>":""}</span><span></span></li>`).join("")}</ul>`:r||sr?"":'<p class="mt">No recipe linked, so nothing gets bought for this one.</p>'}</div>
+<div class="sa"><button class="btn pri" type="submit">Save</button>${r?'<button class="btn" type="button" data-act="m-recipe">Open recipe</button>':sr?"":'<button class="btn dk" type="button" data-act="m-get">Get a recipe for it</button>'}${m.cooked?'<button class="btn" type="button" data-act="m-undo">We didn’t make it</button>':'<button class="btn" type="button" data-act="m-cook">We cooked it</button>'}<button class="btn warn" type="button" data-act="m-del">Remove</button><button class="btn" type="button" data-act="close">Close</button></div></form>`);
   $("mm").dataset.mid=mid;wireSteps($("mm"));
   if(r){
     const redraw=()=>{if(!$("mm"))return;$("md-list").innerHTML=modRowsHTML(m);const st2=analyzePlan().per.get(mid);if(st2&&st2.ings.length)$("mm-ings").innerHTML=`<ul class="ing">${st2.ings.map(x=>`<li class="${x.state}"><span class="sb">${x.state==="later"?esc(dMD(x.date)):lab[x.state]}</span><span class="in"><b>${esc(x.name)}</b>${x.state==="later"?"<small>goes on the list that day</small>":""}</span><span></span></li>`).join("")}</ul>`};
@@ -2788,7 +2839,11 @@ ${r?`<fieldset class="mods"><legend>Just this time</legend><p class="hint" style
   }
   $("mm").onsubmit=e=>{e.preventDefault();if(!canWrite())return;const f={date:$("m-date").value||m.date,slot:$("m-slot").value,servings:+$("m-serv").value||null};
     if($("m-each")){const ea=Math.max(.5,+$("m-each").value||1);if(ea!==(+m.each||1))f.each=ea===1?null:ea}
-    if($("m-vk")&&$("m-vk").value!==r.vkey){f.vk=$("m-vk").value;if(m.title===vTitle(R,r.vkey)||m.title===R.title)f.title=vTitle(R,f.vk)}Object.assign(m,f);queue("meals/"+mid,f);closeSheet();renderPlan();toast("Meal updated");schedulePlan()};
+    let recount=false;
+    if(sit&&$("ms-n")){const n=+$("ms-n").value||0,u=$("ms-u").value,p=$("ms-p").value.trim();
+      if(n>0&&(n!==+si.qn||u!==si.qu||p!==(si.prep||""))){const ni=simpleIng(sit,n,u,p);if(ni.amount===si.amount)Object.assign(ni,clean({mac:si.mac,msv:si.msv,mamt:si.mamt,mhow:si.mhow}));else recount=true;
+        f.ings=[ni];if(m.title===simpleTitle(sit,si.prep||""))f.title=simpleTitle(sit,p)}}
+    if($("m-vk")&&$("m-vk").value!==r.vkey){f.vk=$("m-vk").value;if(m.title===vTitle(R,r.vkey)||m.title===R.title)f.title=vTitle(R,f.vk)}Object.assign(m,f);queue("meals/"+mid,f);closeSheet();renderPlan();toast("Meal updated");schedulePlan();if(recount)fillSimple(mid)};
 }
 
 /* ---------- Claude: built in, or copy to the Claude app ---------- */
@@ -3052,6 +3107,7 @@ document.addEventListener("click",async e=>{
     case "cook":if(it)openCook(id);break;
     case "fz-freeze":if(it)freezeAll(it);break;
     case "op-new":{const k=b.dataset.oid||$("ed")?.dataset.id;if(k){closeSheet();openSaved(k)}break}
+    case "ms-count":{const k=$("mm")?.dataset.mid;if(!k)break;b.disabled=true;$("ms-cal").textContent="Counting with Claude…";const ok=await fillSimple(k);if($("mm")?.dataset.mid===k){if(ok)openMeal(k);else{b.disabled=false;$("ms-cal").textContent="Couldn’t count it just now. Try again in a minute."}}break}
     case "care-done":if(it?.care){patchItem(id,{care:{...it.care,last:today(),sn:null}},`${it.n}: ${it.care.w.toLowerCase()}, done`)}break;
     case "care-later":if(it?.care){patchItem(id,{care:{...it.care,sn:addDays(today(),7)}},`${it.n}: reminder in a week`)}break;
     case "e-cdone":{const el=$("e-cl");if(el){el.value=today();el.dataset.t="1";if(!$("e-cev").value){$("e-cev").value=3;$("e-ceu").value="30"}}break}
