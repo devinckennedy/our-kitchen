@@ -1,4 +1,5 @@
 import { checkTarget, fetchPage } from "./importer.js";
+import { searchFood } from "./food.js";
 // Our kitchen: a Cloudflare Worker that serves the app and keeps its data.
 //
 // All data lives in one Durable Object ("home") backed by SQLite. Each record
@@ -149,6 +150,7 @@ export class Kitchen extends DurableObject {
 
     if (p === "/api/ai" && request.method === "POST") return this.ai(request);
     if (p === "/api/import" && request.method === "POST") return this.importPage(request, url);
+    if (p === "/api/food" && request.method === "GET") return this.food(request, url);
 
     if (p === "/api/sync" && request.method === "GET") {
       const since = Number(url.searchParams.get("since")) || 0;
@@ -281,6 +283,30 @@ export class Kitchen extends DurableObject {
     this.sql.exec(`INSERT INTO meta(k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v`, day, String(used + 1));
     const out = await fetchPage(t.url, url.hostname, allowLocal);
     return json(out, out.error ? 502 : 200);
+  }
+
+  // Food database search for the tracker. Same-origin only, cached for two weeks,
+  // and capped at FOOD_DAILY_LIMIT searches a day (default 400) that actually go out.
+  async food(request, url) {
+    const sfs = request.headers.get("sec-fetch-site");
+    if (sfs && sfs !== "same-origin") return json({ error: "forbidden" }, 403);
+    const q = String(url.searchParams.get("q") || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    if (q.length < 2) return json({ items: [] });
+    const k = q.toLowerCase();
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS food_cache(q TEXT PRIMARY KEY, data TEXT NOT NULL, at INTEGER NOT NULL)`);
+    const hit = this.sql.exec(`SELECT data, at FROM food_cache WHERE q = ?`, k).toArray();
+    if (hit.length && Date.now() - hit[0].at < 14 * 864e5) return json({ ...JSON.parse(hit[0].data), cached: true });
+    const day = "food:" + new Date().toISOString().slice(0, 10);
+    const row = this.sql.exec(`SELECT v FROM meta WHERE k = ?`, day).toArray();
+    const used = row.length ? Number(row[0].v) : 0;
+    if (used >= (Number(this.env.FOOD_DAILY_LIMIT) || 400)) return json({ error: "daily_limit", items: [] }, 429);
+    this.sql.exec(`INSERT INTO meta(k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v`, day, String(used + 1));
+    const out = await searchFood(q, this.env);
+    if (out.items.length) {
+      this.sql.exec(`INSERT INTO food_cache(q, data, at) VALUES (?, ?, ?) ON CONFLICT(q) DO UPDATE SET data = excluded.data, at = excluded.at`, k, JSON.stringify(out), Date.now());
+      if (Math.random() < 0.05) this.sql.exec(`DELETE FROM food_cache WHERE at < ?`, Date.now() - 30 * 864e5);
+    }
+    return json(out);
   }
 
   webSocketClose(ws, code) {
