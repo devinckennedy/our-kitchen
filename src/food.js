@@ -20,6 +20,15 @@ function tidy(s) {
   return s.slice(0, 120);
 }
 
+// Open Food Facts can tag brands with a language code: "xx:Starbucks" (xx = any language), "en:fairlife".
+function cleanBrand(b) {
+  b = tidy(String(Array.isArray(b) ? b[0] : b || "").split(",")[0]).replace(/^[a-z]{2,3}:\s*/i, "").trim();
+  if (b && b === b.toLowerCase()) b = b.replace(/(^|[\s-])(\p{L})/gu, (m, a, c) => a + c.toUpperCase());
+  return b;
+}
+// "100.0g" → "100 g", "1 bottle (325ml)" → "1 bottle (325 ml)"
+const tidyServing = (s) => tidy(s).replace(/(\d+)\.0+(?!\d)/g, "$1").replace(/(\d)\s*(g|ml|oz)\b/gi, "$1 $2");
+
 function usdaNut(food) {
   const out = [null, null, null, null];
   for (const n of food.foodNutrients || []) {
@@ -83,8 +92,8 @@ function offItem(p) {
   const per = [kcal, num(n.proteins_100g) || 0, num(n.carbohydrates_100g) || 0, num(n.fat_100g) || 0].map(r1);
   const servings = [];
   const sq = num(p.serving_quantity);
-  if (sq > 0) servings.push({ l: tidy(p.serving_size || `${sq} g`), q: r1(sq) });
-  const brand = tidy(String(Array.isArray(p.brands) ? p.brands[0] : p.brands || "").split(",")[0]);
+  if (sq > 0) servings.push({ l: tidyServing(p.serving_size || `${sq} g`), q: r1(sq) });
+  const brand = cleanBrand(p.brands);
   const base = /\bml\b/i.test(String(p.serving_size || "")) && /\bml\b/i.test(String(p.quantity || "")) ? "ml" : "g";
   return { id: "off:" + p.code, src: "off", name: tidy(p.product_name), brand, kind: "branded", per, base, servings };
 }

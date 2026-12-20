@@ -3305,7 +3305,9 @@ function dbEntry(f,amt){
   else if(a&&(a.kind==="vol"||a.kind==="wt")){const s=sv.find(s=>{const m=measure(s.l);return m&&m.kind===a.kind&&m.base>0});if(s){q=a.base/measure(s.l).base*s.q;label=amt}}
   if(q==null){const n=a&&(a.kind==="count"||a.kind==="srv")?a.n:1,s=(a?.noun&&sv.find(s=>measure(s.l)?.noun===a.noun))||(a?.kind==="count"&&sv.find(s=>/\bmedium\b/i.test(s.l)))||sv[0];
     if(s){q=n*s.q;label=`${n===1?"":num(n)+" × "}${s.l}${/\d\s*(g|ml)\b/i.test(s.l)?"":` (${num(Math.round(s.q))} ${f.base||"g"})`}`}else{q=100*n;label=`${num(100*n)} ${f.base||"g"}`}}
-  const name=f.brand&&!fold(f.name).includes(fold(f.brand))?`${f.name} (${f.brand})`:f.name;
+  label=label.replace(/(\d+)\.0+(?!\d)/g,"$1").replace(/(\d)\s*(g|ml|oz)\b/gi,"$1 $2");
+  let br=String(f.brand||"").replace(/^[a-z]{2,3}:\s*/i,"").trim();if(br&&br===br.toLowerCase())br=br.replace(/(^|[\s-])(\p{L})/gu,(m,a,c)=>a+c.toUpperCase());
+  const name=br&&!fold(f.name).includes(fold(br))?`${f.name} (${br})`:f.name;
   return{n:name.slice(0,90),amt:label.slice(0,60),mac:f.per.slice(0,4).map(v=>(+v||0)*q/100),src:f.src==="off"?"off":"usda",k:1};
 }
 
