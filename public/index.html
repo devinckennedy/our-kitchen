@@ -552,6 +552,12 @@ details.rare summary::-webkit-details-marker{display:none}
 details.rare summary::after{content:"Show";margin-left:auto;font-weight:700;color:var(--mute);font-size:14px}
 details.rare[open] summary::after{content:"Hide"}
 details.rare summary small{color:var(--mute);font-weight:600}details.rare .tape{white-space:nowrap}
+.tq{min-width:52px;min-height:44px;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-weight:800;color:var(--mute);font-size:16px;padding:0 6px}.tq i{font-style:normal;font-weight:600;font-size:13px;margin-left:3px}
+.row.low:not(.plan) .tq{color:var(--tomato)}
+.kgrp{margin:16px 0 4px;font:700 15px/1.3 var(--f);color:var(--ink)}.kgrp small{color:var(--mute);font-weight:600;margin-left:4px}
+.toolsec .kgrp:first-of-type{margin-top:8px}div.toolsec{margin-top:14px}
+.ed fieldset .fg .full{grid-column:1/-1}.evr{display:flex;gap:6px}.evr input{width:5em;flex:none}.evr select{flex:0 1 11em;min-width:0}
+.ed:not(.is-tool) .tk{display:none!important}.ed.is-tool .nt{display:none!important}.ed.is-nf .nf{display:none!important}
 .fqr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .fqr b{display:block;font-size:15px}.fqr small{display:block;color:var(--mute);font-size:13px}.fqr small.sg{color:var(--focus);font-weight:700}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -627,6 +633,13 @@ const LOCS=[["fridge","Fridge"],["freezer","Freezer"],["pantry","Pantry rack"],[
 const LM=Object.fromEntries(LOCS);
 const LEVELS=["Out","Low","Good","Full"];
 const STORES=["WinCo","Costco","Other"];
+// Tools are equipment: grouped by kind, counted, never "used up". Supplies and cleaning are stock, but not food.
+const KINDS=[["appliance","Appliances"],["cookware","Pots & pans"],["bakeware","Bakeware"],["knives","Knives"],["prep","Boards & bowls"],["gadget","Tools & gadgets"],["storage","Storage"],["care","Care & sharpening"],["other","Other"]];
+const KM=Object.fromEntries(KINDS);
+const KIND_GUESS=[["knives",/\bknife|knives|nakiri|santoku|cleaver|paring\b/i],["care",/whetstone|wetstone|honing|sharpener/i],["appliance",/instant pot|pressure cooker|slow cooker|rice cooker|air fryer|mixer|food processor|blender|creami|toaster|espresso|grinder|kettle|sealer|microwave|waffle|dehydrator|convection|coffee maker/i],["bakeware",/pie dish|baking dish|sheet pan|bread pan|loaf pan|muffin|cake pan|roasting|ramekin|casserole|baking sheet|tart pan/i],["cookware",/\bpans?\b|skillet|\bpots?\b|saucier|dutch oven|\bwok\b|saucepan|stockpot|griddle|cast iron/i],["storage",/container|squeeze bottle|dispenser|\bjars?\b|tupperware/i],["prep",/cutting board|\bbowls?\b|measuring|colander|salad spinner/i]];
+const kindOf=it=>KM[it.kd]?it.kd:(KIND_GUESS.find(([,re])=>re.test(it.n||""))||["gadget"])[0];
+const NONFOOD=new Set(["tools","supplies","clean"]);
+const everyTxt=d=>{d=Math.round(+d||0);const [n,u]=d%365===0?[d/365,"year"]:d%30===0?[d/30,"month"]:d%7===0?[d/7,"week"]:[d,"day"];return n===1?(u==="day"?"day":u):`${n} ${u}s`};
 const RULES=[["auto","Add it to the list automatically"],["remind","Show it in Running low"],["plan","Only buy it when a planned meal needs it"]];
 const SLOTS=[["breakfast","Breakfast","#b7791f"],["lunch","Lunch","#0f8a77"],["dinner","Dinner","#38491f"],["snack","Snack","#7653c6"]];
 const SM=Object.fromEntries(SLOTS.map(([k,l,c],i)=>[k,{l,c,i}]));
@@ -659,14 +672,14 @@ let prefs={notes:""},db=null,sample=null,aiMode="none",loaded=false,cloud=false,
 const firstOf=new Set();
 const ui={tab:"kitchen",loc:"all",cat:null,sort:"cat",q:"",opts:{hp:true,quick:false,pantry:false,batch:false},serv:4,gby:"aisle",recipe:null,recipeId:null,ideas:null,answer:null,adds:null,showAllLow:false,pstart:null,rfind:""};
 
-const isLow=it=>it.t==="level"?(it.lv??2)<=1:(+it.q||0)<=(+it.min||0);
+const isLow=it=>it.c==="tools"?(it.cond==="replace"||(+it.q||0)<=0):it.t==="level"?(it.lv??2)<=1:(+it.q||0)<=(+it.min||0);
 const isOut=it=>it.t==="level"?(it.lv??2)===0:(+it.q||0)<=0;
 const FQ=[["often","Often"],["some","Sometimes"],["rare","Rarely"]];
 const rule=it=>it.fq==="rare"?"plan":(it.rs||"remind");
 const alerting=it=>isLow(it)&&!it.ig&&rule(it)!=="plan"&&!it.fl;
 function listEntry(id){const g=grocery.get(id);if(g&&!g.done)return g;for(const x of grocery.values())if(!x.done&&x.itemId===id)return x;return null}
 const onList=id=>!!listEntry(id);
-const amount=it=>!it?"":it.t==="level"?LEVELS[it.lv??2]:num(it.q)+" "+unit(it.u,+it.q);
+const amount=it=>!it?"":it.c==="tools"&&(it.cond==="replace"||(+it.q||0)<=0)?((+it.q||0)<=0?"don’t have one":"needs replacing"):it.t==="level"?LEVELS[it.lv??2]:num(it.q)+" "+unit(it.u,+it.q);
 /* What a full stock of this item was: set when it's bought, or the package size for things counted in lb, oz, cups… */
 function fullOf(it){
   if(!it||it.t==="level")return null;const q=+it.q||0;let f=+it.qf||0;
@@ -675,9 +688,9 @@ function fullOf(it){
 }
 const leftTxt=it=>{const f=fullOf(it);return f?`${num(+it.q||0)} of ${num(f)} ${unit(it.u,f)} left`:""};
 const openTxt=it=>{const a=openOf(it);return a.length?`${openWhat(it,a[0])} open, use by ${relDay(a[0].ub)}${a.length>1?` (+${a.length-1} more)`:""}`:""};
-const meta=it=>it.comp?[LM[it.l],"made "+dMD(it.comp.made||today())+(it.comp.from?.length&&items.get(it.comp.from[0])?" from "+items.get(it.comp.from[0]).n.toLowerCase():"")].join(" · "):[it.br,leftTxt(it)||it.sz,openTxt(it),LM[it.l],it.fq==="rare"?(ui.q.trim()?"rarely used":""):rule(it)==="plan"?"buy for planned meals":"",it.est?"estimate":"",it.nd?"details to add":""].filter(Boolean).join(" · ");
+const meta=it=>it.c==="tools"?[it.br,it.sz,careTxt(it),LM[it.l]].filter(Boolean).join(" · "):it.comp?[LM[it.l],"made "+dMD(it.comp.made||today())+(it.comp.from?.length&&items.get(it.comp.from[0])?" from "+items.get(it.comp.from[0]).n.toLowerCase():"")].join(" · "):[it.br,leftTxt(it)||it.sz,openTxt(it),LM[it.l],it.fq==="rare"?(ui.q.trim()?"rarely used":""):rule(it)==="plan"?"buy for planned meals":"",it.est?"estimate":"",it.nd?"details to add":""].filter(Boolean).join(" · ");
 const byCat=(a,b)=>cat(a.c).i-cat(b.c).i||String(a.n).localeCompare(String(b.n));
-const GUESS=[["supplies",/plastic wrap|cling wrap|foil|parchment|wax paper|paper towel|napkin|ziploc|zip ?lock|sandwich bag|freezer bag|storage bag|trash bag|garbage bag|paper plate|plastic (cup|fork|spoon)|coffee filter|liner|gloves|toothpick|skewer/i],["tools",/\b(pan|pot|skillet|knife|knives|spatula|whisk|ladle|tongs|peeler|grater|colander|strainer|cutting board|mixer|blender|air fryer|instant pot|slow cooker|rice cooker|thermometer|measuring|sheet pan|baking dish|kettle)\b/i],["soup",/soup|broth|stock|bouillon|curry (mix|roux|block)|ramen/i],["baking",/sugar|flour|baking|yeast|vanilla|cocoa|chocolate chip|sprinkles|gelatin|pudding mix|cornstarch|molasses|sweetener/i],["drink",/juice|soda|coffee|\btea\b|sparkling|water\b|shake|electrolyte|lemonade|kombucha|protein powder|creatine|collagen/i],["frozen",/frozen|ice cream/i],["clean",/soap|detergent|cleaner|bleach|sponge|dishwasher|scrub/i],["oil",/vinegar|\boil\b|cooking wine/i],["sauce",/peanut butter|sauce|caper|olive|pickle|ketchup|mustard|mayo|salsa|dressing|paste|jam|jelly|syrup|honey|hummus/i],["spice",/seasoning|spice|cumin|paprika|oregano|cinnamon|powder|\bsalt\b|pepper(corns| flakes)|thyme|rosemary|nutmeg|chili flakes/i],["snack",/chips|crackers|cookies|popcorn|pretzel|\bbars?\b|nuts|almonds|cashews|jerky|granola|candy|gummies/i],["produce",/lettuce|greens|spinach|kale|arugula|cilantro|parsley|basil|mint|herb|avocado|tomato|onion|garlic|bell pepper|jalape|cucumber|zucchini|mushroom|lemon|lime|apple|banana|berr|potato|carrot|celery|scallion|cabbage|corn on/i],["protein",/chicken|beef|pork|turkey|fish|salmon|tuna|shrimp|sausage|bacon|steak|tofu|ham\b/i],["dairy",/milk|cheese|yogurt|cream|butter|egg/i],["oil",/vinegar|oil\b|wine/i],["sauce",/sauce|caper|olive|pickle|ketchup|mustard|mayo|salsa|dressing|paste|jam/i],["grains",/rice|pasta|noodle|bread|tortilla|flour|oat|quinoa|bun|roll/i],["spice",/seasoning|spice|cumin|paprika|oregano|cinnamon|powder|salt/i],["beans",/bean|chickpea|lentil/i]];
+const GUESS=[["supplies",/plastic wrap|cling wrap|foil|parchment|wax paper|twine|cheesecloth|paper towel|napkin|ziploc|zip ?lock|sandwich bag|freezer bag|storage bag|trash bag|garbage bag|paper plate|plastic (cup|fork|spoon)|coffee filter|liner|gloves|toothpick|skewer/i],["tools",/\b(pans?|pots?|skillet|knife|knives|nakiri|santoku|spatula|whisk|ladle|tongs|peeler|grater|microplane|zester|mandoline|colander|strainer|cutting board|mixer|blender|food processor|creami|air fryer|instant pot|pressure cooker|slow cooker|rice cooker|thermometer|measuring|sheet pan|baking dish|pie dish|muffin pan|bread pan|loaf pan|roasting|ramekin|kettle|toaster|espresso machine|coffee grinder|vacuum sealer|dutch oven|saucier|wok|whetstone|mortar|pestle|molcajete|bench scraper|mixing bowls?|rolling pin|ring molds?|deli containers?|squeeze bottles?)\b/i],["soup",/soup|broth|stock|bouillon|curry (mix|roux|block)|ramen/i],["baking",/sugar|flour|baking|yeast|vanilla|cocoa|chocolate chip|sprinkles|gelatin|pudding mix|cornstarch|molasses|sweetener/i],["drink",/juice|soda|coffee|\btea\b|sparkling|water\b|shake|electrolyte|lemonade|kombucha|protein powder|creatine|collagen/i],["frozen",/frozen|ice cream/i],["clean",/soap|detergent|cleaner|bleach|sponge|dishwasher|scrub/i],["oil",/vinegar|\boil\b|cooking wine/i],["sauce",/peanut butter|sauce|caper|olive|pickle|ketchup|mustard|mayo|salsa|dressing|paste|jam|jelly|syrup|honey|hummus/i],["spice",/seasoning|spice|cumin|paprika|oregano|cinnamon|powder|\bsalt\b|pepper(corns| flakes)|thyme|rosemary|nutmeg|chili flakes/i],["snack",/chips|crackers|cookies|popcorn|pretzel|\bbars?\b|nuts|almonds|cashews|jerky|granola|candy|gummies/i],["produce",/lettuce|greens|spinach|kale|arugula|cilantro|parsley|basil|mint|herb|avocado|tomato|onion|garlic|bell pepper|jalape|cucumber|zucchini|mushroom|lemon|lime|apple|banana|berr|potato|carrot|celery|scallion|cabbage|corn on/i],["protein",/chicken|beef|pork|turkey|fish|salmon|tuna|shrimp|sausage|bacon|steak|tofu|ham\b/i],["dairy",/milk|cheese|yogurt|cream|butter|egg/i],["oil",/vinegar|oil\b|wine/i],["sauce",/sauce|caper|olive|pickle|ketchup|mustard|mayo|salsa|dressing|paste|jam/i],["grains",/rice|pasta|noodle|bread|tortilla|flour|oat|quinoa|bun|roll/i],["spice",/seasoning|spice|cumin|paprika|oregano|cinnamon|powder|salt/i],["beans",/bean|chickpea|lentil/i]];
 const guessCat=n=>{for(const[k,re]of GUESS)if(re.test(n))return k;return"other"};
 const CAT_DEF={prepped:{l:"fridge",t:"count",u:"serving"},produce:{l:"counter",t:"level",fd:5},protein:{l:"freezer",t:"level"},dairy:{l:"fridge",t:"level",fd:7},frozen:{l:"freezer",t:"level"},grains:{l:"pantry",t:"level"},beans:{l:"pantry",t:"count",u:"can"},fruit:{l:"pantry",t:"count",u:"can"},soup:{l:"pantry",t:"count",u:"can"},sauce:{l:"fridge",t:"level"},oil:{l:"cupboard",t:"level"},spice:{l:"spice",t:"level"},baking:{l:"shelf",t:"level"},snack:{l:"pantry",t:"level"},drink:{l:"fridge",t:"count",u:"bottle"},clean:{l:"sink",t:"level"},supplies:{l:"drawer",t:"level"},tools:{l:"cabinet",t:"count",u:"each"}};
 function localGuess(name){
@@ -814,11 +827,12 @@ function patchItem(id,fields,label,undoable=true){
 
 /* ---------- kitchen ---------- */
 function ctlHTML(it){
+  if(it.c==="tools"){const q=+it.q||0,u=unit(it.u,q);return `<span class="tq" aria-label="${esc(q<=0?"Don’t have one":num(q)+" "+u)}">${q<=0?"—":u==="each"?(q>1?"×"+num(q):"✓"):`${num(q)}<i>${esc(u)}</i>`}</span>`}
   if(it.t==="level"){const v=it.lv??2;return `<div class="lv" data-v="${v}" role="group" aria-label="Stock level"><button class="b0" type="button" data-act="lv" data-v="0" aria-pressed="${v===0}" aria-label="${v===0?"Out. Tap to set back to low":"Mark it out"}">Out</button><button class="b1" type="button" data-act="lv" data-v="1" aria-label="Set to low (tap again for out)"></button><button class="b2" type="button" data-act="lv" data-v="2" aria-label="Set to good"></button><button class="b3" type="button" data-act="lv" data-v="3" aria-label="Set to full"></button><span class="lvw">${LEVELS[v]}</span></div>`}
   return `<div class="stp"><button type="button" data-act="dec" aria-label="Used one">−</button><button type="button" class="q" data-act="used" aria-label="${esc(num(it.q)+" "+unit(it.u,+it.q))}. Used some: enter an amount">${num(it.q)}<i>${esc(unit(it.u,+it.q))}</i></button><button type="button" data-act="inc" aria-label="Add one">+</button></div>`;
 }
 const rowCls=it=>"row"+(isLow(it)?" low":"")+(isOut(it)?" out":"")+(rule(it)==="plan"?" plan":"");
-function rowHTML(it){const fl=fullOf(it);return `<div class="${rowCls(it)}" data-id="${esc(it.id)}" style="--c:${cat(it.c).c}"><span class="dot"></span><button class="nm" type="button" data-act="edit"><b>${esc(it.n)}</b><span class="bad lo">low</span><span class="bad ou">out</span><small>${esc(meta(it))}</small>${fl?`<span class="lbar" aria-hidden="true"><i style="width:${Math.max(3,Math.min(100,Math.round((+it.q||0)/fl*100)))}%"></i></span>`:""}${(()=>{const z=fzLine(it);return `<em class="fz ${z.c}">${esc(z.t)}</em>`})()}</button>${ctlHTML(it)}</div>`}
+function rowHTML(it){const fl=fullOf(it);return `<div class="${rowCls(it)}" data-id="${esc(it.id)}" style="--c:${cat(it.c).c}"><span class="dot"></span><button class="nm" type="button" data-act="edit"><b>${esc(it.n)}</b><span class="bad lo">${it.c==="tools"?"replace":"low"}</span><span class="bad ou">${it.c==="tools"?"need one":"out"}</span><small>${esc(meta(it))}</small>${fl?`<span class="lbar" aria-hidden="true"><i style="width:${Math.max(3,Math.min(100,Math.round((+it.q||0)/fl*100)))}%"></i></span>`:""}${(()=>{const z=fzLine(it);return `<em class="fz ${z.c}">${esc(z.t)}</em>`})()}</button>${ctlHTML(it)}</div>`}
 function updateRows(id){
   const it=items.get(id);if(!it)return;
   document.querySelectorAll(`.row[data-id="${CSS.escape(id)}"]`).forEach(el=>{
@@ -828,7 +842,8 @@ function updateRows(id){
     {const q=el.querySelector("button.q");if(q)q.setAttribute("aria-label",`${num(it.q)} ${unit(it.u,+it.q)}${leftTxt(it)?" ("+leftTxt(it)+")":""}. Used some: enter an amount`)}
     const fz=el.querySelector(".nm .fz");if(fz){const z=fzLine(it);fz.textContent=z.t;fz.className="fz "+z.c}
     const lv=el.querySelector(".lv"),q=el.querySelector(".q");
-    if(it.t==="level"&&lv){const v=it.lv??2,o=lv.querySelector(".b0");lv.dataset.v=v;lv.querySelector(".lvw").textContent=LEVELS[v];if(o){o.setAttribute("aria-pressed",v===0);o.setAttribute("aria-label",v===0?"Out. Tap to set back to low":"Mark it out")}}
+    if(it.c==="tools"||el.querySelector(".tq")){const tmp=document.createElement("div");tmp.innerHTML=ctlHTML(it);el.querySelector(".lv,.stp,.tq")?.replaceWith(tmp.firstElementChild)}
+    else if(it.t==="level"&&lv){const v=it.lv??2,o=lv.querySelector(".b0");lv.dataset.v=v;lv.querySelector(".lvw").textContent=LEVELS[v];if(o){o.setAttribute("aria-pressed",v===0);o.setAttribute("aria-label",v===0?"Out. Tap to set back to low":"Mark it out")}}
     else if(it.t!=="level"&&q){q.firstChild.textContent=num(it.q);q.querySelector("i").textContent=unit(it.u,+it.q)}
     else{const tmp=document.createElement("div");tmp.innerHTML=ctlHTML(it);el.querySelector(".lv,.stp").replaceWith(tmp.firstElementChild)}
   });
@@ -867,9 +882,14 @@ function renderInv(){
   const all=visible(),el=$("inv"),q=ui.q.trim();
   $("q-clear").hidden=!(q||ui.loc!=="all"||ui.cat||ui.sort!=="cat");
   if(!all.length){el.innerHTML=`<p class="empty">${items.size?"Nothing matches that.":loaded?"No items yet. Tap “+ Add item” to start.":""}</p>`;return}
-  const a=q?all:all.filter(i=>i.fq!=="rare"),rare=q?[]:all.filter(i=>i.fq==="rare").sort(byCat);
+  const grouped=ui.sort==="cat"&&!q,tl=grouped?all.filter(i=>i.c==="tools"):[];
+  const a=q?all:all.filter(i=>i.fq!=="rare"&&!tl.includes(i)),rare=q?[]:all.filter(i=>i.fq==="rare"&&!tl.includes(i)).sort(byCat);
+  const kinds=KINDS.map(([k,l])=>[l,tl.filter(i=>kindOf(i)===k).sort((x,y)=>x.n.localeCompare(y.n,undefined,{numeric:true}))]).filter(([,x])=>x.length);
+  const toolBody=kinds.map(([l,x])=>`<h4 class="kgrp">${esc(l)} <small>${x.length}</small></h4><div class="rows">${x.map(rowHTML).join("")}</div>`).join("");
+  const toolNeed=tl.filter(isLow).length,careN=tl.filter(i=>careDue(i)&&careDue(i).state!=="ok").length;
+  const toolsH=!tl.length?"":ui.cat==="tools"?`<div class="toolsec">${toolBody}</div>`:`<details class="rare toolsec" id="toolsec"${ui.toolsOpen?" open":""}><summary><span class="tape" style="--c:${cat("tools").c}">Tools &amp; equipment</span><small>${tl.length}${toolNeed?` · ${toolNeed} to replace or get`:""}${careN?` · ${careN} care due`:""}</small></summary>${toolBody}</details>`;
   const rareH=rare.length?`<details class="rare" id="rare"${ui.rareOpen?" open":""}><summary><span class="tape">Rarely used</span><small>${rare.length}</small></summary><p class="mt">Only bought when a planned meal needs them.</p><div class="rows">${rare.map(rowHTML).join("")}</div></details>`:"";
-  const done=h=>{el.innerHTML=h+rareH;const d=$("rare");if(d)d.ontoggle=()=>{ui.rareOpen=d.open}};
+  const done=h=>{el.innerHTML=h+rareH+toolsH;const d=$("rare");if(d)d.ontoggle=()=>{ui.rareOpen=d.open};const t=$("toolsec");if(t&&t.tagName==="DETAILS")t.ontoggle=()=>{ui.toolsOpen=t.open}};
   if(ui.sort!=="cat"||q||!a.length){done(a.length?`<div class="rows" style="margin-top:8px">${a.map(rowHTML).join("")}</div>`:"");return}
   let h="",cur=null;
   for(const it of a){const k=cat(it.c).k;if(k!==cur){if(cur!==null)h+="</div>";cur=k;const C=cat(k);h+=`<h3 class="grp" style="--c:${C.c}"><span class="tape">${esc(C.l)}</span><small>${a.filter(i=>cat(i.c).k===k).length}</small></h3><div class="rows">`}h+=rowHTML(it)}
@@ -921,31 +941,46 @@ ${aiMode!=="copy"?`<div class="af"><button class="btn sm dk" type="button" data-
 <div class="fg">
 <label>Category<select id="e-c">${CATS.map(([k,l])=>`<option value="${k}"${k===d.c?" selected":""}>${l}</option>`).join("")}${CM[d.c]?"":'<option value="other" selected>Other</option>'}</select></label>
 <label>Where it lives<select id="e-l">${LOCS.map(([k,l])=>`<option value="${k}"${k===d.l?" selected":""}>${l}</option>`).join("")}</select></label>
-<label>Track by<select id="e-t"><option value="count"${d.t!=="level"?" selected":""}>Count (cans, packs…)</option><option value="level"${d.t==="level"?" selected":""}>Level (full to out)</option></select></label>
+<label class="tk">Kind<select id="e-kd">${KINDS.map(([k,l])=>`<option value="${k}"${k===kindOf(d)?" selected":""}>${l}</option>`).join("")}</select></label>
+<label class="nt">Track by<select id="e-t"><option value="count"${d.t!=="level"?" selected":""}>Count (cans, packs…)</option><option value="level"${d.t==="level"?" selected":""}>Level (full to out)</option></select></label>
 <label class="tc">How many<input id="e-q" type="number" inputmode="decimal" min="0" step="any" value="${num(d.q??1)}"></label>
 <label class="tc">Unit<input id="e-u" list="units" value="${esc(d.u||"each")}"></label>
-<label class="tc">Low at or below<input id="e-min" type="number" inputmode="decimal" min="0" step="any" value="${num(d.min??0)}"></label>
+<label class="tc nt">Low at or below<input id="e-min" type="number" inputmode="decimal" min="0" step="any" value="${num(d.min??0)}"></label>
 <label class="tl">Level<select id="e-lv">${LEVELS.map((l,v)=>`<option value="${v}"${v===(d.lv??2)?" selected":""}>${l}</option>`).join("")}</select></label>
 <label>Size<input id="e-sz" value="${esc(d.sz||"")}" placeholder="15 oz"></label>
+<label class="tk">Condition<select id="e-cond"><option value="">Works fine</option><option value="replace"${d.cond==="replace"?" selected":""}>Needs replacing</option></select></label>
 <label>Price each, est.<input id="e-p" type="number" inputmode="decimal" min="0" step="0.01" value="${d.p||""}" placeholder="0.00"><span class="hint" id="e-ppo"></span></label>
 <label>Usually buy at<select id="e-s">${STORES.map(s=>`<option${s===(d.s||"WinCo")?" selected":""}>${s}</option>`).join("")}</select></label>
 </div>
-<fieldset><legend>Restocking</legend>
+<fieldset class="tk"><legend>Care reminder (optional)</legend>
+<div class="fg"><label class="full">What to do<input id="e-cw" maxlength="40" list="care-w" value="${esc(d.care?.w||"")}" placeholder="Sharpen, descale, clean…"></label>
+<label class="full">Every<span class="evr"><input id="e-cev" type="number" inputmode="numeric" min="1" step="1" value="${d.care?.ev?num(+d.care.ev%30===0?d.care.ev/30:+d.care.ev%7===0?d.care.ev/7:d.care.ev):""}" aria-label="How many"><select id="e-ceu" aria-label="Days, weeks or months"><option value="1"${d.care?.ev&&+d.care.ev%7&&+d.care.ev%30?" selected":""}>days</option><option value="7"${d.care?.ev&&!(+d.care.ev%7)&&+d.care.ev%30?" selected":""}>weeks</option><option value="30"${!d.care?.ev||!(+d.care.ev%30)?" selected":""}>months</option></select></span></label>
+<label>Last done<input id="e-cl" type="date" value="${esc(d.care?.last||"")}"></label></div>
+<datalist id="care-w"><option value="Sharpen"><option value="Hone"><option value="Descale"><option value="Clean"><option value="Deep clean"><option value="Re-season"><option value="Oil"><option value="Replace the filter"><option value="Replace the sealing ring"></datalist>
+<div class="af" style="margin:6px 0 0"><button class="btn sm" type="button" data-act="e-cdone">Did it today</button></div>
+<span class="hint">A few days before it’s due, it shows at the top of the kitchen. Reminders start once it’s been logged.</span>
+</fieldset>
+<fieldset class="nt"><legend>Restocking</legend>
 <label class="full">How often we use it<select id="e-fq"><option value=""${d.fq?"":" selected"}>Not set yet</option><option value="often"${d.fq==="often"?" selected":""}>Often, most weeks</option><option value="some"${d.fq==="some"?" selected":""}>Sometimes</option><option value="rare"${d.fq==="rare"?" selected":""}>Rarely, only for a recipe that needs it</option></select></label>
 <span class="hint" id="e-fqh">${d.fq==="rare"?"Rarely-used things get their own section in the kitchen and only go on the list when a planned meal needs them.":""}</span>
 <label class="full">When it runs low<select id="e-rs"><option value=""${d.rs?"":" selected"}>Not set yet (shows in Running low)</option>${RULES.map(([k,l])=>`<option value="${k}"${k===d.rs?" selected":""}>${l}</option>`).join("")}</select></label>
-<label>Buy it no more than this many days before a planned meal<input id="e-fd" type="number" inputmode="numeric" min="0" step="1" value="${d.fd??""}" placeholder="Any time (keeps well)"></label>
-<span class="hint">Use this for things that go bad: lettuce 3, milk 7.</span>
+<label class="nf">Buy it no more than this many days before a planned meal<input id="e-fd" type="number" inputmode="numeric" min="0" step="1" value="${d.fd??""}" placeholder="Any time (keeps well)"></label>
+<span class="hint nf">Use this for things that go bad: lettuce 3, milk 7.</span>
 </fieldset>
-<fieldset><legend>Macros per serving (optional)</legend>${aiMode!=="copy"?'<div class="af" style="margin:0 0 6px"><label class="btn sm dk" for="e-lbl" tabindex="0">Scan the nutrition label</label><input type="file" id="e-lbl" accept="image/*" hidden></div>':""}<p class="hint" id="e-lbls" role="status">${d.ms==="label"?"From the package’s nutrition label.":d.ms==="manual"?"Entered by hand.":d.m?"These are estimates. Scanning the label makes them exact, and recipes that use this update too.":""}</p><div class="fg f5"><label>Serving<input id="e-sv" value="${esc(d.sv||"")}" placeholder="1/2 cup"></label>${mi("e-m0",0,"Calories")}${mi("e-m1",1,"Protein g")}${mi("e-m2",2,"Carbs g")}${mi("e-m3",3,"Fat g")}</div></fieldset>
+<fieldset class="nf"><legend>Macros per serving (optional)</legend>${aiMode!=="copy"?'<div class="af" style="margin:0 0 6px"><label class="btn sm dk" for="e-lbl" tabindex="0">Scan the nutrition label</label><input type="file" id="e-lbl" accept="image/*" hidden></div>':""}<p class="hint" id="e-lbls" role="status">${d.ms==="label"?"From the package’s nutrition label.":d.ms==="manual"?"Entered by hand.":d.m?"These are estimates. Scanning the label makes them exact, and recipes that use this update too.":""}</p><div class="fg f5"><label>Serving<input id="e-sv" value="${esc(d.sv||"")}" placeholder="1/2 cup"></label>${mi("e-m0",0,"Calories")}${mi("e-m1",1,"Protein g")}${mi("e-m2",2,"Carbs g")}${mi("e-m3",3,"Fat g")}</div></fieldset>
 <label class="full">Note<input id="e-note" maxlength="140" value="${esc(d.note||"")}"></label>
 <label class="sw"><input type="checkbox" id="e-fav"${d.fav?" checked":""}> Pin to go-tos</label>
-${it?`<p class="mt">Used ${it.used||0} time${it.used===1?"":"s"}${it.lu?", last on "+esc(it.lu):""}.${onList(id)?` On the grocery list (${num(listEntry(id).q||1)} at ${esc(listEntry(id).s||"WinCo")}${listEntry(id).forMeal?", for "+esc(listEntry(id).forMeal):""}).`:""}</p>`:""}
-${it?`<div class="ebx"><button class="btn sm dk" type="button" data-act="e-used">Used some</button><button class="btn sm" type="button" data-act="op-new">Saved part of one</button>${safeKind(it)||["fridge","freezer"].includes(it.l)?'<button class="btn sm" type="button" data-act="e-store">Storage and dates</button>':""}${!["tools","supplies","clean","prepped"].includes(it.c)?'<button class="btn sm" type="button" data-act="e-cook">Cook it into…</button>':""}</div>${priceHTML(id)}`:""}
+${it?`<p class="mt nt">Used ${it.used||0} time${it.used===1?"":"s"}${it.lu?", last on "+esc(it.lu):""}.${onList(id)?` On the grocery list (${num(listEntry(id).q||1)} at ${esc(listEntry(id).s||"WinCo")}${listEntry(id).forMeal?", for "+esc(listEntry(id).forMeal):""}).`:""}</p>`:""}
+${it?`<div class="ebx"><button class="btn sm dk nt" type="button" data-act="e-used">Used some</button><button class="btn sm nf" type="button" data-act="op-new">Saved part of one</button>${safeKind(it)||["fridge","freezer"].includes(it.l)?'<button class="btn sm" type="button" data-act="e-store">Storage and dates</button>':""}${!["tools","supplies","clean","prepped"].includes(it.c)?'<button class="btn sm" type="button" data-act="e-cook">Cook it into…</button>':""}</div>${priceHTML(id)}`:""}
 <div class="sa"><button class="btn pri" type="submit">${it?"Save":"Add item"}</button>${it?`<button class="btn" type="button" data-act="e-list"${onList(id)?" disabled":""}>${onList(id)?"On the list":"Add to list"}</button><button class="btn warn" type="button" data-act="e-del">Delete</button>`:""}<button class="btn" type="button" data-act="close">Cancel</button></div>
 </form>`);
-  const f=$("ed"),sync=()=>f.classList.toggle("is-level",$("e-t").value==="level");
-  $("e-t").onchange=sync;sync();
+  const f=$("ed"),sync=()=>{const c=$("e-c").value,tool=c==="tools";
+    if(tool&&$("e-t").value!=="count"){$("e-t").value="count";if(!$("e-u").value.trim())$("e-u").value="each"}
+    if(tool&&!$("e-kd").dataset.t&&!(it&&KM[it.kd]))$("e-kd").value=kindOf({n:$("e-n").value});
+    $("e-sz").placeholder=tool?"12 in, 6 qt…":"15 oz";
+    f.classList.toggle("is-level",!tool&&$("e-t").value==="level");f.classList.toggle("is-tool",tool);f.classList.toggle("is-nf",NONFOOD.has(c));
+    const ebx=f.querySelector(".ebx");if(ebx)ebx.hidden=![...ebx.children].some(b=>getComputedStyle(b).display!=="none")};
+  $("e-t").onchange=sync;$("e-c").addEventListener("change",sync);sync();
   const ppo=()=>{const per=perUnit($("e-p").value,1,$("e-t").value==="level"?"":$("e-u").value,$("e-sz").value);$("e-ppo").textContent=per?"≈ "+fmtPer(per):""};
   ["e-p","e-sz","e-u"].forEach(k=>$(k).addEventListener("input",ppo));ppo();
   const fq=()=>{const r=$("e-fq").value==="rare";if(r)$("e-rs").value="plan";$("e-rs").disabled=r;$("e-fqh").textContent=r?"Rarely-used things get their own section in the kitchen and only go on the list when a planned meal needs them.":""};
@@ -1241,6 +1276,15 @@ async function saveEditor(id){
   delete doc.nd;delete doc.fl;if(!doc.rs)delete doc.rs;
   if(t==="level"){doc.lv=+v("e-lv");delete doc.q;delete doc.u;delete doc.min;delete doc.stp;delete doc.qf}
   else{doc.q=Math.max(0,+v("e-q")||0);doc.u=v("e-u")||"each";doc.min=Math.max(0,+v("e-min")||0);delete doc.lv;if(!prevIt||doc.q>(+prevIt.q||0)||prevIt.u!==doc.u)doc.qf=doc.q;else if(+doc.qf&&doc.qf<doc.q)doc.qf=doc.q}
+  if(doc.c==="tools"){
+    // Equipment: a count, a kind, a condition and maybe a care reminder. None of the food fields.
+    doc.t="count";doc.min=0;doc.kd=v("e-kd")||kindOf(doc);doc.cond=v("e-cond")||undefined;
+    const cw=v("e-cw"),ce=Math.round((+v("e-cev")||0)*(+v("e-ceu")||1)),cl=v("e-cl")||undefined,old=prevIt?.care;
+    doc.care=cw&&ce>0?clean({w:cw,ev:ce,last:cl,sn:old&&old.last===cl&&old.ev===ce?old.sn:undefined}):undefined;
+    for(const k of["m","sv","ms","spc","fd","fq","lots","open","comp","sf"])delete doc[k];
+    if(doc.rs==="plan")delete doc.rs;
+  }else{delete doc.kd;delete doc.cond;delete doc.care}
+  if(NONFOOD.has(doc.c))for(const k of["m","sv","ms","spc","fd"])delete doc[k];
   if(!isLow(doc))doc.ig=false;
   clean(doc);
   const nid=id||uniqueId(n);
@@ -1271,7 +1315,7 @@ async function addToList({n,itemId,q,p,s,c,u,src="manual",forDate,forMeal,note},
   if(!it)return 0;
   const id=it.id;
   if(onList(id)){if(!quiet)toast(`${it.n} is already on the list`);return 0}
-  const doc=clean({n:it.n,itemId:id,c:it.c,q:+q||1,u:it.t!=="level"?it.u:"",p:+(p||it.p)||0,s:s||it.s||"WinCo",src,forDate,forMeal,note:note||undefined,done:false,at:Date.now()});
+  const doc=clean({n:it.n,itemId:id,c:it.c,q:+q||1,u:it.t!=="level"?it.u:"",p:+(p||it.p)||0,s:s||it.s||(it.c==="tools"?"Other":"WinCo"),src,forDate,forMeal,note:note||undefined,done:false,at:Date.now()});
   grocery.set(id,{...doc,id});renderList();refresh();renderAlerts(true);
   await put("grocery/"+id,doc);
   if(!quiet)toast(made?`Added ${doc.n} to the list and the kitchen`:`Added ${doc.n} to the list`);
@@ -1464,7 +1508,7 @@ async function putAway(){
   const done=[...grocery.values()].filter(g=>g.done);let n=0,made=0;
   for(const g of done){
     let it=g.itemId&&items.get(g.itemId);if(!it)it=findItem(g.n);
-    if(it){const f=it.t==="level"?{lv:3,ig:false}:{q:round2((+it.q||0)+(+g.q||1)),ig:false};if(it.fl)f.fl=false;Object.assign(it,f);updateRows(it.id);drop("items/"+it.id);await chain("items/"+it.id,()=>db.doc("items/"+it.id).update(f)).catch(writeErr)}
+    if(it){const f=it.c==="tools"?toolRestock(it,+g.q||1):it.t==="level"?{lv:3,ig:false}:{q:round2((+it.q||0)+(+g.q||1)),ig:false};if(it.fl)f.fl=false;Object.assign(it,f);updateRows(it.id);drop("items/"+it.id);await chain("items/"+it.id,()=>db.doc("items/"+it.id).update(f)).catch(writeErr)}
     else{const id=uniqueId(g.n),doc=clean({n:g.n,c:CM[g.c]?g.c:"other",l:cat(g.c).k==="produce"?"counter":"pantry",t:"count",q:+g.q||1,u:g.u||"each",min:0,p:+g.p||0,s:g.s||"WinCo",rs:"plan",fd:FRESH.test(g.n)?4:null,used:0});items.set(id,{...doc,id});made++;await put("items/"+id,doc)}
     grocery.delete(g.id);await del("grocery/"+g.id);n++;
   }
@@ -1538,6 +1582,14 @@ function itemDue(it){
   let best=null;for(const l of lotsOf(it)){const e=lotEnd(it,l);if(e&&(!best||e.end<best.end))best={...e,lot:l}}
   if(!best)return null;const t=today();best.state=t>best.end?"past":t>=best.warn?"soon":"ok";return best;
 }
+// A tool's care reminder: {w: what to do, ev: every N days, last: date done, sn: snoozed until}. Nothing is due until it's been done once.
+function careDue(it){
+  const c=it?.care;if(!c?.w||!(+c.ev>0)||!c.last||isOut(it))return null;
+  const due=addDays(c.last,Math.round(+c.ev)),t=today();
+  if(c.sn&&c.sn>t)return null;
+  return{due,state:t>due?"past":daysBetween(t,due)<=3?"soon":"ok"};
+}
+const careTxt=it=>{const c=it.care;if(!c?.w||!(+c.ev>0))return"";const d=careDue(it);return `${c.w.toLowerCase()} every ${everyTxt(c.ev)}${!c.last?" (not logged yet)":d&&d.state!=="ok"?`, due ${relDay(d.due)}`:`, last ${dMD(c.last)}`}`};
 const dueWord=it=>{const k=safeKind(it);return k==="produce"?"use by":k==="cooked"?"eat or freeze by":"cook or freeze by"};
 function fzLine(it){
   const k=safeKind(it),a=k?lotsOf(it):[];if(!a.length)return{t:"",c:""};
@@ -1555,11 +1607,12 @@ function fzLine(it){
 }
 function renderUseSoon(){
   const el=$("usesoon");if(!el)return;
-  const a=[],op=[];for(const it of items.values()){const d=itemDue(it);if(d&&d.state!=="ok")a.push([it,d]);for(const o of openOf(it))op.push([it,o])}
-  a.sort((x,y)=>x[1].end.localeCompare(y[1].end));op.sort((x,y)=>x[1].ub.localeCompare(y[1].ub));
-  const key=today()+a.map(([it])=>it.id+fzLine(it).t).join("|")+"#"+op.map(([it,o])=>it.id+o.k+o.ub+(o.q??"")).join("|");if(key===el.dataset.k)return;el.dataset.k=key;
-  el.hidden=!a.length&&!op.length;
-  el.innerHTML=a.length||op.length?`<div class="ph"><h2>Use soon</h2><span class="mt">Fridge times from FoodSafety.gov, or the package date</span></div>${op.map(([it,o])=>{const st=openState(o);return `<div class="us ${st}" data-id="${esc(it.id)}" data-open="${esc(o.k)}"><button class="nm" type="button" data-act="edit"><b>${esc(it.n)}: ${esc(openWhat(it,o))} saved</b><small>${esc(st==="past"?`opened ${dMD(o.d)}, past ${dMD(o.ub)}`:`opened ${relDay(o.d)} · use by ${relDay(o.ub)}`)}</small></button><span class="usb"><button class="btn sm dk" type="button" data-act="op-used">Used it</button><button class="btn sm" type="button" data-act="op-toss">Tossed it</button></span></div>`}).join("")}${a.map(([it,d])=>{const k=safeKind(it),raw=k!=="produce"&&k!=="cooked";return `<div class="us ${d.state}" data-id="${esc(it.id)}"><button class="nm" type="button" data-act="store"><b>${esc(it.n)}</b><small>${esc(fzLine(it).t)}</small></button><span class="usb">${k!=="produce"?'<button class="btn sm" type="button" data-act="fz-freeze">Froze it</button>':""}${raw?'<button class="btn sm dk" type="button" data-act="cook">Cooked it</button>':""}<button class="btn sm" type="button" data-act="fz-used">${k==="produce"?"Used or tossed":"Used it"}</button></span></div>`}).join("")}`:"";
+  const a=[],op=[],cr=[];for(const it of items.values()){const d=itemDue(it);if(d&&d.state!=="ok")a.push([it,d]);for(const o of openOf(it))op.push([it,o]);const c=careDue(it);if(c&&c.state!=="ok")cr.push([it,c])}
+  a.sort((x,y)=>x[1].end.localeCompare(y[1].end));op.sort((x,y)=>x[1].ub.localeCompare(y[1].ub));cr.sort((x,y)=>x[1].due.localeCompare(y[1].due));
+  const key=today()+a.map(([it])=>it.id+fzLine(it).t).join("|")+"#"+op.map(([it,o])=>it.id+o.k+o.ub+(o.q??"")).join("|")+"#"+cr.map(([it,c])=>it.id+c.due+it.care.w).join("|");if(key===el.dataset.k)return;el.dataset.k=key;
+  el.hidden=!a.length&&!op.length&&!cr.length;
+  const careH=cr.map(([it,c])=>`<div class="us ${c.state}" data-id="${esc(it.id)}"><button class="nm" type="button" data-act="edit"><b>${esc(it.n)}: ${esc(it.care.w.toLowerCase())}</b><small>${esc(`${c.state==="past"?"was due "+dMD(c.due):"due "+relDay(c.due)} · every ${everyTxt(it.care.ev)}`)}</small></button><span class="usb"><button class="btn sm dk" type="button" data-act="care-done">Did it</button><button class="btn sm" type="button" data-act="care-later">Next week</button></span></div>`).join("");
+  el.innerHTML=!a.length&&!op.length&&cr.length?`<div class="ph"><h2>Coming up</h2><span class="mt">Care for your tools</span></div>${careH}`:a.length||op.length?`<div class="ph"><h2>Use soon</h2><span class="mt">Fridge times from FoodSafety.gov, or the package date</span></div>${op.map(([it,o])=>{const st=openState(o);return `<div class="us ${st}" data-id="${esc(it.id)}" data-open="${esc(o.k)}"><button class="nm" type="button" data-act="edit"><b>${esc(it.n)}: ${esc(openWhat(it,o))} saved</b><small>${esc(st==="past"?`opened ${dMD(o.d)}, past ${dMD(o.ub)}`:`opened ${relDay(o.d)} · use by ${relDay(o.ub)}`)}</small></button><span class="usb"><button class="btn sm dk" type="button" data-act="op-used">Used it</button><button class="btn sm" type="button" data-act="op-toss">Tossed it</button></span></div>`}).join("")}${a.map(([it,d])=>{const k=safeKind(it),raw=k!=="produce"&&k!=="cooked";return `<div class="us ${d.state}" data-id="${esc(it.id)}"><button class="nm" type="button" data-act="store"><b>${esc(it.n)}</b><small>${esc(fzLine(it).t)}</small></button><span class="usb">${k!=="produce"?'<button class="btn sm" type="button" data-act="fz-freeze">Froze it</button>':""}${raw?'<button class="btn sm dk" type="button" data-act="cook">Cooked it</button>':""}<button class="btn sm" type="button" data-act="fz-used">${k==="produce"?"Used or tossed":"Used it"}</button></span></div>`}).join("")}${careH}`:"";
 }
 // Freeze everything that isn't frozen yet.
 function freezeAll(it){
@@ -1743,7 +1796,10 @@ ${RECEIPT_RULES}`;
   return{store:String(v?.store||"").slice(0,40),date:/^\d{4}-\d\d-\d\d$/.test(v?.date)?v.date:null,tax:+v?.tax||0,total:+v?.total||0,lines:receiptLines(v)};
 }
 function mostCommon(a){const m=new Map();for(const x of a)if(x)m.set(x,(m.get(x)||0)+1);return[...m].sort((x,y)=>y[1]-x[1])[0]?.[0]}
+// A tool bought to replace a worn one stays the same count; one we didn't have becomes as many as we bought.
+const toolRestock=(it,q)=>({ig:false,cond:null,q:it.cond==="replace"&&(+it.q||0)>0?+it.q:round2((+it.q||0)+(+q||1))});
 function restockFields(it,q,date,unitP){
+  if(it.c==="tools"){const f=toolRestock(it,q);if(unitP>0)f.p=round2(unitP);return f}
   const f={ig:false};
   if(it.t==="level")f.lv=3;else{f.q=round2((+it.q||0)+q);f.qf=f.q}
   if(it.fl)f.fl=false;
@@ -1934,7 +1990,7 @@ function irSetLink(row,it){
 }
 function irMatches(q){
   q=q.trim();if(!q)return[];
-  return [...items.values()].map(it=>[it,fuzzy(q,[[it.n,1],[it.br||"",.45],[cat(it.c).l||"",.2]])]).filter(x=>x[1]>.25)
+  return [...items.values()].filter(it=>it.c!=="tools"&&it.c!=="clean").map(it=>[it,fuzzy(q,[[it.n,1],[it.br||"",.45],[cat(it.c).l||"",.2]])]).filter(x=>x[1]>.25)
     .sort((a,b)=>b[1]-a[1]||(isOut(a[0])?1:0)-(isOut(b[0])?1:0)||(b[0].used||0)-(a[0].used||0)).slice(0,6).map(x=>x[0]);
 }
 /* Kitchen search under each ingredient name, wired once per editor. */
@@ -2996,6 +3052,9 @@ document.addEventListener("click",async e=>{
     case "cook":if(it)openCook(id);break;
     case "fz-freeze":if(it)freezeAll(it);break;
     case "op-new":{const k=b.dataset.oid||$("ed")?.dataset.id;if(k){closeSheet();openSaved(k)}break}
+    case "care-done":if(it?.care){patchItem(id,{care:{...it.care,last:today(),sn:null}},`${it.n}: ${it.care.w.toLowerCase()}, done`)}break;
+    case "care-later":if(it?.care){patchItem(id,{care:{...it.care,sn:addDays(today(),7)}},`${it.n}: reminder in a week`)}break;
+    case "e-cdone":{const el=$("e-cl");if(el){el.value=today();el.dataset.t="1";if(!$("e-cev").value){$("e-cev").value=3;$("e-ceu").value="30"}}break}
     case "op-used":case "op-toss":{const k=b.closest("[data-open]")?.dataset.open;if(it&&k)doneOpen(id,k,act==="op-toss");break}
     case "fz-used":if(it){const a=lotsOf(it);if(it.t!=="level"&&(+it.q||0)>1&&(a.length<2||(+a[0]?.q||0)>1))openUsed(id);else useSoonest(it)}break;
     case "sto-cook":{const k=$("sto")?.dataset.id;if(k)openCook(k);break}

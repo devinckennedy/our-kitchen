@@ -294,6 +294,78 @@ export default [
       if (t && t.comp && !t.comp.per) db.set("items/taco-meat-chicken", { ...t, comp: { ...t.comp, per: { "ground-chicken": 1.4 } } });
     },
   },
+
+  // Dec 19: Devin's list of kitchen tools. Things already in the kitchen get the list's brand and count;
+  // the rest are added. Tools get a kind so they group as equipment; twine and cheesecloth are supplies.
+  {
+    id: "2026-12-19-kitchen-tools",
+    run(db) {
+      const T = (id, n, kd, l, q, br, x) => ({ id, doc: { n, c: "tools", kd, l, t: "count", q: q || 1, u: "each", min: 0, rs: "remind", s: "Other", used: 0, ...(br ? { br } : {}), ...(x || {}) } });
+      const add = [
+        T("stand-mixer", "Stand mixer", "appliance", "counter", 1, "KitchenAid"),
+        T("food-processor", "Food processor", "appliance", "cabinet", 1, "Cuisinart"),
+        T("ninja-creami", "Ninja Creami", "appliance", "cabinet", 1, "Ninja"),
+        T("convection-oven", "Convection oven", "appliance", "counter", 1, "KitchenAid"),
+        T("pressure-cooker", "Pressure cooker", "appliance", "cabinet", 1, "Instant Pot"),
+        T("immersion-blender", "Immersion blender", "appliance", "cabinet", 1, "KitchenAid"),
+        T("espresso-machine", "Espresso machine", "appliance", "counter", 1, "De'Longhi", { care: { w: "Descale", ev: 60 } }),
+        T("coffee-grinder", "Coffee grinder", "appliance", "counter", 1, "", { care: { w: "Clean the burrs", ev: 30 } }),
+        T("vacuum-sealer", "Vacuum sealer", "appliance", "cabinet", 1),
+        T("electric-kettle", "Electric kettle", "appliance", "counter", 1, "", { care: { w: "Descale", ev: 90 } }),
+        T("saute-pan-12", "12\u2033 stainless sauté pan", "cookware", "cabinet", 2, "All-Clad"),
+        T("saute-pan-10", "10\u2033 stainless sauté pan", "cookware", "cabinet", 2, "All-Clad"),
+        T("deep-saute-pan", "Deep sauté pan", "cookware", "cabinet", 1, "All-Clad"),
+        T("nonstick-pan-12", "12\u2033 nonstick pan", "cookware", "cabinet", 1, "All-Clad"),
+        T("nonstick-pan-8", "8\u2033 nonstick pan", "cookware", "cabinet", 1, "All-Clad"),
+        T("saucier", "Saucier pot", "cookware", "cabinet", 1, "All-Clad"),
+        T("dutch-oven", "Dutch oven", "cookware", "cabinet", 2),
+        T("wood-cutting-board", "Wooden cutting board", "prep", "cabinet", 2),
+        T("poly-cutting-board", "Polycarbonate cutting board", "prep", "cabinet", 1),
+        T("pie-dish", "Pie dish", "bakeware", "cabinet", 2),
+        T("baking-dish", "Baking dish", "bakeware", "cabinet", 2),
+        T("roasting-tray", "Roasting tray", "bakeware", "cabinet", 1),
+        T("bread-pan", "Bread pan", "bakeware", "cabinet", 2),
+        T("muffin-pan", "Muffin pan", "bakeware", "cabinet", 2),
+        T("ring-molds", "Ring molds and circle cutters", "gadget", "cabinet", 1, "", { u: "set" }),
+        T("mandoline", "Mandoline", "gadget", "cabinet", 1),
+        T("microplane", "Microplane", "gadget", "drawer", 1),
+        T("box-grater", "Box grater", "gadget", "cabinet", 1),
+        T("thermometer", "Instant-read thermometer", "gadget", "drawer", 1),
+        T("bench-scraper", "Bench scraper", "gadget", "drawer", 2),
+        T("mesh-strainer", "Mesh strainer", "gadget", "cabinet", 5),
+        T("chefs-knife", "Chef\u2019s knife", "knives", "drawer", 3, "", { care: { w: "Sharpen", ev: 90 } }),
+        T("nakiri", "Nakiri", "knives", "drawer", 1),
+        T("utility-knife", "Utility knife", "knives", "drawer", 1),
+        T("bread-knife", "Bread knife", "knives", "drawer", 1),
+        T("whetstone", "Whetstone", "care", "cabinet", 2),
+        T("deli-containers", "Deli containers", "storage", "cabinet", 1, "", { u: "stack" }),
+        { id: "twine", doc: { n: "Kitchen twine", c: "supplies", l: "drawer", t: "level", lv: 2, rs: "remind", s: "WinCo", used: 0 } },
+        { id: "cheesecloth", doc: { n: "Cheesecloth", c: "supplies", l: "drawer", t: "level", lv: 0, rs: "remind", s: "WinCo", used: 0 } },
+      ];
+      const names = new Set(db.list("items").map(d => String(d.data && d.data.n || "").toLowerCase()));
+      for (const { id, doc } of add) {
+        if (db.get("items/" + id) || names.has(doc.n.toLowerCase())) continue;
+        db.set("items/" + id, doc);
+      }
+      // Already in the kitchen: same thing, now with the list's details.
+      const merge = {
+        "toaster": { kd: "appliance" },
+        "cast-iron": { kd: "cookware", br: "Lodge" },
+        "molcajete": { kd: "gadget" },
+        "glass-bowls": { kd: "prep" },
+        "steel-bowl": { kd: "prep", n: "Metal mixing bowls", u: "set" },
+        "measuring-cup": { kd: "prep" },
+        "utensils": { kd: "gadget" },
+        "lighter": { kd: "gadget" },
+        "good-cook-dispensers": { kd: "storage" },
+      };
+      for (const [id, f] of Object.entries(merge)) {
+        const d = db.get("items/" + id);
+        if (!d || d.c !== "tools" || d.kd) continue;
+        db.set("items/" + id, { ...d, ...f, ...(f.br && d.br ? { br: d.br } : {}) });
+      }
+    },
+  },
 ];
 
 // Recipes from our Craft notes (loaded by the 2026-12-18 migration).
