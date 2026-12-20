@@ -366,6 +366,19 @@ export default [
       }
     },
   },
+
+  // Dec 19: the calorie tracker keeps a log for each of us. Names and the goals Devin gave.
+  {
+    id: "2026-12-19-tracker-people",
+    run(db) {
+      const p = db.get("meta/prefs") || { notes: "" };
+      if (Array.isArray(p.people) && p.people.length) return;
+      db.set("meta/prefs", { ...p, people: [
+        { k: "devin", n: "Devin", goal: { kcal: 1800, protein: 200 } },
+        { k: "katrina", n: "Katrina", goal: { kcal: 1370 } },
+      ] });
+    },
+  },
 ];
 
 // Recipes from our Craft notes (loaded by the 2026-12-18 migration).
