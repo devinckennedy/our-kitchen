@@ -538,6 +538,10 @@ fieldset.simple .fg{grid-template-columns:1fr}
 .lgsi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:start;padding:9px 12px;border:0;border-top:1px solid var(--line);background:none;cursor:pointer;min-height:52px;font:inherit;color:inherit}.lgsi b{display:block;font-weight:600;line-height:1.3}.lgsi small{display:block;font-size:13px;color:var(--mute)}.lgsc{font-weight:700;font-size:14px;white-space:nowrap}
 .lgs .rlh+.lgsi{border-top:0}.lgsn{margin:0;padding:8px 12px 10px;font-size:14px;color:var(--mute)}
 #lg-bask{margin-top:18px}#lg-bask .subh{margin-top:0}
+.scanov{position:fixed;inset:0;z-index:100;background:#000;display:flex;flex-direction:column}.scanov video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}
+.scanbox{position:absolute;left:8%;right:8%;top:26%;height:20%;border:3px solid rgba(255,255,255,.92);border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,.35);pointer-events:none}.scanbox i{position:absolute;left:6%;right:6%;top:50%;border-top:2px solid var(--tomato)}
+.scanui{position:relative;background:var(--card);color:var(--ink);padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0}#scan-st{margin:0 0 12px;font-weight:600;line-height:1.4}
+.scanf{display:flex;gap:8px}.scanf input{flex:1;min-width:0;font-size:17px}.scanbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .sa.lgfoot{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));z-index:2;background:var(--card);margin:18px -16px 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .lb{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"n n n" "k c x";gap:6px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.lb .lbn{grid-area:n}.lb .lbk{grid-area:k}.lb .lbc{grid-area:c;text-align:start;display:flex;gap:8px;align-items:baseline}.lb .x{grid-area:x}.lb .lbn b{display:block;line-height:1.3}.lb small{display:block;color:var(--mute);font-size:13px}
 .lbk{display:flex;border:1px solid var(--line);border-radius:999px}.lbk button{width:38px;height:38px;border:0;background:none;font-size:20px;cursor:pointer;border-radius:999px;color:inherit}
@@ -3305,6 +3309,51 @@ function dbEntry(f,amt){
   return{n:name.slice(0,90),amt:label.slice(0,60),mac:f.per.slice(0,4).map(v=>(+v||0)*q/100),src:f.src==="off"?"off":"usda",k:1};
 }
 
+/* ---------- barcode scanner ---------- */
+// Uses the phone's own barcode reader where there is one (Android Chrome); iPhone Safari has none, so the
+// ZXing reader we host under /vendor loads the first time someone scans (about 1 MB, then cached).
+let bdLoad=null;
+async function barcodeDetector(){
+  const F=["ean_13","ean_8","upc_a","upc_e"];
+  if("BarcodeDetector" in window){try{const s=await BarcodeDetector.getSupportedFormats();const ok=F.filter(f=>s.includes(f));if(ok.length)return new BarcodeDetector({formats:ok})}catch{}}
+  bdLoad??=new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="/vendor/barcode-detector.js";sc.onload=()=>res();sc.onerror=()=>{bdLoad=null;rej(new Error("load"))};document.head.appendChild(sc)});
+  await bdLoad;const A=window.BarcodeDetectionAPI;
+  A.prepareZXingModule({overrides:{locateFile:(p,pre)=>p.endsWith(".wasm")?"/vendor/zxing_reader.wasm":pre+p}});
+  return new A.BarcodeDetector({formats:F});
+}
+async function foodByBarcode(code){const r=await fetch("/api/food/code?c="+encodeURIComponent(code));const j=await r.json().catch(()=>({}));if(!r.ok&&j.error!=="daily_limit")throw{code:"upstream"};return j}
+function openScanner(onCode){
+  const ov=document.createElement("div");ov.className="scanov";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","Scan a barcode");
+  ov.innerHTML=`<video id="scan-v" playsinline muted autoplay></video><div class="scanbox" aria-hidden="true"><i></i></div>
+<div class="scanui"><p id="scan-st" role="status">Starting the camera…</p>
+<form id="scan-f" class="scanf"><input id="scan-c" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Or type the barcode number" aria-label="Barcode number"><button class="btn sm dk" type="submit">Look up</button></form>
+<div class="scanbar"><label class="btn sm" for="scan-ph" tabindex="0">Photo of the barcode</label><input type="file" id="scan-ph" accept="image/*" hidden><button class="btn sm" type="button" id="scan-x">Cancel</button></div></div>`;
+  document.body.appendChild(ov);
+  let stream=null,det=null,done=false,raf=0,busyD=false;
+  const st=t=>{const e=ov.querySelector("#scan-st");if(e)e.textContent=t};
+  const esc=e=>{if(e.key==="Escape"){e.stopPropagation();close()}};
+  const close=()=>{done=true;cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());ov.remove();document.removeEventListener("keydown",esc,true)};
+  document.addEventListener("keydown",esc,true);
+  const found=c=>{if(done)return;c=String(c).replace(/\D/g,"");if(c.length<6)return;navigator.vibrate?.(40);close();onCode(c)};
+  ov.querySelector("#scan-x").onclick=close;
+  ov.querySelector("#scan-f").onsubmit=e=>{e.preventDefault();const c=ov.querySelector("#scan-c").value.replace(/\D/g,"");if(c.length<6){st("That looks too short. Barcodes have 8 to 13 digits.");return}found(c)};
+  const lb=ov.querySelector('label[for="scan-ph"]');lb.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();ov.querySelector("#scan-ph").click()}};
+  ov.querySelector("#scan-ph").onchange=async e=>{const f=e.target.files?.[0];e.target.value="";if(!f)return;st("Reading the photo…");
+    try{det=det||await barcodeDetector();let src;try{src=await createImageBitmap(f)}catch{src=f}const r=await det.detect(src);if(r[0]?.rawValue)found(r[0].rawValue);else st("No barcode found in that photo. Try closer, straight on, in good light.")}catch{st("Couldn’t read that photo.")}};
+  (async()=>{
+    try{det=await barcodeDetector()}catch{st("The barcode reader didn’t load. Check the connection, or type the number.");return}
+    if(done)return;
+    if(!navigator.mediaDevices?.getUserMedia){st("The camera isn’t available here. Take a photo of the barcode or type the number.");return}
+    try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false})}
+    catch(e){st(e?.name==="NotAllowedError"?"Camera access is off for this site. Allow it in Settings › Apps › Safari › Camera, or take a photo of the barcode.":"Couldn’t start the camera. Take a photo of the barcode or type the number.");return}
+    if(done){stream.getTracks().forEach(t=>t.stop());return}
+    const v=ov.querySelector("#scan-v");v.srcObject=stream;try{await v.play()}catch{}
+    st("Point the camera at the barcode");
+    let last=0;const tick=async t=>{if(done)return;raf=requestAnimationFrame(tick);if(busyD||t-last<220||v.readyState<2)return;last=t;busyD=true;try{const r=await det.detect(v);if(r[0]?.rawValue)found(r[0].rawValue)}catch{}finally{busyD=false}};
+    raf=requestAnimationFrame(tick);
+  })();
+}
+
 /* Log food: type it ("1 tbsp butter, 2 eggs"), pick a recent one or a recipe, or just enter numbers. */
 function openLogAdd(slot,pre,whoArg){
   const who=whoArg||whoNow();if(!who){ui.tab="track";location.hash="track";renderTrack();toast("Pick who’s using this phone first");return}
@@ -3330,7 +3379,7 @@ ${takes.length?`<label class="sw"><input type="checkbox" id="lg-take" checked> T
   const add=xs=>{for(const x of xs)basket.push({k:1,...x});drawBask()};
   const drawPane=()=>{
     f.querySelectorAll("[data-pane]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.pane===pane));const el=$("lg-pane");
-    if(pane==="type"){el.innerHTML=`<textarea id="lg-t" rows="2" placeholder="1 tbsp butter, 2 eggs, a Fairlife shake…" aria-label="What did you have?" autocomplete="off" autocapitalize="sentences" aria-controls="lg-sug"></textarea><div class="lgs" id="lg-sug" role="listbox" aria-label="Matching foods" hidden></div><div class="lgact"><button class="btn dk" type="button" id="lg-look">Look it up</button>${aiOn()?'<label class="btn" for="lg-ph" tabindex="0">From a photo</label><input type="file" id="lg-ph" accept="image/*" hidden>':""}</div><p class="hint" id="lg-st">Pick a match as you type, or type a few things and tap Look it up. Our kitchen and recipes come first${cloud?", then the USDA and Open Food Facts databases":""}${aiOn()?"; Claude estimates anything else":""}.</p><div id="lg-busy"></div>`;
+    if(pane==="type"){el.innerHTML=`<textarea id="lg-t" rows="2" placeholder="1 tbsp butter, 2 eggs, a Fairlife shake…" aria-label="What did you have?" autocomplete="off" autocapitalize="sentences" aria-controls="lg-sug"></textarea><div class="lgs" id="lg-sug" role="listbox" aria-label="Matching foods" hidden></div><div class="lgact"><button class="btn dk" type="button" id="lg-look">Look it up</button>${cloud?'<button class="btn" type="button" id="lg-scan">Scan a barcode</button>':""}${aiOn()?'<label class="btn" for="lg-ph" tabindex="0">From a photo</label><input type="file" id="lg-ph" accept="image/*" hidden>':""}</div><p class="hint" id="lg-st">Pick a match as you type, or type a few things and tap Look it up. Our kitchen and recipes come first${cloud?", then the USDA and Open Food Facts databases":""}${aiOn()?"; Claude estimates anything else":""}.</p><div id="lg-busy"></div>`;
       let sugs=[],sT=0,sCtl=null,sQ="";
       const seg=()=>{const ta=$("lg-t"),v=ta.value,c=ta.selectionStart??v.length,b=v.slice(0,c),st=Math.max(b.lastIndexOf(","),b.lastIndexOf(";"),b.lastIndexOf("\n"))+1;let en=v.slice(c).search(/[,;\n]/);en=en<0?v.length:c+en;return{st,en,text:v.slice(st,en).trim()}};
       const rowH=(x,i)=>`<button type="button" class="lgsi" role="option" data-si="${i}"><span><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span><span class="lgsc">${x.kc!=null?Math.round(x.kc)+" cal":""}</span></button>`;
@@ -3367,6 +3416,12 @@ ${takes.length?`<label class="sw"><input type="checkbox" id="lg-take" checked> T
           finally{quietAI=false}}
         $("lg-st").textContent=msg;$("lg-t").value="";$("lg-sug").hidden=true;$("lg-t").focus()};
       $("lg-look").onclick=()=>look();
+      $("lg-scan")?.addEventListener("click",()=>openScanner(async code=>{
+        if(!$("lg"))return;const stl=$("lg-st");if(stl)stl.textContent=`Looking up ${code}…`;
+        try{const j=await foodByBarcode(code);if(!$("lg-st"))return;
+          if(j.item){const en=dbEntry(j.item,"");en.code=code;add([en]);$("lg-st").textContent=`Found ${en.n} (${SRC_L[en.src]}). Use − or + if you had more or less than ${en.amt}.`}
+          else $("lg-st").textContent=j.error==="daily_limit"?"That’s today’s limit of food lookups.":`Barcode ${code} isn’t in Open Food Facts or USDA.${aiOn()?" Use From a photo on the nutrition label instead.":" Use Numbers to enter it from the label."}`}
+        catch{if($("lg-st"))$("lg-st").textContent="Couldn’t reach the food databases just now."}}));
       $("lg-t").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();look()}};
       $("lg-ph")?.addEventListener("change",e=>{const file=e.target.files?.[0];e.target.value="";if(file)look(file)});
       const lb=el.querySelector('label[for="lg-ph"]');if(lb)lb.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("lg-ph").click()}};
@@ -3388,7 +3443,7 @@ ${takes.length?`<label class="sw"><input type="checkbox" id="lg-take" checked> T
   f.onsubmit=async e=>{e.preventDefault();if(!canWrite()||!basket.length)return;
     const slot=$("lg-slot").value,date=$("lg-date").value||today(),take=$("lg-take")?.checked,made=[];
     for(const x of basket){const id="l-"+rid(),k=x.k||1;
-      const doc=clean({who,date,slot,n:x.n,amt:x.src==="recipe"?`${num(k)} serving${k===1?"":"s"}`:x.amt+(k!==1?` ×${num(k)}`:""),mac:x.mac.map(v=>r1(v*k)),src:x.src,itemId:x.itemId||undefined,recipeId:x.recipeId||undefined,vk:x.vk||undefined,units:x.units>0?round2(x.units*k):undefined,at:Date.now()});
+      const doc=clean({who,date,slot,n:x.n,amt:x.src==="recipe"?`${num(k)} serving${k===1?"":"s"}`:x.amt+(k!==1?` ×${num(k)}`:""),mac:x.mac.map(v=>r1(v*k)),src:x.src,itemId:x.itemId||undefined,recipeId:x.recipeId||undefined,vk:x.vk||undefined,units:x.units>0?round2(x.units*k):undefined,code:x.code||undefined,at:Date.now()});
       if(take&&x.units>0){const it=items.get(x.itemId);if(it&&it.t!=="level"){const t=takeOut(it,round2(x.units*k),null,false);if(t)doc.ded={[it.id]:t}}}
       logs.set(id,{...doc,id});made.push({...doc,id});put("log/"+id,doc)}
     closeSheet();if(date!==(ui.tday||today())&&ui.tab==="track")ui.tday=date;renderTrack();renderKitchen();refresh();

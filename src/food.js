@@ -73,7 +73,7 @@ async function usda(q, key, types, size, env) {
   if (r.status === 401 || r.status === 403) return { status: "bad_key", items: [] };
   if (!r.ok) return { status: "error", items: [] };
   const j = await r.json();
-  return { status: "ok", items: (j.foods || []).map(usdaItem).filter(Boolean) };
+  return { status: "ok", items: (j.foods || []).map(usdaItem).filter(Boolean), raw: j.foods || [] };
 }
 
 function offItem(p) {
@@ -129,4 +129,34 @@ export async function searchFood(q, env) {
   }
   out.items = out.items.slice(0, 14);
   return out;
+}
+
+// One product by its barcode (UPC/EAN). Open Food Facts first, then USDA's branded foods.
+export async function foodByCode(code, env) {
+  const fields = "code,product_name,brands,nutriments,serving_size,serving_quantity,quantity";
+  const base = env.OFF_BASE || "https://world.openfoodfacts.org";
+  const tries = [code];
+  if (code.length === 12) tries.push("0" + code);
+  if (code.length === 13 && code[0] === "0") tries.push(code.slice(1));
+  for (const c of tries) {
+    try {
+      const r = await fetch(`${base}/api/v2/product/${c}?fields=${fields}`, { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(7000) });
+      if (!r.ok) continue;
+      const j = await r.json();
+      const it = j && (j.status === 1 || j.product) && j.product ? offItem({ ...j.product, code: j.product.code || c }) : null;
+      if (it) return { item: it };
+    } catch {}
+  }
+  const key = env.usda_api || env.USDA_API_KEY || "DEMO_KEY";
+  try {
+    // USDA keeps US products as 12-digit UPCs; a scanner may read the same code as 13 digits with a leading 0.
+    const upc = code.length === 13 && code[0] === "0" ? code.slice(1) : code;
+    const r = await usda(upc, key, ["Branded"], 10, env);
+    const strip = (x) => String(x || "").replace(/^0+/, "");
+    const hit = r.raw?.find((f) => strip(f.gtinUpc) === strip(code));
+    const it = hit ? usdaItem(hit) : null;
+    if (it) return { item: it };
+    if (r.status === "limited") return { item: null, usda: "limited" };
+  } catch {}
+  return { item: null };
 }
