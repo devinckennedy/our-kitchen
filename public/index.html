@@ -3246,7 +3246,25 @@ function unitsOf(it,amt,sv){
   if(!(u>0)&&sv!=null&&+it.spc>0)u=sv/ +it.spc;
   return u>0?round2(u):null;
 }
+/* A cooked part (taco meat) has no label of its own: its nutrition is whatever went into it. comp.per says how many
+   of each raw item's units went into one unit of the part; older parts without it assume meat cooks down to ¾ of its weight. */
+const WT_U=new Set(["lb","lbs","pound","pounds","oz","ounce","ounces","g","gram","grams","kg"]);
+const isWtU=u=>WT_U.has(String(u||"").toLowerCase());
+const compAmt=it=>isWtU(it.u)?"4 oz":/^cups?$/i.test(String(it.u||""))?"1 cup":`1 ${sing(String(it.u||"portion").toLowerCase())}`;
+const compFrom=it=>(it.comp?.from||[]).map(k=>items.get(k)?.n).filter(Boolean);
+function compMac(it,amt){
+  if(!it?.comp?.from?.length||!amt)return null;
+  const a=measure(amt);let n=usedUnits(it,{amount:amt},1);if(!(n>0)&&a&&a.kind==="count"&&!a.noun)n=a.n;if(!(n>0))return null;
+  let mac=[0,0,0,0],got=0;
+  for(const k of it.comp.from){const R=items.get(k);if(!R||!hasM(R))continue;let raw=null;
+    if(+it.comp.per?.[k]>0)raw=`${round2(n*+it.comp.per[k])} ${R.u}`;
+    else if(isWtU(it.u)&&isWtU(R.u)){const g=measure(`${n} ${it.u}`)?.base;if(g>0)raw=`${round2(g/.75)} g`}
+    const sv=raw&&servingsOf(raw,R);if(sv==null||!(sv>=0))continue;mac=macAdd(mac,scaleM(R.m,sv));got++}
+  return got?mac:null;
+}
 function itemEntry(it,amt,sv){
+  if(!hasM(it)&&it.comp){const a=amt&&!/^[\d½¼¾⅓⅔⅛.\/\s]+$/.test(amt)?amt:amt?`${amt} ${isWtU(it.u)?"oz":unit(it.u,measure(amt)?.n||1)}`:compAmt(it),mac=compMac(it,a);if(!mac)return null;
+    return{n:it.n,amt:a,mac,src:"kitchen",itemId:it.id,units:unitsOf(it,a,null),note:`from ${compFrom(it).join(" and ").toLowerCase()}`,k:1}}
   if(sv==null){if(!amt)sv=1;else sv=servingsOf(amt,it)}
   if(sv==null||!hasM(it))return null;
   // "2" eggs reads better as "2 eggs"
@@ -3262,7 +3280,8 @@ function localFood(part){
   const unitless=!amt||/^[\d½¼¾⅓⅔⅛.\/\s]+(servings?)?$/i.test(amt);
   const rt=unitless?recipeForTitle(name):null;
   if(rt){const a=measure(amt||"1");const e=recipeEntry(rt.r,rt.vk,a?.n||1);if(e)return e}
-  const it=matchItem(name);if(!it||NONFOOD.has(it.c)||!hasM(it))return null;
+  const it=matchItem(name);if(!it||NONFOOD.has(it.c))return null;
+  if(!hasM(it))return it.comp?itemEntry(it,amt,null):null;
   if(DRYRAW.test(it.sv)&&amt&&!DRYRAW.test(part)&&!/\b(oz|g|grams?|lbs?|pounds?)\b/i.test(amt)&&measure(amt)?.kind!=="srv")return null;
   return itemEntry(it,amt,null);
 }
@@ -3372,7 +3391,7 @@ function openLogAdd(slot,pre,whoArg){
     const tot=basket.reduce((t,x)=>macAdd(t,x.mac,x.k),[0,0,0,0]),takes=basket.filter(x=>x.units>0&&items.get(x.itemId)&&items.get(x.itemId).t!=="level");
     $("lg-bask").innerHTML=basket.length?`<h3 class="subh">To log</h3>${basket.map((x,i)=>`<div class="lb"><span class="lbn"><b>${esc(x.n)}</b><small>${esc([x.src==="recipe"?`${num(x.k)} serving${x.k===1?"":"s"}`:x.amt+(x.k!==1?` ×${num(x.k)}`:""),SRC_L[x.src],x.note].filter(Boolean).join(" · "))}</small></span><span class="lbk"><button type="button" data-bk="${i}" data-d="-1" aria-label="Less of ${esc(x.n)}">−</button><button type="button" data-bk="${i}" data-d="1" aria-label="More of ${esc(x.n)}">+</button></span><span class="lbc"><b>${Math.round(x.mac[0]*x.k)} cal</b><small>${Math.round(x.mac[1]*x.k)} g protein</small></span><button type="button" class="x" data-bx="${i}" aria-label="Remove ${esc(x.n)}">×</button></div>`).join("")}
 <p class="lbt">Total <b>${Math.round(tot[0])} cal</b> · ${Math.round(tot[1])} g protein · ${Math.round(tot[2])} g carbs · ${Math.round(tot[3])} g fat</p>
-${takes.length?`<label class="sw"><input type="checkbox" id="lg-take" checked> Take ${esc(takes.map(x=>{const it=items.get(x.itemId),n=round2(x.units*x.k),u=unit(it.u,n);return fold(it.n).includes(fold(sing(u)))?`${num(n)} ${u}`:`${num(n)} ${u} of ${it.n.toLowerCase()}`}).join(", "))} out of the kitchen</label>`:""}`:"";
+${takes.length?`<label class="sw"><input type="checkbox" id="lg-take" checked> Take ${esc(takes.map(x=>{const it=items.get(x.itemId),n=round2(x.units*x.k),u=unit(it.u,n);return String(it.u||"each").toLowerCase()==="each"?`${num(n)} ${it.n.toLowerCase()}`:fold(it.n).includes(fold(sing(u)))?`${num(n)} ${u}`:`${num(n)} ${u} of ${it.n.toLowerCase()}`}).join(", "))} out of the kitchen</label>`:""}`:"";
     $("lg-go").disabled=!basket.length;
   };
   $("lg-bask").onclick=e=>{const b=e.target.closest("[data-bk]"),x=e.target.closest("[data-bx]");
@@ -3390,7 +3409,11 @@ ${takes.length?`<label class="sw"><input type="checkbox" id="lg-take" checked> T
         if(name.length<2){box.hidden=true;box.innerHTML="";sugs=[];return}
         const groups=[];sugs=[];
         const push=(label,arr)=>{if(!arr.length)return;groups.push(`<p class="rlh">${esc(label)}</p>`+arr.map(x=>{sugs.push(x);return rowH(x,sugs.length-1)}).join(""))};
-        push("In our kitchen",[...items.values()].filter(it=>!NONFOOD.has(it.c)&&hasM(it)).map(it=>[it,fuzzy(name,[[it.n,1],[it.br||"",.4]])]).filter(x=>x[1]>.3).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([it])=>{const make=()=>itemEntry(it,amt,null)||{...itemEntry(it,"",1),note:amt?`couldn’t convert “${amt}”, so it’s 1 serving`:""};const e=make();return{title:it.n,sub:`${e.amt} · our numbers${it.br?" · "+it.br:""}`,kc:e.mac[0],make}}));
+        push("In our kitchen",[...items.values()].filter(it=>!NONFOOD.has(it.c)).map(it=>[it,fuzzy(name,[[it.n,1],[it.br||"",.4]])]).filter(x=>x[1]>.3).sort((a,b)=>b[1]-a[1]||(hasM(b[0])?1:0)-(hasM(a[0])?1:0)).slice(0,4).map(([it])=>{
+          if(hasM(it)){const make=()=>itemEntry(it,amt,null)||{...itemEntry(it,"",1),note:amt?`couldn’t convert “${amt}”, so it’s 1 serving`:""};const e=make();return{title:it.n,sub:`${e.amt} · our numbers${it.br?" · "+it.br:""}`,kc:e.mac[0],make}}
+          const e=it.comp&&(itemEntry(it,amt,null)||itemEntry(it,"",null));
+          if(e)return{title:it.n,sub:`${e.amt} · ${e.note}`,kc:e.mac[0],make:()=>itemEntry(it,amt,null)||itemEntry(it,"",null)};
+          return{title:it.n,sub:aiOn()?"no nutrition saved · Claude estimates it":"no nutrition saved yet",kc:null,ai:it}}));
         push("Our recipes",[...recipes.values()].map(r=>[r,fuzzy(name,[[r.title,1]])]).filter(x=>x[1]>.35).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([r])=>{const e=recipeEntry(r,undefined,1);return e?{title:e.n,sub:`${Math.round(e.mac[1])} g protein a serving · our recipe`,kc:e.mac[0],make:()=>recipeEntry(r,undefined,measure(amt||"1")?.n||1)}:null}).filter(Boolean));
         const seen=new Set();push("Logged before",[...logs.values()].filter(x=>x.who===who&&fuzzy(name,[[x.n,1]])>.35).sort((a,b)=>(+b.at||0)-(+a.at||0)).filter(x=>{const k=fold(x.n)+"|"+fold(x.amt);if(seen.has(k))return false;seen.add(k);return true}).slice(0,3).map(x=>({title:x.n,sub:[x.amt,SRC_L[x.src]].filter(Boolean).join(" · "),kc:x.mac?.[0],make:()=>({n:x.n,amt:x.amt,mac:x.mac,src:x.src,itemId:x.itemId&&items.has(x.itemId)?x.itemId:undefined,recipeId:x.recipeId,vk:x.vk,units:x.units})})));
         if(cloud&&name.length>=3){
@@ -3404,7 +3427,18 @@ ${takes.length?`<label class="sw"><input type="checkbox" id="lg-take" checked> T
         if(foodCache.has(key)){sQ=key;drawSug(foodCache.get(key).items,"none");return}
         sT=setTimeout(async()=>{sCtl?.abort();sCtl=new AbortController();sQ=key;try{const j=await dbFoods(name,sCtl.signal);if(!$("lg-t")||sQ!==key)return;drawSug(j.items,j.error==="daily_limit"?"limit":"none")}catch(e){if(e?.name!=="AbortError"&&$("lg-t")&&sQ===key)drawSug(null,"err")}},450)};
       $("lg-t").addEventListener("input",onType);
-      $("lg-sug").onclick=e=>{const b=e.target.closest("[data-si]");if(!b)return;const x=sugs[+b.dataset.si];if(!x)return;const en=x.make();if(!en)return;add([en]);
+      $("lg-sug").onclick=async e=>{const b=e.target.closest("[data-si]");if(!b)return;const x=sugs[+b.dataset.si];if(!x)return;
+        if(x.ai){// kitchen food with no nutrition: Claude estimates it, and it stays linked so it can come out of the kitchen
+          const it=x.ai,ta=$("lg-t"),{st,en:end,text}=seg(),{amt}=splitFood(text);ta.value=(ta.value.slice(0,st)+ta.value.slice(end)).replace(/^[\s,;]+|[\s,;]+$/g,"");$("lg-sug").hidden=true;
+          if(!aiOn()){$("lg-st").textContent=`${it.n} has no nutrition saved. Add it on the item in the kitchen, or use Numbers.`;return}
+          ctl?.abort();ctl=new AbortController();busy($("lg-busy"),`Asking Claude about ${it.n}…`,ctl);
+          try{quietAI=true;const r=await aiFood(`${amt||"1 serving of"} ${it.n}${it.br?` (${it.br})`:""}`,who,null,ctl.signal);if(!$("lg"))return;$("lg-busy").innerHTML="";
+            if(r[0]){add([{...r[0],n:it.n,itemId:it.id,units:unitsOf(it,amt||r[0].amt,null)}]);$("lg-st").textContent=`Added ${it.n} with Claude’s estimate. Saving nutrition on the item in the kitchen makes it exact next time.`}
+            else $("lg-st").textContent=`Claude couldn’t estimate ${it.n}. Use Numbers instead.`}
+          catch(err){if($("lg")){$("lg-busy").innerHTML="";if(err?.code!=="cancelled")$("lg-st").textContent=errText(err?.code)}}
+          finally{quietAI=false}
+          return}
+        const en=x.make();if(!en)return;add([en]);
         const ta=$("lg-t"),{st,en:end}=seg();ta.value=(ta.value.slice(0,st)+ta.value.slice(end)).replace(/^[\s,;]+|[\s,;]+$/g,"").replace(/\s*([,;])\s*[,;]\s*/g,"$1 ");$("lg-sug").hidden=true;$("lg-st").textContent=`Added ${en.n}.`;ta.focus()};
       const look=async img=>{const t=$("lg-t").value.trim();if(!t&&!img){$("lg-t").focus();return}
         const parts=img?[]:foodParts(t),got=[],need=[];for(const p of parts){const r=localFood(p);if(r)got.push(r);else need.push(p)}
